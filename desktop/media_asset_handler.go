@@ -68,17 +68,20 @@ func (handler mediaAssetHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
+		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
 	source, roomID, eventID, err := parseMediaAssetPath(r.URL.EscapedPath())
 	if err != nil {
+		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "malformed media URL", http.StatusBadRequest)
 		return
 	}
 	client := handler.currentClient()
 	if client == nil {
+		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "media not found", http.StatusNotFound)
 		return
 	}
@@ -95,10 +98,12 @@ func (handler mediaAssetHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 	case "mxc":
 		file, err = client.OpenMediaFileForURI(r.Context(), "mxc://"+roomID+"/"+eventID)
 	default:
+		w.Header().Set("Cache-Control", "no-store")
 		http.NotFound(w, r)
 		return
 	}
 	if err != nil {
+		w.Header().Set("Cache-Control", "no-store")
 		switch {
 		case errors.Is(err, matrix.ErrInvalidMediaRequest):
 			http.Error(w, "malformed media URL", http.StatusBadRequest)
@@ -114,12 +119,14 @@ func (handler mediaAssetHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 
 	info, err := file.Stat()
 	if err != nil {
+		w.Header().Set("Cache-Control", "no-store")
 		log.Printf("stat Matrix media %q/%q: %v", roomID, eventID, err)
 		http.Error(w, "media could not be read", http.StatusInternalServerError)
 		return
 	}
 	contentType, err := mediaAssetContentType(file, declaredMIME)
 	if err != nil {
+		w.Header().Set("Cache-Control", "no-store")
 		log.Printf("detect Matrix media type %q/%q: %v", roomID, eventID, err)
 		http.Error(w, "media could not be read", http.StatusInternalServerError)
 		return

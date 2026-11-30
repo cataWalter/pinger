@@ -4,7 +4,13 @@ import { AppService } from '../bindings/mychat/desktop'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { isLocalAIRoomID, type LocalAIChatIcon } from './localAIChats'
 import { type RoomButtonActions } from './appTypes'
-import { ROOM_LIST_VIRTUALIZATION_THRESHOLD, ROOM_LIST_RANGE_PREFETCH, ROOM_LIST_MAX_SYNC_RANGE } from './appConstants'
+import {
+  DISK_CACHE_ROOM_LIST_VIRTUALIZATION_THRESHOLD,
+  LOW_SPEC_ROOM_LIST_VIRTUALIZATION_THRESHOLD,
+  ROOM_LIST_MAX_SYNC_RANGE,
+  ROOM_LIST_RANGE_PREFETCH,
+  ROOM_LIST_VIRTUALIZATION_THRESHOLD,
+} from './appConstants'
 import { avatarStyle, Avatar, networkHue } from './avatar'
 import { formatTimeOrDate } from './format'
 import { roomActivityAt } from './rooms'
@@ -12,14 +18,16 @@ import { roomActivityAt } from './rooms'
 export const LOCAL_AI_ROW_ICONS: Record<LocalAIChatIcon, typeof MessageSquare> = { agent: Bot, chat: MessageSquare, summary: FileText }
 
 export const RoomButton = memo(function RoomButton({ room, index, active, needsReply, multiSelected, lastMessageByMe, use24Hour, showNetwork, showUnreadCounts, aiIcon, aiDraft, actionsRef }: { room: Room; index: number; active: boolean; needsReply: boolean; multiSelected: boolean; lastMessageByMe: boolean; use24Hour: boolean; showNetwork: boolean; showUnreadCounts: boolean; aiIcon?: LocalAIChatIcon; aiDraft?: string; actionsRef: { current: RoomButtonActions } }) {
-  const RowIcon = LOCAL_AI_ROW_ICONS[aiIcon ?? 'chat']
+  const isLocalAI = isLocalAIRoomID(room.id)
+  const localAIKind = aiIcon ?? 'chat'
+  const RowIcon = LOCAL_AI_ROW_ICONS[localAIKind]
   const hasUnread = room.unread > 0 || room.markedUnread
   // Rooms without a message time show their sorting time, which the sidebar is already ordered by.
   const activityAt = roomActivityAt(room)
   return (
-    <button data-room-index={index} className={`room-button ${active ? 'is-active' : ''} ${multiSelected ? 'is-multiselected' : ''} ${room.muted ? 'is-muted' : ''} ${hasUnread ? 'has-unread' : ''}`} onClick={(event) => actionsRef.current.onSelect(room, index, event)} onKeyDown={(event) => actionsRef.current.onKeyDown(room, index, event)} onContextMenu={(event) => actionsRef.current.onContextMenu(room, event)} aria-current={active ? 'page' : undefined} title={room.name || room.id}>
-      {isLocalAIRoomID(room.id)
-        ? <span className="room-avatar room-avatar-ai" aria-hidden="true"><RowIcon size={16} /></span>
+    <button data-room-index={index} className={`room-button ${isLocalAI ? 'is-local-ai' : ''} ${active ? 'is-active' : ''} ${multiSelected ? 'is-multiselected' : ''} ${room.muted ? 'is-muted' : ''} ${hasUnread ? 'has-unread' : ''}`} onClick={(event) => actionsRef.current.onSelect(room, index, event)} onKeyDown={(event) => actionsRef.current.onKeyDown(room, index, event)} onContextMenu={(event) => actionsRef.current.onContextMenu(room, event)} aria-current={active ? 'page' : undefined} title={room.name || room.id}>
+      {isLocalAI
+        ? <span className="room-avatar room-avatar-ai" data-ai-kind={localAIKind} aria-hidden="true"><RowIcon size={14} /></span>
         : <Avatar uri={room.avatar} label={room.name || room.id} className="room-avatar" style={avatarStyle(room.name || room.id)} deferLoad />}
       <span className="room-copy">
         <span className="room-name">{room.favorite && <Star size={10} fill="currentColor" aria-label="Favorite" />}<span className="room-name-text">{room.name || room.id}</span>{room.muted && <span className="room-muted-mark" title="Muted">· muted</span>}{showNetwork && room.bridge && <span className="room-network" style={{ '--network-hue': networkHue(room.bridge) } as React.CSSProperties}>{room.bridge}</span>}</span>
@@ -47,9 +55,11 @@ export function reportRoomListVisibleRange(startIndex: number, endIndex: number)
   void Promise.resolve(AppService.UpdateVisibleRange('main', startIndex, endIndex)).catch(() => undefined)
 }
 
-export function VirtualRoomList({ listRef, rooms, selectedRoomIndex, rowHeight, listCount, rangeKey, onVisibleRange, renderRoom, emptyContent }: {
+export function VirtualRoomList({ listRef, rooms, lowSpec, diskCache = false, selectedRoomIndex, rowHeight, listCount, rangeKey, onVisibleRange, renderRoom, emptyContent }: {
   listRef: { current: HTMLElement | null }
   rooms: Room[]
+  lowSpec: boolean
+  diskCache?: boolean
   selectedRoomIndex: number
   rowHeight: number
   listCount: number
@@ -62,8 +72,13 @@ export function VirtualRoomList({ listRef, rooms, selectedRoomIndex, rowHeight, 
   const [viewportHeight, setViewportHeight] = useState(600)
   const pendingScrollTop = useRef(0)
   const scrollFrame = useRef(0)
-  const virtualized = rooms.length > ROOM_LIST_VIRTUALIZATION_THRESHOLD
-  const overscan = 8
+  const virtualizationThreshold = diskCache
+    ? DISK_CACHE_ROOM_LIST_VIRTUALIZATION_THRESHOLD
+    : lowSpec
+      ? LOW_SPEC_ROOM_LIST_VIRTUALIZATION_THRESHOLD
+      : ROOM_LIST_VIRTUALIZATION_THRESHOLD
+  const virtualized = rooms.length > virtualizationThreshold
+  const overscan = diskCache ? 2 : lowSpec ? 3 : 8
   const first = Math.min(rooms.length, Math.max(0, Math.floor(scrollTop / rowHeight) - overscan))
   const visibleEnd = Math.min(rooms.length, Math.ceil((scrollTop + viewportHeight) / rowHeight) + overscan)
   const knownListCount = Math.max(rooms.length, listCount)

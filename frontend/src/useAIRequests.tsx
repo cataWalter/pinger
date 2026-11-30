@@ -5,6 +5,7 @@ import { type PromptMessage, endsWithAssistantTurn } from './aiPrompts'
 import { onlineAIEndpointOf, resolveAIFeatureTuning, resolveChatLearningLanguage, resolveChatTutorLanguage, textAIProviderOf, type AIFeatureID } from './aiSettings'
 import { type AIAcceptAction, type AIStreamHandler, type LanguageTutorState, describeError } from './appShared'
 import { clearParkedChatTranslations, parkChatTranslation, takeParkedChatTranslation } from './chatTranslationStash'
+import { DISK_CACHE_PREFERENCE, preferenceBoolean } from './preferences'
 import type { useMessageReactions } from './useMessageReactions'
 
 export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
@@ -52,14 +53,14 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
     chatTranslationAIRequestRef.current = ''
     const previous = translationOwnerRef.current
     translationOwnerRef.current = { accountID: activeAccountID, roomID: selectedRoomID }
-    if (previous.accountID !== activeAccountID) {
+    if (previous.accountID !== activeAccountID || preferenceBoolean(preferencesRef.current, DISK_CACHE_PREFERENCE)) {
       clearParkedChatTranslations()
       setChatTranslation(null)
       return
     }
     parkChatTranslation(activeAccountID, chatTranslationRef.current)
     setChatTranslation(takeParkedChatTranslation(activeAccountID, selectedRoomID))
-  }, [selectedRoomID, activeAccountID, chatTranslationAIRequestRef, chatTranslationRequestRef, setChatTranslation])
+  }, [selectedRoomID, activeAccountID, chatTranslationAIRequestRef, chatTranslationRequestRef, preferencesRef, setChatTranslation])
 
   // aiInstructions returns the tunable prompt for a feature. Built-in defaults are returned when no override is saved.
   function aiInstructions(featureID: AIFeatureID) {

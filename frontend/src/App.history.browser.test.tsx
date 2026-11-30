@@ -138,4 +138,52 @@ describe('browser smoke: history', () => {
     }, { timeout: 5000 })
   })
 
+  it.each([40, 250])('keeps visible images loaded while scrolling back to partially visible messages (%i messages)', async (count) => {
+    await page.viewport(768, 900)
+    const history = await service.History()
+    const template = history.messages[0]
+    const lastImageID = `$scroll-img-${Math.floor((count - 1) / 6) * 6}`
+    const messages = Array.from({ length: count }, (_, index) => ({
+      ...template,
+      id: `$scroll-img-${index}`,
+      body: index % 6 === 0 ? '[https://www.instagram.com/reel/example/]' : `Message ${index}`,
+      mediaUri: index % 6 === 0 ? `mxc://example.org/img-${index}` : '',
+      mediaType: index % 6 === 0 ? 'm.image' : '',
+      mediaMime: index % 6 === 0 ? 'image/png' : '',
+      mediaSize: index % 6 === 0 ? 152576 : 0,
+      mediaWidth: index % 6 === 0 ? 720 : 0,
+      mediaHeight: index % 6 === 0 ? 1280 : 0,
+      timestamp: template.timestamp + index * 60_000,
+      timelineCursor: index + 1,
+    }))
+    service.History.mockResolvedValueOnce({ ...history, messages, before: 0, hasMore: false })
+    const { container } = renderApp()
+    const timeline = await screen.findByRole('region', { name: 'Message timeline' })
+    await waitFor(() => expect(container.querySelector(`[data-event-id="${lastImageID}"] .media-preview`)).not.toBeNull())
+
+    // Scroll to the top, then scroll down past the first image, then back so it is partially clipped at the top edge.
+    timeline.scrollTop = 0
+    fireEvent.scroll(timeline)
+    const firstAttachment = await waitFor(() => {
+      const element = container.querySelector<HTMLElement>('[data-event-id="$scroll-img-0"] .message-attachment')
+      expect(element).not.toBeNull()
+      expect(element!.querySelector('.media-preview')).not.toBeNull()
+      return element!
+    })
+    const topClipTarget = firstAttachment.getBoundingClientRect().top - timeline.getBoundingClientRect().top + timeline.scrollTop + 120
+
+    timeline.scrollTop = timeline.scrollHeight - timeline.clientHeight
+    fireEvent.scroll(timeline)
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+
+    timeline.scrollTop = topClipTarget
+    fireEvent.scroll(timeline)
+    await waitFor(() => {
+      const attachment = container.querySelector<HTMLElement>('[data-event-id="$scroll-img-0"] .message-attachment')
+      expect(attachment).not.toBeNull()
+      expect(attachment!.querySelector('.media-preview')).not.toBeNull()
+      expect(attachment!.querySelector('.media-placeholder-card')).toBeNull()
+    })
+  })
+
 })

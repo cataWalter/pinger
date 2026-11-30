@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Copy, FileText, Pencil, RotateCw } from 'lucide-react'
+import { Copy, FileText, Pencil, RotateCw, Sparkles } from 'lucide-react'
 import type { LocalAIChatMessage } from '../bindings/mychat/desktop/models.js'
 import { isLocalAIImageTurn } from './localAIChats'
 import LocalAIMarkdown from './LocalAIMarkdown'
@@ -21,7 +21,9 @@ export default memo(function LocalAIMessageView({ message, idle, imagePrompt, ed
   if (editContent !== null) {
     return (
       <article className="local-ai-message is-user is-editing">
-        <span className="local-ai-message-label">You</span>
+        <div className="local-ai-message-header">
+          <span className="local-ai-message-label">You</span>
+        </div>
         <textarea className="local-ai-edit-input" aria-label="Edit message" spellCheck={false} autoCorrect="off" autoCapitalize="off" value={editContent} onChange={(event) => actionsRef.current.editChange(event.currentTarget.value)} rows={3} />
         <div className="local-ai-edit-actions">
           <button type="button" onClick={() => actionsRef.current.cancelEdit()}>Cancel</button>
@@ -32,10 +34,17 @@ export default memo(function LocalAIMessageView({ message, idle, imagePrompt, ed
   }
   return (
     <article className={`local-ai-message is-${message.role}`}>
-      <span className="local-ai-message-label">
-        {isUser ? 'You' : 'AI'}
-        {message.status === 'stopped' && ' · Stopped'}
-      </span>
+      <div className="local-ai-message-header">
+        <span className="local-ai-message-label">
+          {!isUser && <span className="local-ai-avatar" aria-hidden="true"><Sparkles size={12} /></span>}
+          <span>{isUser ? 'You' : 'AI'}{message.status === 'stopped' && ' · Stopped'}</span>
+        </span>
+        <div className="local-ai-message-actions">
+          {message.content && <button className="icon-button" type="button" aria-label="Copy message" title="Copy" onClick={() => actionsRef.current.copy(message)}><Copy size={13} /></button>}
+          {idle && !isUser && !imageTurn && <button className="icon-button" type="button" aria-label="Regenerate response" title="Regenerate" onClick={() => actionsRef.current.regenerate(message)}><RotateCw size={13} /></button>}
+          {idle && isUser && !imagePrompt && <button className="icon-button" type="button" aria-label="Edit message" title="Edit" onClick={() => actionsRef.current.startEdit(message)}><Pencil size={13} /></button>}
+        </div>
+      </div>
       {attachments.length > 0 && (
         <ul className="local-ai-attachment-list" aria-label="Attachments">
           {attachments.map((attachment, index) => (
@@ -52,11 +61,6 @@ export default memo(function LocalAIMessageView({ message, idle, imagePrompt, ed
       ) : (
         <LocalAIMarkdown body={message.content} />
       ))}
-      <div className="local-ai-message-actions">
-        {message.content && <button className="icon-button" type="button" aria-label="Copy message" title="Copy" onClick={() => actionsRef.current.copy(message)}><Copy size={13} /></button>}
-        {idle && !isUser && !imageTurn && <button className="icon-button" type="button" aria-label="Regenerate response" title="Regenerate" onClick={() => actionsRef.current.regenerate(message)}><RotateCw size={13} /></button>}
-        {idle && isUser && !imagePrompt && <button className="icon-button" type="button" aria-label="Edit message" title="Edit" onClick={() => actionsRef.current.startEdit(message)}><Pencil size={13} /></button>}
-      </div>
     </article>
   )
 })

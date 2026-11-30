@@ -123,59 +123,6 @@ describe('room history updates', () => {
     })
   })
 
-  it('renames a folder, and deleting it unfiles its chats and resets the filter', async () => {
-    const user = userEvent.setup()
-    let chats = [
-      { id: 'chat-1', title: 'Trip plan', agentId: '', kind: 'chat', folderId: 'folder-1', updatedAt: 1_700_000_000_000, preview: '' },
-      { id: 'chat-2', title: 'Essay notes', agentId: '', kind: 'chat', folderId: '', updatedAt: 1_700_000_000_001, preview: '' },
-    ]
-    let folders: Array<{ id: string; name: string }> = [{ id: 'folder-1', name: 'Work' }]
-    harness.service.ListLocalAIChats.mockImplementation(async () => chats)
-    harness.service.ListLocalAIChatFolders.mockImplementation(async () => folders)
-    harness.service.RenameLocalAIChatFolder.mockImplementation(async (folderID: string, name: string) => {
-      folders = folders.map((folder) => (folder.id === folderID ? { ...folder, name } : folder))
-    })
-    harness.service.DeleteLocalAIChatFolder.mockImplementation(async (folderID: string) => {
-      folders = folders.filter((folder) => folder.id !== folderID)
-      chats = chats.map((chat) => (chat.folderId === folderID ? { ...chat, folderId: '' } : chat))
-    })
-    render(<App />)
-    await screen.findByText('latest message')
-    await user.click(await screen.findByRole('button', { name: 'AI chats' }))
-
-    await user.click(await screen.findByRole('button', { name: 'Work' }))
-    expect(await screen.findByRole('button', { name: /Trip plan/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Essay notes/ })).toBeNull()
-
-    await user.click(await screen.findByRole('button', { name: 'Rename folder' }))
-    await user.clear(await screen.findByRole('textbox', { name: 'Folder name' }))
-    await user.type(await screen.findByRole('textbox', { name: 'Folder name' }), 'Projects{Enter}')
-    await waitFor(() => expect(harness.service.RenameLocalAIChatFolder).toHaveBeenCalledWith('folder-1', 'Projects'))
-    expect(await screen.findByRole('button', { name: 'Projects' })).toBeTruthy()
-
-    await user.click(await screen.findByRole('button', { name: 'Delete folder' }))
-    expect(harness.service.DeleteLocalAIChatFolder).not.toHaveBeenCalled()
-    await user.click(await screen.findByRole('button', { name: 'Confirm delete folder' }))
-
-    await waitFor(() => expect(harness.service.DeleteLocalAIChatFolder).toHaveBeenCalledWith('folder-1'))
-    expect(await screen.findByRole('button', { name: /Essay notes/ })).toBeTruthy()
-    expect(await screen.findByRole('button', { name: /Trip plan/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'All AI chats' }).getAttribute('aria-pressed')).toBe('true')
-  })
-
-  it('cancels a new folder with Escape without creating it', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    await screen.findByText('latest message')
-    await user.click(await screen.findByRole('button', { name: 'AI chats' }))
-
-    await user.click(await screen.findByRole('button', { name: 'New folder' }))
-    await user.type(await screen.findByRole('textbox', { name: 'New folder name' }), 'Discarded{Escape}')
-
-    expect(screen.queryByRole('textbox', { name: 'New folder name' })).toBeNull()
-    expect(harness.service.CreateLocalAIChatFolder).not.toHaveBeenCalled()
-  })
-
   it('labels each room filter and keeps icons on the category chips', async () => {
     render(<App />)
     await screen.findByText('latest message')

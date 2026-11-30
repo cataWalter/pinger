@@ -137,18 +137,21 @@ export function mergeTimelineMessages(current: Message[], incoming: Message[]) {
       continue
     }
 
-    // Reconcile optimistic client-only messages (~optimistic-*) with the confirmed server/local copy.
-    if (!message.sending && message.id && !message.id.startsWith('~')) {
-      const optimisticIndex = merged.findIndex((candidate) =>
-        candidate.transactionId.startsWith('~optimistic-')
-        && candidate.sender === message.sender
-        && candidate.body === message.body,
-      )
-      if (optimisticIndex >= 0) {
-        merged[optimisticIndex] = { ...merged[optimisticIndex], ...message }
-        for (const key of keysFor(merged[optimisticIndex])) indexes.set(key, optimisticIndex)
-        continue
-      }
+    // Reconcile optimistic client-only messages (~optimistic-*) with incoming pending or confirmed copies,
+    // and replace unconfirmed local rows when a confirmed server copy arrives without a matching key.
+    const isConfirmed = !message.sending && Boolean(message.id) && !message.id.startsWith('~')
+    const pendingIndex = merged.findIndex((candidate) => {
+      const isOptimistic = candidate.transactionId.startsWith('~optimistic-')
+      const isPending = isOptimistic || candidate.sending || !candidate.id || candidate.id.startsWith('~')
+      if (!isOptimistic && !(isConfirmed && isPending)) return false
+      return (candidate.sender === message.sender || !candidate.sender)
+        && candidate.body === message.body
+        && !candidate.sendError
+    })
+    if (pendingIndex >= 0) {
+      merged[pendingIndex] = { ...merged[pendingIndex], ...message }
+      for (const key of keysFor(merged[pendingIndex])) indexes.set(key, pendingIndex)
+      continue
     }
 
     const index = merged.push(message) - 1

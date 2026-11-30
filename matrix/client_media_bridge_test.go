@@ -226,6 +226,13 @@ func TestShadowedByServerRowCoversRenamedOptimisticEntry(t *testing.T) {
 	if !shadowedByServerRow(server, pending) {
 		t.Fatal("expected server-confirmed row to shadow the stale pending entry")
 	}
+	unplaced := Message{ID: "", TransactionID: "txn-unplaced", Sender: "@me:example.org", Body: "hi", Sending: true, Timestamp: sentAt}
+	if !shadowedByServerRow(server, unplaced) {
+		t.Fatal("expected server-confirmed row to shadow an unplaced pending entry with a transaction ID")
+	}
+	if containsMessage(server, Message{ID: "", TransactionID: "txn-other", Body: "hi"}) {
+		t.Fatal("empty ID must not match on ID alone")
+	}
 	other := Message{ID: "~hicli-9", Sender: "@me:example.org", Body: "different", Sending: true, Timestamp: sentAt}
 	if shadowedByServerRow(server, other) {
 		t.Fatal("different body must not be shadowed")

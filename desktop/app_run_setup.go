@@ -58,24 +58,47 @@ func newShutdown(service *AppService, notifier notifications.Notifier) func() {
 // windowBackdropFor picks the native macOS backdrop. Low-spec mode uses a plain window so macOS
 // does not composite the glass layer behind the web view.
 func windowBackdropFor(preferences map[string]any) application.MacBackdrop {
-	if lowSpec, _ := preferences["appearance.low_spec_mode"].(bool); lowSpec {
+	if lowSpecModeEnabled(preferences) {
 		return application.MacBackdropNormal
 	}
 	return macWindowBackdrop
 }
 
-// windowsBrowserArgsFor turns off WebView2 GPU rendering and smooth scrolling in low-spec mode.
-// Chromium reads these switches once at startup, so a change takes effect after a restart.
+// windowsBrowserArgsFor configures WebView2 switches for low-spec (GPU off) and low-RAM disk-cache
+// modes. Chromium reads these switches once at startup, so a change takes effect after a restart.
 func windowsBrowserArgsFor(preferences map[string]any) []string {
-	if lowSpec, _ := preferences["appearance.low_spec_mode"].(bool); !lowSpec {
+	lowSpec := lowSpecModeEnabled(preferences)
+	diskCache := diskCacheModeEnabled(preferences)
+	if !lowSpec && !diskCache {
 		return nil
 	}
-	return []string{"--disable-gpu", "--disable-smooth-scrolling"}
+	var args []string
+	if lowSpec {
+		args = append(args,
+			"--disable-gpu",
+			"--disable-gpu-compositing",
+			"--disable-accelerated-2d-canvas",
+			"--disable-accelerated-video-decode",
+			"--disable-smooth-scrolling",
+		)
+	}
+	args = append(args,
+		"--disable-features=BackForwardCache",
+		"--renderer-process-limit=1",
+	)
+	if diskCache {
+		args = append(args,
+			"--disk-cache-size=104857600",
+			"--media-cache-size=104857600",
+			"--js-flags=--max-old-space-size=192",
+		)
+	}
+	return args
 }
 
 // linuxWebviewGpuPolicyFor turns off WebKitGTK hardware acceleration in low-spec mode, effective after a restart.
 func linuxWebviewGpuPolicyFor(preferences map[string]any) application.WebviewGpuPolicy {
-	if lowSpec, _ := preferences["appearance.low_spec_mode"].(bool); lowSpec {
+	if lowSpecModeEnabled(preferences) {
 		return application.WebviewGpuPolicyNever
 	}
 	return application.WebviewGpuPolicyAlways

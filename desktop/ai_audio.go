@@ -191,7 +191,7 @@ func (s *AppService) TestAIEndpoint() error {
 		}
 		ctx, cancel := context.WithTimeout(s.aiContext(), aiCompletionTimeout)
 		defer cancel()
-		_, err = route.complete(ctx, []AIMessage{{Role: "user", Content: "Reply with OK."}}, aiCompletionOptions{MaxTokens: 16}, nil)
+		_, err = route.complete(ctx, []AIMessage{{Role: "user", Content: "Reply with OK."}}, aiCompletionOptions{MaxTokens: 256}, nil)
 		if errors.Is(err, errAIEmptyResponse) {
 			// The key and model were accepted. Some models use a small token budget on reasoning and return no text.
 			s.recordAIHealthOutcome(route.provider, route.endpoint, nil)

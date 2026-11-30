@@ -1,22 +1,23 @@
-import { memo, useState } from 'react'
-import { Archive, ArchiveRestore, Bell, BellOff, Check, CircleDot, MessageCircleMore, Pencil, Reply, Search, Settings, Sparkles, Star, Trash2, X, Folder, FolderPlus, Plus } from 'lucide-react'
+import { memo } from 'react'
+import { Archive, ArchiveRestore, Bell, BellOff, Check, CircleDot, MessageCircleMore, Pencil, Reply, Search, Settings, Sparkles, Star, Trash2, X, Plus } from 'lucide-react'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { InviteList } from './RoomMembership'
 import { ConnectionStatusBanner } from './ConnectionStatusBanner'
 import { AIStatusBanner } from './AIStatusBanner'
-import { localAIFavoritePreference, localAIIncludeInAllPreference, LOCAL_AI_FOLDER_NAME_CHARACTERS } from './localAIChats'
+import { localAIFavoritePreference, localAIIncludeInAllPreference } from './localAIChats'
 import { preferenceBoolean, isNeedsReplyRoom, primaryModifierLabel, RoomButton, reportRoomListVisibleRange, VirtualRoomList } from './appShared'
 import { ROOM_ROW_HEIGHT, ROOM_ROW_HEIGHT_COMPACT } from './appConstants'
+import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
 import { SidebarResizeHandle } from './SidebarResizeHandle'
 import { useSessionRooms } from './AppDomainContexts'
 import { useRoomContextMenu } from './uiOverlayStore'
 import { getVolatileAIDraft } from './volatileAIDrafts'
 
 const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
-  const { answeredShortcut, applyBulkRoomAction, clearRoomSelection, deleteLocalAIChat, getRoomContextMenuState, handleMarkAnsweredKeyDown, localAIChatList, localAIDeleteArmedID, markRoomAnswered, markRoomRead, markRoomUnread, moveLocalAIChatToFolder, selectLocalAIChat, setLocalAIDeleteArmedID, setLocalAIRenameDraft, setPreference, setRoomArchived, setRoomContextMenu, uiOverlayStore } = useSessionRooms()
+  const { answeredShortcut, applyBulkRoomAction, clearRoomSelection, deleteLocalAIChat, getRoomContextMenuState, handleMarkAnsweredKeyDown, localAIChatList, localAIDeleteArmedID, markRoomAnswered, markRoomRead, markRoomUnread, selectLocalAIChat, setLocalAIDeleteArmedID, setLocalAIRenameDraft, setPreference, setRoomArchived, setRoomContextMenu, uiOverlayStore } = useSessionRooms()
   const roomContextMenu = useRoomContextMenu(uiOverlayStore)
   if (!roomContextMenu) return null
-  const { contextMenuChatID, contextMenuHasUnread, contextMenuIsBulk, contextMenuLocalAIFolderID, contextMenuLocalAIInAll, contextMenuLocalAIRoom, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuNeedsReplyAddCount, contextMenuNeedsReplyAddRooms, contextMenuRooms } = getRoomContextMenuState(roomContextMenu)
+  const { contextMenuChatID, contextMenuHasUnread, contextMenuIsBulk, contextMenuLocalAIInAll, contextMenuLocalAIRoom, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuNeedsReplyAddCount, contextMenuNeedsReplyAddRooms, contextMenuRooms } = getRoomContextMenuState(roomContextMenu)
   return (
     <>
       {contextMenuChatID !== null && contextMenuLocalAIRoom && <div className="room-context-menu" role="menu" style={{ left: roomContextMenu.x, top: roomContextMenu.y }}>
@@ -42,25 +43,6 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
         }}>
           <Star size={15} /><span>{contextMenuLocalAIRoom.favorite ? 'Remove from Favorites' : 'Add to Favorites'}</span>
         </button>
-        <div className="room-context-menu-group" role="group" aria-label="Move to folder">
-          <div className="room-context-menu-label">Move to folder</div>
-          <button type="button" role="menuitemradio" aria-checked={contextMenuLocalAIFolderID === ''} onClick={() => {
-            setRoomContextMenu(null)
-            void moveLocalAIChatToFolder(contextMenuChatID, '')
-          }}>
-            <Folder size={15} /><span>No folder</span>
-          </button>
-          <div className="room-context-menu-folders">
-            {localAIChatList.folders.map((folder) => (
-              <button key={folder.id} type="button" role="menuitemradio" aria-checked={contextMenuLocalAIFolderID === folder.id} onClick={() => {
-                setRoomContextMenu(null)
-                void moveLocalAIChatToFolder(contextMenuChatID, folder.id)
-              }}>
-                <Folder size={15} /><span>{folder.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
         <button type="button" role="menuitem" onClick={() => {
           if (localAIDeleteArmedID !== contextMenuChatID) {
             setLocalAIDeleteArmedID(contextMenuChatID)
@@ -129,21 +111,8 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   onSidebarWidthChange: (width: number) => void
 }) {
   const app = useSessionRooms()
-  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, deleteLocalAIFolder, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIActiveFolder, localAIChatList, localAIFolderDeleteArmedID, localAIFolderDraft, localAIFolderFilter, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, reorderLocalAIFolders, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, saveLocalAIFolderDraft, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setLocalAIFolderDeleteArmedID, setLocalAIFolderDraft, setLocalAIFolderFilter, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
+  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
   const { aiEnabled, aiReplyDraftBatch, busy, cancelAIDraftBatch, hasEditTarget, generateNeedsReplyDrafts, volatileAIDrafts } = app
-  const [draggingFolderID, setDraggingFolderID] = useState('')
-  const [dropTargetFolderID, setDropTargetFolderID] = useState('')
-
-  function moveFolderOrder(sourceID: string, targetID: string) {
-    if (!sourceID || !targetID || sourceID === targetID) return
-    const ids = localAIChatList.folders.map((folder) => folder.id)
-    const from = ids.indexOf(sourceID)
-    const to = ids.indexOf(targetID)
-    if (from < 0 || to < 0) return
-    ids.splice(from, 1)
-    ids.splice(to, 0, sourceID)
-    void reorderLocalAIFolders(ids)
-  }
   const draftBatchTitle = aiReplyDraftBatch.status === 'running'
     ? `Generating AI drafts: ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}`
     : aiReplyDraftBatch.failures.length > 0
@@ -156,6 +125,12 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
     if (!isNeedsReplyRoom(room)) return undefined
     return getVolatileAIDraft(volatileAIDrafts, activeAccountID, room.id)?.text.replace(/\s+/g, ' ').trim() || undefined
   }
+  const isAllFilterActive = roomScope === 'all' && !roomRefinements.needsReply && !roomRefinements.unanswered && !roomRefinements.favorite
+  const isNeedsReplyActive = roomScope === 'all' && roomRefinements.needsReply
+  const isUnansweredActive = roomScope === 'all' && roomRefinements.unanswered
+  const isFavoriteActive = roomScope === 'all' && roomRefinements.favorite
+  const scopeHasActive = isAllFilterActive || isNeedsReplyActive || roomScope === 'local-ai' || roomScope === 'archived'
+  const refinementHasActive = isUnansweredActive || isFavoriteActive
   return (
     <aside className="sidebar">
       {/* Empty drag strip under the macOS traffic lights; the window title bar is transparent. */}
@@ -166,115 +141,53 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
         <div className="connection-banner" role="status">Syncing your Matrix chats...</div>
       )}
       <>
-        <div className="room-search-row">
-          <label className="room-search">
-            <Search size={16} />
-            <input ref={roomSearchInputRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a room" aria-label="Find a room" spellCheck={false} autoCorrect="off" autoCapitalize="off" />
-            {search && <button type="button" aria-label="Clear room search" title="Clear room search" onClick={() => setSearch('')}><X size={16} /></button>}
+        <div className={`room-search-row${search ? ' has-query' : ''}`}>
+          <label className="room-search" title="Find a room">
+            <Search size={14} aria-hidden="true" />
+            <input
+              ref={roomSearchInputRef}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape') return
+                if (search) setSearch('')
+                else event.currentTarget.blur()
+              }}
+              placeholder="Find a room"
+              aria-label="Find a room"
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+            />
+            {search && <button type="button" aria-label="Clear room search" title="Clear room search" onClick={() => setSearch('')}><X size={14} /></button>}
           </label>
+          <div className="room-filters" role="group" aria-label="Filter rooms">
+            <div className={`room-scope-filters${scopeHasActive ? ' has-active' : ''}`} role="group" aria-label="Room visibility">
+              <button type="button" className={isAllFilterActive ? 'is-active' : ''} aria-label="All" aria-pressed={isAllFilterActive} aria-keyshortcuts="Control+Shift+A Meta+Shift+A" title="All rooms (Ctrl / ⌘ + Shift + A)" onClick={() => applyMenuFilter('all')}><span className="filter-symbol"><MessageCircleMore size={14} /></span><span className="filter-label">All</span></button>
+              <button type="button" className={isNeedsReplyActive ? 'is-active' : ''} aria-label="Needs reply" aria-pressed={isNeedsReplyActive} aria-keyshortcuts={`${answeredShortcut} Control+Shift+U Meta+Shift+U`} title={`Needs reply (Ctrl / ⌘ + Shift + U; ${answeredShortcut} marks answered)`} onClick={() => toggleRoomRefinement('needsReply')} onKeyDown={(event) => handleMarkAnsweredKeyDown(event, selectedRoomID)}>
+                <span className="filter-symbol"><CircleDot size={14} /></span><span className="filter-label">Needs reply</span>{needsReplyCount > 0 && <span className="filter-count">{needsReplyCount}</span>}
+              </button>
+              <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label="AI chats" aria-pressed={roomScope === 'local-ai'} title="Private AI chats" onClick={() => applyMenuFilter('private')}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">AI chats</span></button>
+              <button type="button" className={roomScope === 'archived' ? 'is-active' : ''} aria-label="Archived rooms" aria-pressed={roomScope === 'archived'} aria-keyshortcuts="Control+Shift+H Meta+Shift+H" title="Archived rooms (Ctrl / ⌘ + Shift + H)" onClick={() => applyMenuFilter('archived')}><span className="filter-symbol"><Archive size={14} /></span><span className="filter-label">Archive</span></button>
+            </div>
+            <div className={`room-refinement-filters${refinementHasActive ? ' has-active' : ''}`} role="group" aria-label="Room categories">
+              <button type="button" className={`room-refinement-chip${isUnansweredActive ? ' is-active' : ''}`} aria-label="Unanswered rooms" aria-pressed={isUnansweredActive} aria-keyshortcuts="Control+Shift+R Meta+Shift+R" title="Unanswered rooms (Ctrl / ⌘ + Shift + R)" onClick={() => toggleRoomRefinement('unanswered')}><span className="filter-symbol"><Reply size={14} /></span><span className="filter-label">Unanswered</span></button>
+              <button type="button" className={`room-refinement-chip${isFavoriteActive ? ' is-active' : ''}`} aria-label="Favorite rooms" aria-pressed={isFavoriteActive} aria-keyshortcuts="Control+Shift+F Meta+Shift+F" title="Favorites (Ctrl / ⌘ + Shift + F)" onClick={() => toggleRoomRefinement('favorite')}><span className="filter-symbol"><Star size={14} /></span><span className="filter-label">Favorites</span></button>
+            </div>
+          </div>
           <button className="sidebar-icon" type="button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
-            <Settings size={16} />
+            <Settings size={14} />
           </button>
         </div>
-        <div className="room-filters" role="group" aria-label="Filter rooms">
-          <div className="room-scope-filters" role="group" aria-label="Room visibility">
-            <button type="button" className={roomScope === 'all' && !roomRefinements.needsReply && !roomRefinements.unanswered && !roomRefinements.favorite ? 'is-active' : ''} aria-label="All" aria-pressed={roomScope === 'all' && !roomRefinements.needsReply && !roomRefinements.unanswered && !roomRefinements.favorite} aria-keyshortcuts="Control+Shift+A Meta+Shift+A" title="All rooms (Ctrl / ⌘ + Shift + A)" onClick={() => applyMenuFilter('all')}><span className="filter-symbol"><MessageCircleMore size={14} /></span><span className="filter-label">All</span></button>
-            <button type="button" className={roomScope === 'all' && roomRefinements.needsReply ? 'is-active' : ''} aria-label="Needs reply" aria-pressed={roomScope === 'all' && roomRefinements.needsReply} aria-keyshortcuts={`${answeredShortcut} Control+Shift+U Meta+Shift+U`} title={`Needs reply (Ctrl / ⌘ + Shift + U; ${answeredShortcut} marks answered)`} onClick={() => toggleRoomRefinement('needsReply')} onKeyDown={(event) => handleMarkAnsweredKeyDown(event, selectedRoomID)}>
-              <span className="filter-symbol"><CircleDot size={14} /></span><span className="filter-label">Needs reply</span>{needsReplyCount > 0 && <span className="filter-count">{needsReplyCount}</span>}
-            </button>
-            <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label="AI chats" aria-pressed={roomScope === 'local-ai'} title="Private AI chats" onClick={() => applyMenuFilter('private')}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">AI chats</span></button>
-            <button type="button" className={roomScope === 'archived' ? 'is-active' : ''} aria-label="Archived rooms" aria-pressed={roomScope === 'archived'} aria-keyshortcuts="Control+Shift+H Meta+Shift+H" title="Archived rooms (Ctrl / ⌘ + Shift + H)" onClick={() => applyMenuFilter('archived')}><span className="filter-symbol"><Archive size={14} /></span><span className="filter-label">Archive</span></button>
-          </div>
-          <div className="room-refinement-filters" role="group" aria-label="Room categories">
-            <button type="button" className={`room-refinement-chip${roomScope === 'all' && roomRefinements.unanswered ? ' is-active' : ''}`} aria-label="Unanswered rooms" aria-pressed={roomScope === 'all' && roomRefinements.unanswered} aria-keyshortcuts="Control+Shift+R Meta+Shift+R" title="Unanswered rooms (Ctrl / ⌘ + Shift + R)" onClick={() => toggleRoomRefinement('unanswered')}><span className="filter-symbol"><Reply size={14} /></span><span className="filter-label">Unanswered</span></button>
-            <button type="button" className={`room-refinement-chip${roomScope === 'all' && roomRefinements.favorite ? ' is-active' : ''}`} aria-label="Favorite rooms" aria-pressed={roomScope === 'all' && roomRefinements.favorite} aria-keyshortcuts="Control+Shift+F Meta+Shift+F" title="Favorites (Ctrl / ⌘ + Shift + F)" onClick={() => toggleRoomRefinement('favorite')}><span className="filter-symbol"><Star size={14} /></span><span className="filter-label">Favorites</span></button>
-          </div>
-        </div>
-        {roomScope === 'local-ai' && <div className="local-ai-folder-bar" role="group" aria-label="AI chat folders">
-          <button type="button" className={localAIFolderFilter === null ? 'is-active' : ''} aria-label="All AI chats" aria-pressed={localAIFolderFilter === null} onClick={() => setLocalAIFolderFilter(null)}>All</button>
-          <button type="button" className={localAIFolderFilter === '' ? 'is-active' : ''} aria-label="Unfiled AI chats" aria-pressed={localAIFolderFilter === ''} onClick={() => setLocalAIFolderFilter('')}>Unfiled</button>
-          {localAIChatList.folders.map((folder, folderIndex) => {
-            const folderClasses = [
-              localAIFolderFilter === folder.id ? 'is-active' : '',
-              draggingFolderID === folder.id ? 'is-dragging' : '',
-              dropTargetFolderID === folder.id && draggingFolderID !== folder.id ? 'is-drop-target' : '',
-            ].filter(Boolean).join(' ')
-            return (
-              <button
-                key={folder.id}
-                type="button"
-                className={folderClasses}
-                title={folder.name}
-                aria-pressed={localAIFolderFilter === folder.id}
-                draggable={localAIChatList.folders.length > 1}
-                onClick={() => setLocalAIFolderFilter(folder.id)}
-                onDragStart={(event) => {
-                  setDraggingFolderID(folder.id)
-                  event.dataTransfer.effectAllowed = 'move'
-                  event.dataTransfer.setData('text/plain', folder.id)
-                }}
-                onDragOver={(event) => {
-                  if (!draggingFolderID || draggingFolderID === folder.id) return
-                  event.preventDefault()
-                  event.dataTransfer.dropEffect = 'move'
-                  setDropTargetFolderID(folder.id)
-                }}
-                onDragLeave={() => {
-                  if (dropTargetFolderID === folder.id) setDropTargetFolderID('')
-                }}
-                onDrop={(event) => {
-                  event.preventDefault()
-                  const sourceID = draggingFolderID || event.dataTransfer.getData('text/plain')
-                  setDraggingFolderID('')
-                  setDropTargetFolderID('')
-                  moveFolderOrder(sourceID, folder.id)
-                }}
-                onDragEnd={() => {
-                  setDraggingFolderID('')
-                  setDropTargetFolderID('')
-                }}
-                onKeyDown={(event) => {
-                  if (!event.altKey) return
-                  if (event.key === 'ArrowLeft' && folderIndex > 0) {
-                    event.preventDefault()
-                    moveFolderOrder(folder.id, localAIChatList.folders[folderIndex - 1].id)
-                  } else if (event.key === 'ArrowRight' && folderIndex < localAIChatList.folders.length - 1) {
-                    event.preventDefault()
-                    moveFolderOrder(folder.id, localAIChatList.folders[folderIndex + 1].id)
-                  }
-                }}
-              >
-                <Folder size={12} /><span>{folder.name}</span>
-              </button>
-            )
-          })}
-          <button type="button" className="local-ai-folder-action" aria-label="New folder" title="New folder" onClick={() => {
-            setLocalAIFolderDeleteArmedID('')
-            setLocalAIFolderDraft({ folderID: '', name: '' })
-          }}><FolderPlus size={13} /></button>
-          {localAIActiveFolder && <button type="button" className="local-ai-folder-action" aria-label="Rename folder" title="Rename folder" onClick={() => {
-            setLocalAIFolderDeleteArmedID('')
-            setLocalAIFolderDraft({ folderID: localAIActiveFolder.id, name: localAIActiveFolder.name })
-          }}><Pencil size={13} /></button>}
-          {localAIActiveFolder && <button type="button" className={`local-ai-folder-action${localAIFolderDeleteArmedID === localAIActiveFolder.id ? ' is-armed' : ''}`} aria-label={localAIFolderDeleteArmedID === localAIActiveFolder.id ? 'Confirm delete folder' : 'Delete folder'} title="Delete folder. Its chats stay in the list." onClick={() => {
-            if (localAIFolderDeleteArmedID !== localAIActiveFolder.id) {
-              setLocalAIFolderDeleteArmedID(localAIActiveFolder.id)
-              return
-            }
-            void deleteLocalAIFolder(localAIActiveFolder.id)
-          }}><Trash2 size={13} />{localAIFolderDeleteArmedID === localAIActiveFolder.id && <span>Confirm</span>}</button>}
-          {localAIFolderDraft && <input className="local-ai-folder-input" aria-label={localAIFolderDraft.folderID ? 'Folder name' : 'New folder name'} placeholder="Folder name" spellCheck={false} autoCorrect="off" autoCapitalize="off" value={localAIFolderDraft.name} maxLength={LOCAL_AI_FOLDER_NAME_CHARACTERS} autoFocus onChange={(event) => setLocalAIFolderDraft({ folderID: localAIFolderDraft.folderID, name: event.currentTarget.value })} onBlur={() => setLocalAIFolderDraft(null)} onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault()
-              setLocalAIFolderDraft(null)
-            } else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              void saveLocalAIFolderDraft(localAIFolderDraft.folderID, event.currentTarget.value)
-            }
-          }} />}
-        </div>}
         {menuFilter === 'all' && <InviteList invites={snapshot.invites ?? []} busyRoomID={inviteBusyRoomID} onAccept={(invite) => void acceptInvite(invite)} onDecline={(invite) => void declineInvite(invite)} />}
-        <div className="room-section-label"><span>{roomScope === 'archived' ? 'ARCHIVED' : roomScope === 'local-ai' ? 'AI CHATS' : 'ROOMS'}</span><span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}{roomScope === 'local-ai' && <button className="local-ai-new-chat" type="button" title="New private chat (Ctrl / ⌘ + Shift + M)" onClick={() => startLocalAIChat()}><Plus size={13} /><span>New private chat</span></button>}<span className="room-section-count">{filteredRooms.length.toString().padStart(2, '0')}</span></span></div>
+        {roomScope === 'local-ai' && (
+          <button className="local-ai-new-chat" type="button" title="New private chat (Ctrl / ⌘ + Shift + M)" onClick={() => startLocalAIChat()}>
+            <Plus size={14} aria-hidden="true" />
+            <span>New private chat</span>
+            <kbd aria-hidden="true">{primaryModifierLabel()}⇧M</kbd>
+          </button>
+        )}
+        <div className="room-section-label"><span>{roomScope === 'archived' ? 'ARCHIVED' : roomScope === 'local-ai' ? 'AI CHATS' : 'ROOMS'}</span><span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}<span className="room-section-count">{filteredRooms.length.toString().padStart(2, '0')}</span></span></div>
         {aiReplyDraftBatch.status === 'running' && (
           <div className="draft-progress">
             <div className="draft-progress-track" role="progressbar" aria-label="AI reply drafts" aria-valuemin={0} aria-valuemax={aiReplyDraftBatch.total} aria-valuenow={aiReplyDraftBatch.completed} aria-valuetext={draftProgressValueText}>
@@ -287,6 +200,8 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
         <VirtualRoomList
           listRef={roomListRef}
           rooms={filteredRooms}
+          lowSpec={preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)}
+          diskCache={preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)}
           selectedRoomIndex={selectedRoomListIndex}
           rowHeight={Math.round((preferenceBoolean(preferences, 'sidebar.compact_chat_list') ? ROOM_ROW_HEIGHT_COMPACT : ROOM_ROW_HEIGHT) * appZoom / 100)}
           listCount={Math.max(filteredRooms.length, snapshot?.slidingSyncListCounts?.main ?? 0)}
@@ -310,7 +225,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             />
           )}
           emptyContent={filteredRooms.length === 0 && (
-            <div className="room-empty">{listRooms.length === 0 ? 'No rooms yet' : search ? 'No matching rooms' : roomScope === 'archived' ? 'No archived rooms' : roomScope === 'local-ai' ? (localAIFolderFilter === null ? 'No private model chats yet' : 'No chats in this folder') : 'No rooms match these filters'}</div>
+            <div className="room-empty">{listRooms.length === 0 ? 'No rooms yet' : search ? 'No matching rooms' : roomScope === 'archived' ? 'No archived rooms' : roomScope === 'local-ai' ? 'No private model chats yet' : 'No rooms match these filters'}</div>
           )}
         />
         <SidebarRoomContextMenu />

@@ -192,7 +192,7 @@ func (c *Client) StartSelfVerification(ctx context.Context) error {
 	if !c.engine.IsLoggedIn() {
 		return errors.New("sign in before verifying sessions")
 	}
-	if c.NeedsVerification() {
+	if !c.engine.IsLoggedInAndVerified() {
 		return errors.New("verify this session with your recovery key first")
 	}
 	helper := c.verificationHelper()

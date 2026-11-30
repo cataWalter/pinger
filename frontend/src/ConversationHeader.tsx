@@ -81,7 +81,7 @@ export const ConversationHeader = memo(function ConversationHeader() {
                   <UsersRound size={16} />
                 </button>
               </IconTooltip>
-              <ActionMenu key={`${activeAccountID}:${selectedRoomID}`} label="Room actions" icon={<MoreHorizontal size={18} />} count={scheduledJobCount} items={[
+              <ActionMenu key={`${activeAccountID}:${selectedRoomID}`} label="Room actions" icon={<MoreHorizontal size={16} />} count={scheduledJobCount} items={[
                 { label: 'Scheduled messages and reminders', icon: <Clock3 size={16} />, onSelect: openScheduledJobs, count: scheduledJobCount },
                 { label: 'Media gallery', icon: <Images size={16} />, onSelect: () => void openMediaGallery(), disabled: loadingHistory },
                 { label: 'Export chat', icon: <Download size={16} />, onSelect: () => void exportSelectedRoomChat(), disabled: chatExport?.phase === 'running' },

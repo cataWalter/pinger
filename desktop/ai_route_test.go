@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -40,10 +42,14 @@ func TestOnlineAIRouteNeedsConsentModelAndKey(t *testing.T) {
 		t.Fatal("aiOnlineRoute() ran without consent")
 	}
 
-	prefs = testOnlinePreferences()
-	prefs[aiOnlineModelPreference] = ""
-	if _, err := aiOnlineRoute(prefs); err == nil {
-		t.Fatal("aiOnlineRoute() ran without a model")
+	// Custom non-OpenRouter endpoints still require an explicit model.
+	customPrefs := map[string]any{
+		aiProviderPreference:       aiProviderOnline,
+		aiOnlineEndpointPreference: "https://example.com/v1",
+		aiOnlineConsentPreference:  "https://example.com/v1",
+	}
+	if _, err := aiOnlineRoute(customPrefs); err == nil {
+		t.Fatal("aiOnlineRoute() ran without a model on a custom endpoint")
 	}
 
 	prefs = testOnlinePreferences()
@@ -60,6 +66,63 @@ func TestOnlineAIRouteNeedsConsentModelAndKey(t *testing.T) {
 	}
 	if route.provider != AIProviderOnline || route.endpoint != aiOnlineDefaultEndpoint || route.model != "openai/gpt-4o-mini" {
 		t.Fatalf("aiOnlineRoute() = %+v", route)
+	}
+
+	// OpenRouter defaults to openrouter/auto when no model is set, so only a token is required.
+	autoPrefs := map[string]any{
+		aiProviderPreference:      aiProviderOnline,
+		aiOnlineConsentPreference: aiOnlineDefaultEndpoint,
+	}
+	autoRoute, err := aiOnlineRoute(autoPrefs)
+	if err != nil {
+		t.Fatalf("aiOnlineRoute(openrouter default) error = %v", err)
+	}
+	if autoRoute.model != aiOpenRouterDefaultModel || autoRoute.endpoint != aiOnlineDefaultEndpoint {
+		t.Fatalf("aiOnlineRoute(openrouter default) = %+v, want model %q", autoRoute, aiOpenRouterDefaultModel)
+	}
+
+	// Groq defaults to llama-3.3-70b-versatile when no model is set.
+	if err := keyring.Set(aiOnlineKeychainService, aiOnlineKeyAccount(aiGroqHost), "gsk_test"); err != nil {
+		t.Fatalf("keyring.Set(groq) error = %v", err)
+	}
+	groqPrefs := map[string]any{
+		aiProviderPreference:       aiProviderOnline,
+		aiOnlineEndpointPreference: aiGroqDefaultEndpoint,
+		aiOnlineConsentPreference:  aiGroqDefaultEndpoint,
+	}
+	groqRoute, err := aiOnlineRoute(groqPrefs)
+	if err != nil {
+		t.Fatalf("aiOnlineRoute(groq default) error = %v", err)
+	}
+	if groqRoute.model != aiGroqDefaultModel || groqRoute.endpoint != aiGroqDefaultEndpoint {
+		t.Fatalf("aiOnlineRoute(groq default) = %+v, want endpoint %q and model %q", groqRoute, aiGroqDefaultEndpoint, aiGroqDefaultModel)
+	}
+
+	// Cline defaults to openrouter/auto when no model is set.
+	if err := keyring.Set(aiOnlineKeychainService, aiOnlineKeyAccount(aiClineHost), "sk_test"); err != nil {
+		t.Fatalf("keyring.Set(cline) error = %v", err)
+	}
+	clinePrefs := map[string]any{
+		aiProviderPreference:       aiProviderOnline,
+		aiOnlineEndpointPreference: aiClineDefaultEndpoint,
+		aiOnlineConsentPreference:  aiClineDefaultEndpoint,
+	}
+	clineRoute, err := aiOnlineRoute(clinePrefs)
+	if err != nil {
+		t.Fatalf("aiOnlineRoute(cline default) error = %v", err)
+	}
+	if clineRoute.model != aiClineDefaultModel || clineRoute.endpoint != aiClineDefaultEndpoint {
+		t.Fatalf("aiOnlineRoute(cline default) = %+v, want endpoint %q and model %q", clineRoute, aiClineDefaultEndpoint, aiClineDefaultModel)
+	}
+}
+
+func TestDecodeAICompletionUnwrapsClineDataEnvelopeAndStringErrors(t *testing.T) {
+	got, err := decodeAICompletion(AIProviderOnline, true, []byte(`{"data":{"choices":[{"message":{"content":"OK"}}]},"success":true}`))
+	if err != nil || got != "OK" {
+		t.Fatalf("decodeAICompletion(cline envelope) = %q, %v; want OK", got, err)
+	}
+	if _, err := decodeAICompletion(AIProviderOnline, true, []byte(`{"error":"missing model field in request","success":false}`)); err == nil || !strings.Contains(err.Error(), "missing model field") {
+		t.Fatalf("decodeAICompletion(string error) = %v, want missing model field error", err)
 	}
 }
 
@@ -152,9 +215,9 @@ func TestOnlineRequestOmitsLocalOnlyOptions(t *testing.T) {
 	if requestPath != "/chat/completions" {
 		t.Fatalf("online request path = %q, want /chat/completions", requestPath)
 	}
-	for _, field := range []string{`"top_k"`, `"chat_template_kwargs"`} {
+	for _, field := range []string{`"top_k"`, `"top_p"`, `"chat_template_kwargs"`} {
 		if strings.Contains(string(body), field) {
-			t.Fatalf("online request includes llama-server field %s", field)
+			t.Fatalf("online request includes local/incompatible field %s", field)
 		}
 	}
 
@@ -162,7 +225,43 @@ func TestOnlineRequestOmitsLocalOnlyOptions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encode local request: %v", err)
 	}
-	if requestPath != "/v1/chat/completions" || !strings.Contains(string(body), `"top_k"`) {
+	if requestPath != "/v1/chat/completions" || !strings.Contains(string(body), `"top_k"`) || !strings.Contains(string(body), `"top_p"`) {
 		t.Fatalf("local request path = %q, body = %s", requestPath, body)
+	}
+}
+
+func TestOnlineCompletionRetriesWithoutResponseFormatOnBadRequest(t *testing.T) {
+	attempts := 0
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts++
+		var payload map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
+		if _, hasFormat := payload["response_format"]; hasFormat {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":{"message":"response_format is not supported by this model"}}`))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"ok\":true}"}}]}`))
+	}))
+	defer server.Close()
+
+	reply, err := aiProviderCompletion(
+		context.Background(),
+		server.Client(),
+		AIProviderOnline,
+		server.URL,
+		aiOpenRouterDefaultModel,
+		[]AIMessage{{Role: "user", Content: "Return JSON"}},
+		aiCompletionOptions{JSONSchemaName: "test_schema", JSONSchema: json.RawMessage(`{"type":"object"}`)},
+		nil,
+	)
+	if err != nil {
+		t.Fatalf("aiProviderCompletion() error = %v", err)
+	}
+	if attempts != 2 || reply != `{"ok":true}` {
+		t.Fatalf("attempts = %d, reply = %q; want 2 attempts and JSON reply", attempts, reply)
 	}
 }

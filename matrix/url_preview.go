@@ -3,6 +3,7 @@ package matrix
 import (
 	"container/list"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/url"
@@ -21,6 +22,7 @@ const (
 	maxPreviewSiteNameLength = 100
 	maxPreviewImageDimension = 10000
 	urlPreviewCacheSize      = 256
+	urlPreviewDiskCacheSize  = 512
 	urlPreviewTTL            = time.Hour
 	urlPreviewMissTTL        = 5 * time.Minute
 	urlPreviewTimeout        = 15 * time.Second
@@ -86,6 +88,13 @@ func (cache *urlPreviewCache) put(key string, preview *LinkPreview, expires time
 	}
 }
 
+func (cache *urlPreviewCache) clear() {
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	clear(cache.entries)
+	cache.order.Init()
+}
+
 func normalizePreviewURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" || len(raw) > maxPreviewURLLength {
@@ -142,22 +151,124 @@ func sanitizeLinkPreview(requestURL string, response *mautrix.RespPreviewURL) *L
 	return preview
 }
 
+type urlPreviewStore interface {
+	get(ctx context.Context, key string, now time.Time) (*LinkPreview, bool)
+	put(ctx context.Context, key string, preview *LinkPreview, expires time.Time)
+}
+
+type memoryURLPreviewStore struct {
+	cache *urlPreviewCache
+}
+
+func (s memoryURLPreviewStore) get(_ context.Context, key string, now time.Time) (*LinkPreview, bool) {
+	return s.cache.get(key, now)
+}
+
+func (s memoryURLPreviewStore) put(_ context.Context, key string, preview *LinkPreview, expires time.Time) {
+	s.cache.put(key, preview, expires)
+}
+
+type diskURLPreviewStore struct {
+	client *Client
+}
+
+func (c *Client) ensureURLPreviewTable(ctx context.Context) error {
+	if c.engine == nil || c.engine.DB == nil {
+		return errors.New("Matrix database unavailable")
+	}
+	c.urlPreviewTableOnce.Do(func() {
+		_, c.urlPreviewTableErr = c.engine.DB.Exec(ctx, `CREATE TABLE IF NOT EXISTS url_preview_cache (
+			url TEXT PRIMARY KEY,
+			title TEXT NOT NULL DEFAULT '',
+			description TEXT NOT NULL DEFAULT '',
+			site_name TEXT NOT NULL DEFAULT '',
+			image TEXT NOT NULL DEFAULT '',
+			image_width INTEGER NOT NULL DEFAULT 0,
+			image_height INTEGER NOT NULL DEFAULT 0,
+			found INTEGER NOT NULL DEFAULT 0,
+			expires_at INTEGER NOT NULL
+		)`)
+	})
+	return c.urlPreviewTableErr
+}
+
+func (s diskURLPreviewStore) get(ctx context.Context, key string, now time.Time) (*LinkPreview, bool) {
+	if s.client.ensureURLPreviewTable(ctx) != nil {
+		return nil, false
+	}
+	var preview LinkPreview
+	var found int
+	var expiresAt int64
+	row := s.client.engine.DB.QueryRow(ctx,
+		`SELECT title, description, site_name, image, image_width, image_height, found, expires_at FROM url_preview_cache WHERE url = $1`,
+		key,
+	)
+	if err := row.Scan(&preview.Title, &preview.Description, &preview.SiteName, &preview.Image, &preview.ImageWidth, &preview.ImageHeight, &found, &expiresAt); err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return nil, false
+		}
+		return nil, false
+	}
+	if !now.Before(time.UnixMilli(expiresAt)) {
+		_, _ = s.client.engine.DB.Exec(ctx, `DELETE FROM url_preview_cache WHERE url = $1`, key)
+		return nil, false
+	}
+	if found == 0 {
+		return nil, true
+	}
+	preview.URL = key
+	return &preview, true
+}
+
+func (s diskURLPreviewStore) put(ctx context.Context, key string, preview *LinkPreview, expires time.Time) {
+	if s.client.ensureURLPreviewTable(ctx) != nil {
+		return
+	}
+	var title, desc, siteName, image string
+	var width, height, found int
+	if preview != nil {
+		title = preview.Title
+		desc = preview.Description
+		siteName = preview.SiteName
+		image = preview.Image
+		width = preview.ImageWidth
+		height = preview.ImageHeight
+		found = 1
+	}
+	_, _ = s.client.engine.DB.Exec(ctx,
+		`INSERT OR REPLACE INTO url_preview_cache (url, title, description, site_name, image, image_width, image_height, found, expires_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		key, title, desc, siteName, image, width, height, found, expires.UnixMilli(),
+	)
+	// Keep the disk table bounded so HDD usage never grows without limit.
+	_, _ = s.client.engine.DB.Exec(ctx,
+		`DELETE FROM url_preview_cache WHERE expires_at <= $1 OR url IN (
+			SELECT url FROM url_preview_cache ORDER BY expires_at DESC LIMIT -1 OFFSET $2
+		)`,
+		time.Now().UnixMilli(), urlPreviewDiskCacheSize,
+	)
+}
+
 func fetchURLPreview(ctx context.Context, cli *mautrix.Client, cache *urlPreviewCache, rawURL string, now time.Time) (*LinkPreview, error) {
+	return fetchURLPreviewWithStore(ctx, cli, memoryURLPreviewStore{cache: cache}, rawURL, now)
+}
+
+func fetchURLPreviewWithStore(ctx context.Context, cli *mautrix.Client, store urlPreviewStore, rawURL string, now time.Time) (*LinkPreview, error) {
 	previewURL, err := normalizePreviewURL(rawURL)
 	if err != nil {
 		return nil, err
 	}
-	if preview, ok := cache.get(previewURL, now); ok {
+	if preview, ok := store.get(ctx, previewURL, now); ok {
 		return preview, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, urlPreviewTimeout)
+	reqCtx, cancel := context.WithTimeout(ctx, urlPreviewTimeout)
 	defer cancel()
-	response, err := cli.GetURLPreview(ctx, previewURL)
+	response, err := cli.GetURLPreview(reqCtx, previewURL)
 	if err != nil {
 		var httpErr mautrix.HTTPError
 		if errors.As(err, &httpErr) && httpErr.Response != nil {
 			// The homeserver answered (no preview, disabled, rate limited); remember the miss briefly.
-			cache.put(previewURL, nil, now.Add(urlPreviewMissTTL))
+			store.put(ctx, previewURL, nil, now.Add(urlPreviewMissTTL))
 			return nil, nil
 		}
 		return nil, fmt.Errorf("fetch link preview: %w", err)
@@ -167,7 +278,7 @@ func fetchURLPreview(ctx context.Context, cli *mautrix.Client, cache *urlPreview
 	if preview == nil {
 		ttl = urlPreviewMissTTL
 	}
-	cache.put(previewURL, preview, now.Add(ttl))
+	store.put(ctx, previewURL, preview, now.Add(ttl))
 	return preview, nil
 }
 
@@ -178,5 +289,9 @@ func (c *Client) URLPreview(ctx context.Context, rawURL string) (*LinkPreview, e
 		return nil, err
 	}
 	defer finish()
-	return fetchURLPreview(ctx, c.engine.Client, &c.urlPreviews, rawURL, time.Now())
+	var store urlPreviewStore = memoryURLPreviewStore{cache: &c.urlPreviews}
+	if c.diskCacheMode.Load() {
+		store = diskURLPreviewStore{client: c}
+	}
+	return fetchURLPreviewWithStore(ctx, c.engine.Client, store, rawURL, time.Now())
 }

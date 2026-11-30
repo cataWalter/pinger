@@ -220,7 +220,7 @@ func accountSummary(id string, client *matrix.Client) AccountSummary {
 			Homeserver:  profile.Homeserver,
 			DeviceID:    profile.DeviceID,
 			AvatarURI:   profile.AvatarURI,
-			Verified:    !client.NeedsVerification(),
+			Verified:    profile.Verified,
 		},
 	}
 }

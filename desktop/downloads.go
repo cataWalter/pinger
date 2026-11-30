@@ -1,8 +1,10 @@
 package desktop
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -174,6 +176,11 @@ func (s *AppService) enforceMediaCachePolicyAsync() {
 // saveDownload writes data to directory/name without overwriting an existing file,
 // retrying with an index suffix up to maxDownloadAttempts.
 func saveDownload(directory, name string, data []byte) (string, error) {
+	return saveDownloadFromReader(directory, name, bytes.NewReader(data))
+}
+
+// saveDownloadFromReader streams src to directory/name using a fixed buffer without overwriting existing files.
+func saveDownloadFromReader(directory, name string, src io.Reader) (string, error) {
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		return "", fmt.Errorf("create download folder: %w", err)
 	}
@@ -192,7 +199,8 @@ func saveDownload(directory, name string, data []byte) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("create download: %w", err)
 		}
-		_, writeErr := file.Write(data)
+		buf := make([]byte, 32<<10)
+		_, writeErr := io.CopyBuffer(file, src, buf)
 		closeErr := file.Close()
 		if writeErr != nil || closeErr != nil {
 			_ = os.Remove(candidate)

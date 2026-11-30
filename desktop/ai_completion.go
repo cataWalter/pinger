@@ -227,6 +227,16 @@ func aiProviderCompletion(ctx context.Context, client *http.Client, provider AIP
 		response.Body.Close()
 		return aiProviderCompletion(ctx, client, AIProviderOpenAICompatible, endpoint, model, messages, options, onChunk)
 	}
+	if response.StatusCode == http.StatusBadRequest && provider == AIProviderOnline && (len(options.JSONSchema) > 0 || options.JSONObject) {
+		// Some OpenRouter models reject strict response_format schemas; retry once without response_format
+		// since callers already extract JSON objects from plain text responses.
+		response.Body.Close()
+		fallback := options
+		fallback.JSONSchema = nil
+		fallback.JSONSchemaName = ""
+		fallback.JSONObject = false
+		return aiProviderCompletion(ctx, client, provider, endpoint, model, messages, fallback, onChunk)
+	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
 		return "", aiStatusError(response)
 	}

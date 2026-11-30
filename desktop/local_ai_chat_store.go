@@ -50,6 +50,21 @@ func (s *localAIChatStore) close() error {
 	return s.db.Close()
 }
 
+func (s *localAIChatStore) setDiskCacheMode(enabled bool) {
+	if s == nil || s.db == nil {
+		return
+	}
+	if enabled {
+		_, _ = s.db.Exec("PRAGMA cache_size = -256")
+		_, _ = s.db.Exec("PRAGMA temp_store = FILE")
+		_, _ = s.db.Exec("PRAGMA mmap_size = 0")
+		_, _ = s.db.Exec("PRAGMA shrink_memory")
+		return
+	}
+	_, _ = s.db.Exec("PRAGMA cache_size = -2000")
+	_, _ = s.db.Exec("PRAGMA temp_store = DEFAULT")
+}
+
 func (s *localAIChatStore) initialize() error {
 	_, err := s.db.Exec(`
 		CREATE TABLE IF NOT EXISTS local_ai_chats (

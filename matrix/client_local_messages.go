@@ -78,7 +78,7 @@ func (c *Client) storeFailedMessage(roomID string, message Message) {
 // local ~txn ID, or vice versa). Matching on sender+body+timestamp proximity
 // avoids leaving a stale "Sending..." duplicate next to the confirmed copy.
 func shadowedByServerRow(messages []Message, candidate Message) bool {
-	if candidate.ID == "" || !candidate.Sending {
+	if (candidate.ID == "" && candidate.TransactionID == "") || !candidate.Sending {
 		return false
 	}
 	for _, message := range messages {
@@ -94,7 +94,7 @@ func shadowedByServerRow(messages []Message, candidate Message) bool {
 
 func containsMessage(messages []Message, candidate Message) bool {
 	for _, message := range messages {
-		if message.ID == candidate.ID ||
+		if (candidate.ID != "" && message.ID == candidate.ID) ||
 			(candidate.TransactionID != "" && message.TransactionID == candidate.TransactionID) {
 			return true
 		}

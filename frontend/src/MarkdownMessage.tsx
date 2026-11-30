@@ -14,7 +14,7 @@ function markdownText(children: ReactNode): string {
   return ''
 }
 
-function MarkdownMessage({ body, className = 'message-body' }: { body: string; className?: string }) {
+function MarkdownMessage({ body, className = 'message-body', lowSpec = false }: { body: string; className?: string; lowSpec?: boolean }) {
   const [copiedCode, setCopiedCode] = useState('')
   const [copyError, setCopyError] = useState('')
   const [linkError, setLinkError] = useState('')
@@ -50,7 +50,7 @@ function MarkdownMessage({ body, className = 'message-body' }: { body: string; c
     <div className={`markdown-message ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: true }]]}
+        rehypePlugins={lowSpec ? [rehypeKatex] : [rehypeKatex, [rehypeHighlight, { detect: true }]]}
         components={{
           img({ alt, src }) {
             if (!src) return <span>{alt || 'Image'}</span>

@@ -67,7 +67,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 - Choose the text AI provider in Settings → AI: a local OpenAI-compatible endpoint, such as a llama-server you run yourself (it must be a loopback address), or an online service such as OpenRouter. Each chat's tutor language is set in its room details and defaults to the default language chosen in Settings → AI.
 - Actions: **Ask AI** (answer a question using room context), draft a reply, explain or translate a selected message, rewrite or shorten composer text, summarize a room, identify chat topics and themes, analyze a two-person conversation, and run a per-room chat agent. Keep a per-room **chat goal** (inferred from recent messages, or written by you in Room details or the suggested replies panel) that steers draft replies and suggestions. Without a saved goal, suggested replies show the goal they infer from the chat and suggest saving one for better replies. **Translate chat** into the chat's tutor language batches the room history so a whole conversation can be translated at once, and audio messages can be transcribed (optional transcription model in Settings → AI). Results can be inserted into the composer as a draft or reply.
 - Create up to eight named instruction profiles per room, with an optional default. Profiles are managed in the room **Details** panel, stored in local preferences, and are not synced through Matrix.
-- AI actions return suggestions only. Nothing is sent as a Matrix message unless you review and send it yourself. The selected text, included chat context, and custom profile instructions are sent to the text AI provider you chose, which may be an online service. Online AI needs your permission for the saved endpoint, and its API key is kept in the OS keychain. A failed online request never falls back to the local model. Automatic chat-language detection always runs on the local model and never sends chat content online, so it is off until a local endpoint is set. Voice transcription and image generation always stay local.
+- AI actions return suggestions only. Nothing is sent as a Matrix message unless you review and send it yourself. The selected text, included chat context, and custom profile instructions are sent to the text AI provider you chose, which may be an online service. For OpenRouter (`sk-or-…`), Groq (`gsk_…`), or Cline (`sk_…`), pasting your API token in Settings → AI automatically detects the service, saves the key to the OS keychain, enables it with its default model (`openrouter/auto` or `llama-3.3-70b-versatile`, or any model ID you choose), and switches text AI to the online provider; you can switch back to a local model anytime. A failed online request never falls back to the local model. Automatic chat-language detection always runs on the local model and never sends chat content online, so it is off until a local endpoint is set. Voice transcription and image generation always stay local.
 
 **Room details & media**
 
@@ -80,7 +80,8 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 - System default plus eleven themes — Light, Dark, VS Code, OLED black, Bosco, Rosa, Dracula, Midnight, Slate, Solarized, Sepia — with visual previews, independent accent palettes, and chat wallpapers. Existing theme names and custom colors are preserved; text and focus colors are derived for readability.
 - Font size (Small/Medium/Large), app zoom 75–125% (`Ctrl`/`⌘` + `+` / `-` / `0`), compact chat list, room previews, unread badges, network labels for bridged chats, favorite placement (top of list or star only), message animations, 24-hour or relative timestamps, optional hiding of media and deleted messages, balanced line wrapping, and a pointer cursor on clickable controls.
 - Motion is restrained and follows the OS reduced-motion preference. Message entrances apply only to new visible arrivals, not history loads, older-page prepends, or receipt updates.
-- Low-spec mode (Settings → Appearance → Performance) turns off animations, transitions, blur, and decorative shadows for machines without a GPU. Spinners, focus rings, and selection states still show. On macOS the glass backdrop is removed after a restart. On Windows and Linux, GPU rendering is also turned off after a restart.
+- Low-spec mode (Settings → Appearance → Performance) minimizes CPU, RAM, and GPU usage: it keeps fewer rooms and messages in memory, skips heavy markdown highlighting, audio waveform decoding, automatic link previews, and background language detection, loads images only when opened, flattens decorative gradients/effects, and tightens Go garbage collection and event batching. Links, media controls, spinners, focus rings, and Incognito mode still work. Use the **Restart Pinger** button in Settings after toggling to remove the native glass backdrop on macOS or turn off WebView GPU rendering on Windows and Linux.
+- Low-RAM disk cache mode (Settings → Appearance → Performance) keeps cached data on disk (HDD) until needed in RAM: SQLite stores temporary tables on disk (`temp_store = FILE`), disables memory-mapped I/O (`mmap_size = 0`), and caps page cache; link previews are stored in SQLite on disk instead of RAM; media downloads and exports stream directly to/from disk; Go GC runs with tighter headroom (`GOGC=25`) and frees unused pages back to the OS; and the frontend keeps minimal active room/message windows, unloads off-screen image bitmaps promptly, and reads room drafts from disk on demand.
 
 **System tray & notifications**
 
@@ -217,6 +218,14 @@ wails3 task dev
 ```
 
 Hot-reloads the frontend via Vite and rebuilds the Go app on change. `go run ./scripts/dev` starts the same `wails3 dev` session from a Go launcher and accepts `WAILS_VITE_PORT` as an override.
+
+To compile directly with `go build` into `bin/pinger-dev` without packaging or installing the app (stopping any previous instance and auto-restarting on Go or frontend edits), run:
+
+```sh
+./scripts/dev/hot-reload.sh
+```
+
+Pass `--go-only` to skip frontend rebuilds while iterating on Go code, or `--once` to build, stop any running instance, and launch once without watching.
 
 For a native executable without the desktop installer, run `wails3 task build:linux` on Linux or `wails3 task build:windows` on Windows. These write to `bin/`; Windows builds require MinGW-w64 GCC on `PATH`. The Windows ZIP and Linux DEB/AppImage installers are produced by the release workflow; local builds do not create those installer formats.
 

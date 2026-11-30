@@ -73,4 +73,11 @@ describe('MarkdownMessage', () => {
     rerender(<MarkdownMessage body="Hello" className="custom-markdown" />)
     expect(container.querySelector('.markdown-message')?.className).toBe('markdown-message custom-markdown')
   })
+
+  it('skips syntax highlighting auto-detection in low-spec mode while keeping code blocks readable', () => {
+    const code = '```js\nconst value = 42\n```'
+    const { container } = render(<MarkdownMessage body={code} lowSpec />)
+    expect(container.querySelector('pre code')?.textContent).toContain('const value = 42')
+    expect(container.querySelector('.hljs')).toBeNull()
+  })
 })

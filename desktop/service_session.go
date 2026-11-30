@@ -4,7 +4,6 @@ import (
 	"errors"
 	"log"
 	sharedpreferences "mychat/preferences"
-	"strconv"
 	"time"
 )
 
@@ -182,11 +181,7 @@ func (s *AppService) CancelSessionVerification(mismatch bool) error {
 func (s *AppService) History(roomID string, before int64) (HistoryPage, error) {
 	initialLimit := 100
 	if before == 0 {
-		if configured, ok := s.preferenceValues()["history.initial_messages"].(string); ok {
-			if value, parseErr := strconv.Atoi(configured); parseErr == nil {
-				initialLimit = value
-			}
-		}
+		initialLimit = initialHistoryLimitFor(s.preferenceValues())
 	}
 	client, err := s.requireClient()
 	if err != nil {

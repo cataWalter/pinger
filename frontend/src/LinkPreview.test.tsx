@@ -108,4 +108,21 @@ describe('LinkPreviewCard', () => {
     expect(await screen.findAllByRole('link', { name: 'Link preview: Back online' })).toHaveLength(2)
     expect(service.URLPreview).toHaveBeenCalledTimes(2)
   })
+
+  it('does not retain resolved previews in JS RAM when disk-cache mode is enabled', async () => {
+    document.documentElement.dataset.diskCache = 'true'
+    try {
+      service.URLPreview.mockResolvedValue({ url: 'https://example.com/disk', title: 'Disk cached', description: '', siteName: '', image: '', imageWidth: 0, imageHeight: 0 })
+      const first = render(<LinkPreviewCard url="https://example.com/disk" showImage />)
+      expect(await screen.findByRole('link', { name: 'Link preview: Disk cached' })).toBeTruthy()
+      first.unmount()
+
+      const second = render(<LinkPreviewCard url="https://example.com/disk" showImage />)
+      expect(await screen.findByRole('link', { name: 'Link preview: Disk cached' })).toBeTruthy()
+      expect(service.URLPreview).toHaveBeenCalledTimes(2)
+      second.unmount()
+    } finally {
+      delete document.documentElement.dataset.diskCache
+    }
+  })
 })

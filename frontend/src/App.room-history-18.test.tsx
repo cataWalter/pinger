@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import ChatMediaRenderer, { matrixMXCMediaURL } from './ChatMediaRenderer'
+import { MessageMedia } from './messageMedia'
 import { ROOM_DRAFTS_STORAGE_KEY } from './roomDrafts'
 import { harness, room, message, menuCommand, snapshot } from './appTestSetup'
 
@@ -216,6 +217,35 @@ describe('room history updates', () => {
     expect(container.querySelector('[data-event-id="$photo"] .media-preview')).toBeNull()
   })
 
+  it('reloads an image in view when its event ID updates on the same attachment', async () => {
+    const mediaURL = 'mxc://example.org/photo-confirm'
+    const pending = { ...message('~pending-photo', 'Attachment', 300), transactionId: 'txn-photo', mediaUri: mediaURL, mediaMime: 'image/png', mediaSize: 12 }
+    const confirmed = { ...pending, id: '$confirmed-photo' }
+    const intersection = stubImageIntersectionObserver()
+
+    const { container, rerender } = render(
+      <div className="timeline">
+        <MessageMedia roomID={room.id} message={pending} aiEnabled={false} canUseDraft={false} onUseDraft={() => { }} />
+      </div>,
+    )
+    const attachment = container.querySelector('.message-attachment')!
+    await intersection.setIntersecting(attachment, true)
+    await waitFor(() => expect(container.querySelector('.media-preview')?.getAttribute('src')).toBe(`/media/matrix/${encodeURIComponent(room.id)}/${encodeURIComponent('~pending-photo')}?size=preview`))
+
+    rerender(
+      <div className="timeline">
+        <MessageMedia roomID={room.id} message={confirmed} aiEnabled={false} canUseDraft={false} onUseDraft={() => { }} />
+      </div>,
+    )
+
+    const preview = await waitFor(() => {
+      const image = container.querySelector<HTMLImageElement>('.media-preview')
+      expect(image).toBeTruthy()
+      return image!
+    })
+    expect(preview.getAttribute('src')).toBe(`/media/matrix/${encodeURIComponent(room.id)}/${encodeURIComponent('$confirmed-photo')}?size=preview`)
+  })
+
   it('retries a failed image preview before asking the user to retry', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const imageMessage = { ...message('$flaky', 'Attachment', 300), mediaUri: 'mxc://example.org/flaky', mediaMime: 'image/jpeg', mediaSize: 12 }
@@ -233,6 +263,8 @@ describe('room history updates', () => {
     const eventElement = container.querySelector<HTMLElement>('[data-event-id="$flaky"]')!
     const preview = () => container.querySelector<HTMLImageElement>('[data-event-id="$flaky"] .media-preview')
     const previewSrc = (suffix = '') => `/media/matrix/${encodeURIComponent(room.id)}/${encodeURIComponent('$flaky')}?size=preview${suffix}`
+    const originalSrc = (suffix = '') => `/media/matrix/${encodeURIComponent(room.id)}/${encodeURIComponent('$flaky')}${suffix}`
+    const directSrc = (suffix = '') => `/media/mxc/example.org/flaky${suffix}`
 
     await waitFor(() => expect(preview()?.getAttribute('src')).toBe(previewSrc()))
     fireEvent.error(preview()!)
@@ -240,13 +272,13 @@ describe('room history updates', () => {
     expect(eventElement.textContent).toContain('Retrying image')
 
     await act(async () => { vi.advanceTimersByTime(1500) })
-    await waitFor(() => expect(preview()?.getAttribute('src')).toBe(previewSrc('&reload=1')))
+    await waitFor(() => expect(preview()?.getAttribute('src')).toBe(originalSrc('?reload=1')))
     fireEvent.error(preview()!)
     await act(async () => { vi.advanceTimersByTime(3000) })
-    await waitFor(() => expect(preview()?.getAttribute('src')).toBe(previewSrc('&reload=2')))
+    await waitFor(() => expect(preview()?.getAttribute('src')).toBe(directSrc('?reload=2')))
     fireEvent.error(preview()!)
     await act(async () => { vi.advanceTimersByTime(8000) })
-    await waitFor(() => expect(preview()?.getAttribute('src')).toBe(previewSrc('&reload=3')))
+    await waitFor(() => expect(preview()?.getAttribute('src')).toBe(directSrc('?reload=3')))
     fireEvent.error(preview()!)
 
     expect(preview()).toBeNull()

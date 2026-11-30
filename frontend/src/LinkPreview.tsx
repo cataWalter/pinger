@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import type { LinkPreview } from '../bindings/mychat/desktop/models.js'
 import { matrixMXCMediaURL } from './ChatMediaRenderer'
+import { diskCacheModeEnabled } from './dom'
 
 const MAX_CACHED_PREVIEWS = 200
 const previewRequests = new Map<string, Promise<LinkPreview | null>>()
+
+export function clearLinkPreviewCache() {
+  previewRequests.clear()
+}
 const urlPattern = /\bhttps?:\/\/[^\s<>"'`]+/i
 const trailingPunctuation = /[.,;:!?'"\])}*_~]$/
 
@@ -34,11 +39,19 @@ export function firstPreviewableURL(body: string) {
 export function loadLinkPreview(url: string) {
   const cached = previewRequests.get(url)
   if (cached) return cached
+  const diskOnly = diskCacheModeEnabled()
   const request = Promise.resolve(AppService.URLPreview(url)).catch(() => {
     previewRequests.delete(url)
     return null
   })
   previewRequests.set(url, request)
+  if (diskOnly) {
+    // Deduplicate concurrent requests only; resolved previews stay in SQLite on disk, not JS RAM.
+    void request.finally(() => {
+      if (previewRequests.get(url) === request) previewRequests.delete(url)
+    })
+    return request
+  }
   if (previewRequests.size > MAX_CACHED_PREVIEWS) {
     const oldest = previewRequests.keys().next().value
     if (oldest !== undefined) previewRequests.delete(oldest)

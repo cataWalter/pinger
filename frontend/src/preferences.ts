@@ -2,6 +2,9 @@ import { type Message } from '../bindings/mychat/desktop/models.js'
 import { type PreferenceValues } from './appTypes'
 import { builtInQuickReactions } from './appConstants'
 
+export const LOW_SPEC_PREFERENCE = 'appearance.low_spec_mode'
+export const DISK_CACHE_PREFERENCE = 'storage.disk_cache_mode'
+
 export function preferenceBoolean(preferences: PreferenceValues, key: string, fallback = false) {
   const value = preferences[key]
   return typeof value === 'boolean' ? value : fallback
@@ -20,6 +23,7 @@ export function preferenceNumber(preferences: PreferenceValues, key: string, fal
 
 // Previews ask the homeserver to fetch the link, so encrypted rooms need a separate opt-in.
 export function linkPreviewsEnabled(preferences: PreferenceValues, message: Message) {
+  if (preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)) return false
   if (message.mediaUri || message.redacted || message.decryptionError || message.sending || message.sendError) return false
   if (!preferenceBoolean(preferences, 'messages.url_previews', true)) return false
   return !message.encrypted || preferenceBoolean(preferences, 'messages.url_previews_encrypted')

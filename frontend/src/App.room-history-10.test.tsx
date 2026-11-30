@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ROOM_DRAFTS_STORAGE_KEY } from './roomDrafts'
-import { harness, room, message, snapshot } from './appTestSetup'
+import { emitMatrixUpdate, harness, room, secondRoom, message, snapshot } from './appTestSetup'
 
 vi.mock('@wailsio/runtime', async () => {
   const { clipboardSetText, harness } = await import('./appTestSetup')
@@ -157,6 +157,64 @@ describe('room history updates', () => {
     render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
     await waitFor(() => expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('Unsent after restart'))
+  })
+
+  it.each([{ pendingID: '' }, { pendingID: '~local' }])('shows one outgoing bubble without opening reactions (pending ID: "$pendingID")', async ({ pendingID }) => {
+    const user = userEvent.setup()
+    const body = 'One outgoing message'
+    const previous = message('$latest', 'latest message', 300)
+    const pending = { ...message(pendingID, body, 400), sender: snapshot.profile.userId, own: true, transactionId: 'txn-local', sending: true }
+    const update = { rooms: [room], timelineChangedRoomId: [room.id], initialSyncComplete: true, needsVerification: false, connectionState: 'connected' }
+    harness.service.History.mockResolvedValue({ messages: [previous], before: 0, hasMore: false })
+    render(<App />)
+
+    const timeline = within(await screen.findByRole('region', { name: 'Message timeline' }))
+    await timeline.findByText('latest message')
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), body)
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(harness.service.SendMessage).toHaveBeenCalledWith(room.id, body)
+
+    harness.service.History.mockResolvedValue({ messages: [previous, pending], before: 0, hasMore: false })
+    act(() => emitMatrixUpdate(update))
+    await waitFor(() => expect(timeline.getByText(body).closest('[data-event-id]')?.getAttribute('data-event-id')).toBe(pendingID || pending.transactionId))
+    expect(timeline.getByText('Sending…')).toBeTruthy()
+    expect(timeline.queryByRole('button', { name: 'More reactions' })).toBeNull()
+
+    const delivered = { ...pending, id: '$delivered', sending: false }
+    harness.service.History.mockResolvedValue({ messages: [previous, delivered], before: 0, hasMore: false })
+    act(() => emitMatrixUpdate(update))
+    await waitFor(() => expect(timeline.getByText(body).closest('[data-event-id]')?.getAttribute('data-event-id')).toBe('$delivered'))
+    expect(timeline.queryByText('Sending…')).toBeNull()
+    expect(timeline.queryByRole('button', { name: 'More reactions' })).toBeNull()
+  })
+
+  it.each(['the same room', 'another room'])('keeps a new reply in %s when an earlier send finishes', async (replyLocation) => {
+    const user = userEvent.setup()
+    let finishSend!: () => void
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    harness.service.History.mockResolvedValue({
+      messages: [{ ...message('$reply-target', 'Please reply here', 300), senderName: 'Bob' }],
+      before: 0,
+      hasMore: false,
+    })
+    harness.service.SendMessage.mockImplementationOnce(() => new Promise<void>((resolve) => { finishSend = resolve }))
+    render(<App />)
+
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'First message')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(harness.service.SendMessage).toHaveBeenCalledWith(room.id, 'First message')
+
+    if (replyLocation === 'another room') {
+      const rooms = screen.getByRole('navigation', { name: 'Rooms' })
+      await user.click(within(rooms).getByRole('button', { name: new RegExp(secondRoom.name) }))
+    }
+    const replyMessage = (await screen.findByText('Please reply here')).closest<HTMLElement>('[data-event-id]')!
+    await user.click(within(replyMessage).getByRole('button', { name: 'Reply to message' }))
+    expect(await screen.findByText('Replying to Bob')).toBeTruthy()
+
+    await act(async () => finishSend())
+
+    expect(screen.getByText('Replying to Bob')).toBeTruthy()
   })
 
   it('does not save drafts when keeping drafts is turned off', async () => {

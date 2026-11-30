@@ -158,6 +158,15 @@ func (s *desktopShell) handlePreferenceDelta(delta PreferenceDelta) {
 		s.trayDarkMode.Store(trayIconUsesDarkVariant(theme, s.app.Env.IsDarkMode()))
 		s.setTrayIcon()
 	}
+	_, lowSpecChanged := delta.Preferences[lowSpecPreferenceKey]
+	_, diskCacheChanged := delta.Preferences[diskCachePreferenceKey]
+	if lowSpecChanged || diskCacheChanged {
+		allPreferences := s.service.preferenceValues()
+		s.service.applyPerformancePreferences(allPreferences)
+		if s.eventBatcher != nil {
+			s.eventBatcher.SetFlushInterval(eventBatchFlushIntervalFor(allPreferences))
+		}
+	}
 	if _, changedSize := delta.Preferences["storage.media_max_size_mb"]; changedSize {
 		s.service.enforceMediaCachePolicyAsync()
 	} else if _, changedAge := delta.Preferences["storage.media_max_age_days"]; changedAge {
@@ -174,6 +183,10 @@ func (s *desktopShell) handlePreferences(state Snapshot) {
 	if theme, ok := state.Preferences["appearance.theme"].(string); ok {
 		s.trayDarkMode.Store(trayIconUsesDarkVariant(theme, s.app.Env.IsDarkMode()))
 		s.setTrayIcon()
+	}
+	s.service.applyPerformancePreferences(state.Preferences)
+	if s.eventBatcher != nil {
+		s.eventBatcher.SetFlushInterval(eventBatchFlushIntervalFor(state.Preferences))
 	}
 	application.InvokeAsync(func() {
 		s.menus.syncPreferences(state.Preferences)

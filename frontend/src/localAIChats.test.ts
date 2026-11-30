@@ -54,6 +54,16 @@ describe('local AI chat rows', () => {
         expect(localAIChatToRoom({ ...chat, title: '' }, false).name).toBe('Untitled chat')
     })
 
+    it('strips markdown syntax and leaked think/attachment tags from sidebar titles and previews', () => {
+        const messy = localAIChatToRoom({
+            ...chat,
+            title: '</think>**Traduzione** `#1`',
+            preview: '</think><attached_file>**Traduzione in Italiano:** La parola turca **"merak"**',
+        }, false)
+        expect(messy.name).toBe('Traduzione #1')
+        expect(messy.preview).toBe('Traduzione in Italiano: La parola turca "merak"')
+    })
+
     it('picks a row icon from the chat kind and agent', () => {
         expect(localAIChatIcon({ kind: 'chat', agentId: '' })).toBe('chat')
         expect(localAIChatIcon({ kind: 'chat', agentId: 'tutor' })).toBe('agent')

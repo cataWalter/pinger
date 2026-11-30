@@ -50,7 +50,7 @@ type aiChatRequest struct {
 	Messages           []aiOpenAIMessage `json:"messages"`
 	Stream             bool              `json:"stream"`
 	Temperature        float64           `json:"temperature"`
-	TopP               float64           `json:"top_p"`
+	TopP               float64           `json:"top_p,omitempty"`
 	TopK               int               `json:"top_k,omitempty"`
 	MaxTokens          int               `json:"max_tokens,omitempty"`
 	Stop               []string          `json:"stop,omitempty"`
@@ -58,15 +58,46 @@ type aiChatRequest struct {
 	ChatTemplateKwargs map[string]any    `json:"chat_template_kwargs,omitempty"`
 }
 
+type aiChatChoice struct {
+	Message struct {
+		Content string `json:"content"`
+	} `json:"message"`
+}
+
 type aiChatResponse struct {
-	Choices []struct {
-		Message struct {
-			Content string `json:"content"`
-		} `json:"message"`
-	} `json:"choices"`
-	Error *struct {
+	Choices []aiChatChoice `json:"choices"`
+	// Cline wraps non-streaming chat completion payloads inside a top-level "data" envelope.
+	Data *struct {
+		Choices []aiChatChoice `json:"choices"`
+	} `json:"data"`
+	Error json.RawMessage `json:"error"`
+}
+
+func (r aiChatResponse) resolvedChoices() []aiChatChoice {
+	if len(r.Choices) > 0 {
+		return r.Choices
+	}
+	if r.Data != nil {
+		return r.Data.Choices
+	}
+	return nil
+}
+
+func extractAIErrorMessage(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var message string
+	if json.Unmarshal(raw, &message) == nil {
+		return strings.TrimSpace(message)
+	}
+	var object struct {
 		Message string `json:"message"`
-	} `json:"error"`
+	}
+	if json.Unmarshal(raw, &object) == nil {
+		return strings.TrimSpace(object.Message)
+	}
+	return ""
 }
 
 type aiTranscriptionResponse struct {
@@ -124,18 +155,21 @@ func aiChatCompletionWithThinking(ctx context.Context, client *http.Client, endp
 	var parsed aiChatResponse
 	decodeErr := json.Unmarshal(data, &parsed)
 	if response.StatusCode < 200 || response.StatusCode > 299 {
-		if decodeErr == nil && parsed.Error != nil && parsed.Error.Message != "" {
-			return "", fmt.Errorf("AI endpoint returned %d: %s", response.StatusCode, parsed.Error.Message)
+		if decodeErr == nil {
+			if message := extractAIErrorMessage(parsed.Error); message != "" {
+				return "", fmt.Errorf("AI endpoint returned %d: %s", response.StatusCode, message)
+			}
 		}
 		return "", fmt.Errorf("AI endpoint returned %d", response.StatusCode)
 	}
 	if decodeErr != nil {
 		return "", fmt.Errorf("decode AI response: %w", decodeErr)
 	}
-	if len(parsed.Choices) == 0 {
+	choices := parsed.resolvedChoices()
+	if len(choices) == 0 {
 		return "", errors.New("AI endpoint returned no choices")
 	}
-	return strings.TrimSpace(parsed.Choices[0].Message.Content), nil
+	return strings.TrimSpace(choices[0].Message.Content), nil
 }
 
 func aiAudioTranscription(ctx context.Context, client *http.Client, endpoint, model, prompt, filename, contentType string, audio []byte) (string, error) {

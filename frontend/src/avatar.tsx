@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { matrixMXCMediaURL } from './ChatMediaRenderer'
-import { MAX_CACHED_AVATARS, MAX_MISSING_AVATARS } from './appConstants'
+import {
+  MAX_CACHED_AVATARS,
+  MAX_CACHED_AVATARS_DISK_CACHE,
+  MAX_CACHED_AVATARS_LOW_SPEC,
+  MAX_MISSING_AVATARS,
+  MAX_MISSING_AVATARS_DISK_CACHE,
+} from './appConstants'
+import { diskCacheModeEnabled, lowSpecModeEnabled } from './dom'
 
 export function cachedAvatarSource(uri: string) {
   const cached = avatarSources.get(uri)
@@ -11,14 +18,19 @@ export function cachedAvatarSource(uri: string) {
   return cached
 }
 
+export function trimMissingAvatarCache(maxEntries: number) {
+  while (missingAvatarSources.size > maxEntries) {
+    const oldest = missingAvatarSources.values().next().value
+    if (!oldest) break
+    missingAvatarSources.delete(oldest)
+  }
+}
+
 export function cacheMissingAvatar(uri: string) {
   avatarSources.delete(uri)
   missingAvatarSources.delete(uri)
   missingAvatarSources.add(uri)
-  if (missingAvatarSources.size > MAX_MISSING_AVATARS) {
-    const oldest = missingAvatarSources.values().next().value
-    if (oldest) missingAvatarSources.delete(oldest)
-  }
+  trimMissingAvatarCache(diskCacheModeEnabled() ? MAX_MISSING_AVATARS_DISK_CACHE : MAX_MISSING_AVATARS)
 }
 
 export function initials(label: string) {
@@ -49,29 +61,161 @@ export const avatarSources = new Map<string, string>()
 
 export const missingAvatarSources = new Set<string>()
 
-export const mediaVisibilityCallbacks = new Map<Element, (isNearViewport: boolean) => void>()
+const MEDIA_VISIBILITY_MARGIN_PX = 600
+const MEDIA_VISIBILITY_MARGIN_DISK_CACHE_PX = 120
 
-export let mediaVisibilityObserver: IntersectionObserver | null = null
+function mediaVisibilityMarginPx() {
+  return diskCacheModeEnabled() ? MEDIA_VISIBILITY_MARGIN_DISK_CACHE_PX : MEDIA_VISIBILITY_MARGIN_PX
+}
+
+type MediaVisibilityTarget = {
+  callback: (isNearViewport: boolean) => void
+  lastValue?: boolean
+}
+
+type MediaRootObserver = {
+  root: Element | null
+  observer: IntersectionObserver
+  targets: Map<Element, MediaVisibilityTarget>
+  scrollTarget: Element | Window
+  frame: number | null
+  onScroll: () => void
+  resizeObserver: ResizeObserver | null
+}
+
+const mediaRootObservers = new Map<Element | null, MediaRootObserver>()
+
+function findMediaScrollRoot(element: Element): Element | null {
+  let current = element.parentElement
+  while (current) {
+    if (current.matches('.timeline, .media-gallery-content, .thread-panel-messages')) return current
+    const overflowY = typeof getComputedStyle === 'function' ? getComputedStyle(current).overflowY : ''
+    if (overflowY === 'auto' || overflowY === 'scroll') return current
+    current = current.parentElement
+  }
+  return null
+}
+
+function measureElementNearRoot(element: Element, root: Element | null): boolean | null {
+  const rect = element.getBoundingClientRect()
+  if (rect.width === 0 && rect.height === 0) return null
+  const rootRect = root
+    ? root.getBoundingClientRect()
+    : { top: 0, bottom: window.innerHeight, height: window.innerHeight }
+  if (rootRect.height <= 0) return null
+  const margin = mediaVisibilityMarginPx()
+  return rect.bottom >= rootRect.top - margin && rect.top <= rootRect.bottom + margin
+}
+
+function emitMediaVisibility(element: Element, rootObserver: MediaRootObserver, rawIntersecting?: boolean) {
+  const state = rootObserver.targets.get(element)
+  if (!state) return
+  const measured = measureElementNearRoot(element, rootObserver.root)
+  // Prefer actual scroll-container bounds when layout is available so WebKit
+  // cannot falsely unload visible or near-viewport images during scroll.
+  const isNear = measured !== null
+    ? (rawIntersecting === true || measured)
+    : rawIntersecting
+  if (isNear === undefined || state.lastValue === isNear) return
+  state.lastValue = isNear
+  state.callback(isNear)
+}
 
 export function observeMediaVisibility(element: Element, callback: (isNearViewport: boolean) => void) {
   if (typeof IntersectionObserver === 'undefined') {
     callback(true)
     return () => { }
   }
-  if (!mediaVisibilityObserver) {
-    mediaVisibilityObserver = new IntersectionObserver((entries) => {
-      for (const entry of entries) mediaVisibilityCallbacks.get(entry.target)?.(entry.isIntersecting)
-    }, { rootMargin: '240px' })
+  const root = findMediaScrollRoot(element)
+  let rootObserver = mediaRootObservers.get(root)
+  if (!rootObserver) {
+    const targets = new Map<Element, MediaVisibilityTarget>()
+    const scrollTarget: Element | Window = root ?? window
+    const created: MediaRootObserver = {
+      root,
+      observer: null as unknown as IntersectionObserver,
+      targets,
+      scrollTarget,
+      frame: null,
+      onScroll: () => {
+        if (created.frame !== null) return
+        created.frame = requestAnimationFrame(() => {
+          created.frame = null
+          for (const target of created.targets.keys()) emitMediaVisibility(target, created)
+        })
+      },
+      resizeObserver: null,
+    }
+    created.observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) emitMediaVisibility(entry.target, created, entry.isIntersecting)
+    }, { root, rootMargin: `${MEDIA_VISIBILITY_MARGIN_PX}px 0px` })
+    scrollTarget.addEventListener('scroll', created.onScroll, { passive: true })
+    if (!root) window.addEventListener('resize', created.onScroll, { passive: true })
+    if (root && typeof ResizeObserver !== 'undefined') {
+      created.resizeObserver = new ResizeObserver(created.onScroll)
+      created.resizeObserver.observe(root)
+    }
+    rootObserver = created
+    mediaRootObservers.set(root, rootObserver)
   }
-  mediaVisibilityCallbacks.set(element, callback)
-  mediaVisibilityObserver.observe(element)
+  const targetState: MediaVisibilityTarget = { callback }
+  rootObserver.targets.set(element, targetState)
+  rootObserver.observer.observe(element)
+  const initialMeasured = measureElementNearRoot(element, root)
+  if (initialMeasured !== null) {
+    targetState.lastValue = initialMeasured
+    if (initialMeasured) callback(true)
+  }
   return () => {
-    mediaVisibilityCallbacks.delete(element)
-    const observer = mediaVisibilityObserver
-    observer?.unobserve(element)
-    if (mediaVisibilityCallbacks.size === 0) {
-      observer?.disconnect()
-      if (mediaVisibilityObserver === observer) mediaVisibilityObserver = null
+    rootObserver.targets.delete(element)
+    rootObserver.observer.unobserve(element)
+    if (rootObserver.targets.size === 0) {
+      rootObserver.observer.disconnect()
+      rootObserver.scrollTarget.removeEventListener('scroll', rootObserver.onScroll)
+      if (!rootObserver.root) window.removeEventListener('resize', rootObserver.onScroll)
+      rootObserver.resizeObserver?.disconnect()
+      if (rootObserver.frame !== null) cancelAnimationFrame(rootObserver.frame)
+      if (mediaRootObservers.get(root) === rootObserver) mediaRootObservers.delete(root)
+    }
+  }
+}
+
+export function trimAvatarCache(maxEntries: number) {
+  while (avatarSources.size > maxEntries) {
+    const oldest = avatarSources.keys().next().value
+    if (!oldest) break
+    avatarSources.delete(oldest)
+  }
+}
+
+let sharedAvatarObserver: IntersectionObserver | null = null
+const avatarVisibilityCallbacks = new Map<Element, () => void>()
+
+function observeAvatarVisibility(element: Element, onVisible: () => void) {
+  if (typeof IntersectionObserver === 'undefined') {
+    onVisible()
+    return () => { }
+  }
+  if (!sharedAvatarObserver) {
+    sharedAvatarObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const callback = avatarVisibilityCallbacks.get(entry.target)
+        if (!callback) continue
+        avatarVisibilityCallbacks.delete(entry.target)
+        sharedAvatarObserver?.unobserve(entry.target)
+        callback()
+      }
+    }, { rootMargin: '96px' })
+  }
+  avatarVisibilityCallbacks.set(element, onVisible)
+  sharedAvatarObserver.observe(element)
+  return () => {
+    avatarVisibilityCallbacks.delete(element)
+    sharedAvatarObserver?.unobserve(element)
+    if (avatarVisibilityCallbacks.size === 0 && sharedAvatarObserver) {
+      sharedAvatarObserver.disconnect()
+      sharedAvatarObserver = null
     }
   }
 }
@@ -87,10 +231,12 @@ export function loadAvatarSource(uri: string) {
     return Promise.resolve(null)
   }
   avatarSources.set(uri, source)
-  if (avatarSources.size > MAX_CACHED_AVATARS) {
-    const oldest = avatarSources.keys().next().value
-    if (oldest) avatarSources.delete(oldest)
-  }
+  const avatarLimit = diskCacheModeEnabled()
+    ? MAX_CACHED_AVATARS_DISK_CACHE
+    : lowSpecModeEnabled()
+      ? MAX_CACHED_AVATARS_LOW_SPEC
+      : MAX_CACHED_AVATARS
+  trimAvatarCache(avatarLimit)
   return Promise.resolve(source)
 }
 
@@ -108,19 +254,11 @@ export function Avatar({ uri, label, className, style, deferLoad = false }: {
   useEffect(() => {
     if (!deferLoad || nearViewport || !uri) return
     const element = avatarRef.current
-    if (!element || typeof IntersectionObserver === 'undefined') {
+    if (!element) {
       setNearViewport(true)
       return
     }
-
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setNearViewport(true)
-        observer.disconnect()
-      }
-    }, { rootMargin: '96px' })
-    observer.observe(element)
-    return () => observer.disconnect()
+    return observeAvatarVisibility(element, () => setNearViewport(true))
   }, [deferLoad, nearViewport, uri])
 
   useEffect(() => {
@@ -144,7 +282,7 @@ export function Avatar({ uri, label, className, style, deferLoad = false }: {
 
   return (
     <div ref={avatarRef} className={className} style={style}>
-      {source ? <img className="avatar-image" src={source} alt="" onError={() => {
+      {source ? <img className="avatar-image" src={source} alt="" loading="lazy" decoding="async" onError={() => {
         if (uri) cacheMissingAvatar(uri)
         setSource(null)
       }} /> : initials(label)}

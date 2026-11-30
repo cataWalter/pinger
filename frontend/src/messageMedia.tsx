@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, Copy, Download, FileText, Image as ImageIcon, Play, RotateCcw, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { AI_ACTION_SHORTCUTS } from './aiSettings'
-import { matrixMediaPreviewURL, matrixMediaURL } from './ChatMediaRenderer'
+import { matrixMediaPreviewURL, matrixMediaURL, matrixMXCMediaURL } from './ChatMediaRenderer'
 import { formatAudioTime, VoiceMessagePlayer } from './VoiceMessagePlayer'
 import { DialogSurface } from './DialogSurface'
 import { observeMediaVisibility } from './avatar'
@@ -23,9 +23,10 @@ function clampedAspectRatio(width: number, height: number, fallback?: string) {
 // Delays before automatically retrying a failed image preview. Newly arrived media can be briefly unavailable.
 const PREVIEW_RETRY_DELAYS_MS = [1500, 3000, 8000]
 
-export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEnabled, chatLanguage = '', canUseDraft, onUseDraft }: {
+export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAudioEnded, autoPlayNext, aiEnabled, chatLanguage = '', canUseDraft, onUseDraft }: {
   roomID: string
   message: Message
+  loadImageOnDemand?: boolean
   onAudioEnded?: () => void
   autoPlayNext?: boolean
   aiEnabled: boolean
@@ -43,6 +44,9 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
   const [transcriptionError, setTranscriptionError] = useState('')
   const [transcriptCopyFeedback, setTranscriptCopyFeedback] = useState('')
   const [viewerOpen, setViewerOpen] = useState(false)
+  const [viewerAttempt, setViewerAttempt] = useState(0)
+  const [viewerReload, setViewerReload] = useState(0)
+  const [viewerImageFailed, setViewerImageFailed] = useState(false)
   const [zoom, setZoom] = useState(1)
   const [copyFeedback, setCopyFeedback] = useState('')
   const [imageLoaded, setImageLoaded] = useState(false)
@@ -58,13 +62,24 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
   const nearViewportRef = useRef(false)
   const loadingRef = useRef(false)
   const mimeType = message.mediaMime || 'application/octet-stream'
-  const isImage = mimeType.startsWith('image/')
+  const isImage = mimeType.startsWith('image/') || message.mediaType === 'm.image'
+  const manualImage = isImage && loadImageOnDemand
   const isAudio = mimeType.startsWith('audio/') || message.mediaType === 'm.audio'
   const isVideo = !isAudio && mimeType.startsWith('video/')
   const filename = message.body.trim() || 'matrix-attachment'
   const fileType = mimeType === 'application/pdf' ? 'PDF document' : mimeType.startsWith('text/') ? 'Text document' : 'File attachment'
+  const viewerCandidates = isImage ? [
+    matrixMediaURL(roomID, message.id),
+    matrixMediaPreviewURL(roomID, message.id),
+    matrixMXCMediaURL(message.mediaUri),
+  ].filter((candidate, index, candidates) => candidate && candidates.indexOf(candidate) === index) : []
+  const viewerBase = viewerCandidates[Math.min(viewerAttempt, Math.max(0, viewerCandidates.length - 1))] ?? ''
+  const viewerSrc = viewerBase
+    ? (viewerReload > 0 ? `${viewerBase}${viewerBase.includes('?') ? '&' : '?'}reload=${viewerReload}` : viewerBase)
+    : ''
+  const viewerSource = viewerSrc || source
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     mountedRef.current = true
     return () => {
       mountedRef.current = false
@@ -73,7 +88,7 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
     }
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     sourceRef.current = ''
     setSource('')
     setImageLoaded(false)
@@ -82,6 +97,9 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
     setPreviewRetries(0)
     setPreviewRetrying(false)
     setPreviewFailed(false)
+    setViewerAttempt(0)
+    setViewerReload(0)
+    setViewerImageFailed(false)
   }, [roomID, message.id])
 
   useEffect(() => {
@@ -93,37 +111,51 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [viewerOpen])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isImage) return
+    if (manualImage) {
+      nearViewportRef.current = false
+      setNearViewport(false)
+      return
+    }
     const attachment = attachmentRef.current
     if (!attachment) return
     return observeMediaVisibility(attachment, (isNearViewport) => {
       nearViewportRef.current = isNearViewport
       setNearViewport(isNearViewport)
     })
-  }, [isImage, roomID, message.id])
+  }, [isImage, manualImage])
 
   const prepareMediaRef = useRef(prepareMedia)
   prepareMediaRef.current = prepareMedia
 
-  useEffect(() => {
-    if (isImage && nearViewport) void prepareMediaRef.current()
-  }, [isImage, nearViewport, roomID, message.id])
+  useLayoutEffect(() => {
+    if (isImage && !manualImage && nearViewport && !sourceRef.current && !error) void prepareMediaRef.current()
+  }, [isImage, manualImage, nearViewport, source, error, roomID, message.id])
 
   useEffect(() => {
-    if (!isImage || nearViewport || !sourceRef.current) return
+    if (!isImage || viewerOpen || (!manualImage && nearViewport) || !sourceRef.current) return
     sourceRef.current = ''
     setSource('')
+    setImageLoaded(false)
     window.clearTimeout(previewTimerRef.current)
     setPreviewRetries(0)
     setPreviewRetrying(false)
     setPreviewFailed(false)
-  }, [isImage, nearViewport, source])
+  }, [isImage, manualImage, nearViewport, source, viewerOpen])
   const imageAspectRatio = clampedAspectRatio(message.mediaWidth, message.mediaHeight)
   const videoAspectRatio = clampedAspectRatio(message.mediaWidth, message.mediaHeight, '16 / 9')
   const videoDurationLabel = message.mediaDurationMs > 0 ? formatAudioTime(Math.floor(message.mediaDurationMs / 1000)) : ''
 
-  const previewSrc = previewReload > 0 ? `${matrixMediaPreviewURL(roomID, message.id)}&reload=${previewReload}` : matrixMediaPreviewURL(roomID, message.id)
+  const previewCandidates = source && isImage && !manualImage ? [
+    matrixMediaPreviewURL(roomID, message.id),
+    matrixMediaURL(roomID, message.id),
+    matrixMXCMediaURL(message.mediaUri),
+  ].filter((candidate, index, candidates) => candidate && candidates.indexOf(candidate) === index) : []
+  const previewBase = previewCandidates[Math.min(previewRetries, previewCandidates.length - 1)] ?? ''
+  const previewSrc = previewReload > 0
+    ? `${previewBase}${previewBase.includes('?') ? '&' : '?'}reload=${previewReload}`
+    : previewBase
 
   function handlePreviewError() {
     if (previewRetries >= PREVIEW_RETRY_DELAYS_MS.length) {
@@ -147,16 +179,30 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
     setPreviewReload((reload) => reload + 1)
   }
 
-  async function prepareMedia() {
-    if (source) return source
+  function handleViewerImageError() {
+    if (viewerAttempt + 1 < viewerCandidates.length) {
+      setViewerAttempt((attempt) => attempt + 1)
+      return
+    }
+    setViewerImageFailed(true)
+  }
+
+  function retryViewerImage() {
+    setViewerImageFailed(false)
+    setViewerAttempt(0)
+    setViewerReload((reload) => reload + 1)
+  }
+
+  async function prepareMedia(force = false) {
+    if (sourceRef.current) return sourceRef.current
     if (loadingRef.current) return ''
     loadingRef.current = true
     setLoading(true)
     setError('')
     try {
-      const mediaURL = matrixMediaURL(roomID, message.id)
+      const mediaURL = matrixMediaURL(roomID, message.id) || matrixMXCMediaURL(message.mediaUri)
       if (!mediaURL) throw new Error('This media event has no server ID.')
-      if (!mountedRef.current || (isImage && !nearViewportRef.current)) return ''
+      if (!mountedRef.current || (!force && isImage && !nearViewportRef.current)) return ''
       sourceRef.current = mediaURL
       setSource(mediaURL)
       return mediaURL
@@ -170,11 +216,20 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
   }
 
   async function openImage() {
-    if (await prepareMedia()) {
-      setZoom(1)
-      setCopyFeedback('')
-      setViewerOpen(true)
+    if (manualImage) {
+      if (viewerCandidates.length === 0) {
+        setError('This media event has no server ID.')
+        return
+      }
+      setError('')
+    } else if (!(await prepareMedia(true))) {
+      return
     }
+    setZoom(1)
+    setCopyFeedback('')
+    setViewerAttempt(0)
+    setViewerImageFailed(false)
+    setViewerOpen(true)
   }
 
   async function downloadFile() {
@@ -247,7 +302,7 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
         throw new Error('Image copying is not supported by this webview.')
       }
       const image = new Image()
-      image.src = source
+      image.src = viewerSource
       await image.decode()
       const canvas = document.createElement('canvas')
       canvas.width = image.naturalWidth
@@ -267,7 +322,7 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
 
   return (
     <div ref={attachmentRef} className={`message-attachment ${isAudio ? 'audio-attachment' : ''} ${isImage ? 'is-image' : ''} ${isVideo ? 'is-video' : ''}`}>
-      {isAudio && <VoiceMessagePlayer key={message.id} label={filename} waveformKey={message.mediaUri} durationMs={message.mediaDurationMs} sizeBytes={message.mediaSize} source={source} autoPlay={autoPlayNext} onRequestSource={prepareMedia} onEnded={onAudioEnded} />}
+      {isAudio && <VoiceMessagePlayer key={message.id} label={filename} waveformKey={message.mediaUri} durationMs={message.mediaDurationMs} sizeBytes={message.mediaSize} source={source} autoPlay={autoPlayNext} lowSpec={loadImageOnDemand} onRequestSource={prepareMedia} onEnded={onAudioEnded} />}
       {isAudio && <div className="audio-attachment-footer">
         <span className="audio-filename" title={filename}>{filename}</span>
         <button className="icon-button audio-download" type="button" title={loading ? `Saving ${filename}` : `Download ${filename}`} aria-label={loading ? `Saving ${filename}` : `Download ${filename}`} disabled={loading} onClick={() => void downloadFile()}>{loading ? <span className="loading-mark" /> : <Download size={15} />}</button>
@@ -294,8 +349,11 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
         <p>{transcription}</p>
         {transcriptCopyFeedback && <span className="audio-transcript-feedback" role="status">{transcriptCopyFeedback}</span>}
       </section>}
-      {!source && isImage && (
-        <button className="media-load media-placeholder-card" type="button" style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined} title={loading ? 'Loading media' : `Load ${filename}`} disabled={loading} onClick={() => void prepareMedia()}>
+      {manualImage && <button className="media-load" type="button" onClick={() => void openImage()}>
+        <ImageIcon size={15} aria-hidden="true" /> Open image {filename}
+      </button>}
+      {!source && isImage && !manualImage && (
+        <button className="media-load media-placeholder-card" type="button" style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined} title={loading ? 'Loading media' : `Load ${filename}`} disabled={loading} onClick={() => void prepareMedia(true)}>
           <span className="media-placeholder-icon" aria-hidden="true"><ImageIcon size={22} /></span>
           <strong className="media-placeholder-title">{loading ? 'Loading image…' : `Preview ${filename}`}</strong>
           {message.mediaSize > 0 && <span className="media-placeholder-meta">{formatBytes(message.mediaSize)}</span>}
@@ -317,12 +375,12 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
           </div>
         </button>
       )}
-      {error && <span className="media-error" role="status">{error}</span>}
-      {source && isImage && <div className={`media-frame is-image${imageLoaded ? ' is-loaded' : ''}`} style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}>
+      {error && !(manualImage && viewerOpen) && <span className="media-error" role="status">{error}</span>}
+      {source && isImage && !manualImage && <div className={`media-frame is-image${imageLoaded ? ' is-loaded' : ''}`} style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}>
         {previewRetrying && <div className="media-status-card" role="status"><span className="loading-mark" />Retrying image…</div>}
         {previewFailed && <button className="media-load media-retry-card" type="button" onClick={retryPreview}><RotateCcw size={15} />Retry image</button>}
         {!previewRetrying && !previewFailed && <button className="media-preview-button" type="button" aria-label={`Open image ${filename}`} title={`Open image ${filename}`} onClick={() => void openImage()}>
-          <img className="media-preview" src={previewSrc} alt={filename} loading="lazy" onLoad={() => setImageLoaded(true)} onError={handlePreviewError} />
+          <img className="media-preview" src={previewSrc} alt={filename} onLoad={() => setImageLoaded(true)} onError={handlePreviewError} />
         </button>}
         <div className={`media-toolbar${savedPath ? ' has-status' : ''}`}>
           <button className="media-download" type="button" title={`Download ${filename}`} aria-label={`Download ${filename}`} onClick={() => void downloadFile()}><Download size={13} />Save</button>
@@ -341,7 +399,7 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
         <span className="file-card-copy"><strong title={filename}>{filename}</strong><small>{fileType}{message.mediaSize > 0 && ` · ${formatBytes(message.mediaSize)}`}</small>{savedPath && <small className="media-download-status" role="status">{renderSavedFile()}</small>}</span>
         <button className="icon-button" type="button" title={loading ? `Saving ${filename}` : `Download ${filename}`} aria-label={loading ? `Saving ${filename}` : `Download ${filename}`} disabled={loading} onClick={() => void downloadFile()}>{loading ? <span className="loading-mark" /> : <Download size={15} />}</button>
       </div>}
-      {viewerOpen && source && createPortal(
+      {viewerOpen && viewerSource && createPortal(
         <div className="media-viewer-scrim" role="presentation" onClick={() => setViewerOpen(false)}>
           <DialogSurface className="media-viewer" label={`Preview ${filename}`} onClose={() => setViewerOpen(false)} onClick={(event) => event.stopPropagation()}>
             <header className="media-viewer-toolbar">
@@ -357,8 +415,14 @@ export function MessageMedia({ roomID, message, onAudioEnded, autoPlayNext, aiEn
             </header>
             {copyFeedback && <span className="media-viewer-feedback" role="status">{copyFeedback}</span>}
             {savedPath && <span className="media-viewer-feedback" role="status">{renderSavedFile()}</span>}
+            {manualImage && error && <span className="media-error" role="alert">{error}</span>}
             <div className="media-viewer-image-wrap">
-              <img className="media-viewer-image" src={source} alt={filename} onDoubleClick={() => setZoom((current) => current > 1 ? 1 : 2)} style={{ maxWidth: zoom === 1 ? '100%' : 'none', maxHeight: zoom === 1 ? 'calc(100vh - 108px)' : 'none', transform: `scale(${zoom})` }} />
+              {viewerImageFailed
+                ? <div className="media-viewer-error">
+                  <p className="media-error" role="alert">This image could not be loaded.</p>
+                  <button className="media-load" type="button" onClick={retryViewerImage}><RotateCcw size={14} />Retry image</button>
+                </div>
+                : <img className="media-viewer-image" src={viewerSource} alt={filename} onError={handleViewerImageError} onDoubleClick={() => setZoom((current) => current > 1 ? 1 : 2)} style={{ maxWidth: zoom === 1 ? '100%' : 'none', maxHeight: zoom === 1 ? 'calc(100vh - 108px)' : 'none', transform: `scale(${zoom})` }} />}
             </div>
           </DialogSurface>
         </div>,

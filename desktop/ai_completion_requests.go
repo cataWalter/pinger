@@ -50,14 +50,15 @@ func encodeAICompletionRequest(provider AIProvider, model string, messages []AIM
 			Messages:       aiOpenAIMessages(messages),
 			Stream:         stream,
 			Temperature:    aiSamplingTemperature,
-			TopP:           aiSamplingTopP,
 			MaxTokens:      options.MaxTokens,
 			Stop:           options.Stop,
 			ResponseFormat: responseFormat,
 		}
 		requestPath := "/chat/completions"
 		if provider == AIProviderOpenAICompatible {
-			// top_k and chat_template_kwargs are llama-server extensions, so only local requests send them.
+			// top_p alongside temperature is rejected by some online providers (e.g. Claude via OpenRouter),
+			// and top_k / chat_template_kwargs are llama-server extensions, so only local requests send them.
+			request.TopP = aiSamplingTopP
 			request.TopK = aiSamplingTopK
 			request.ChatTemplateKwargs = options.ChatTemplateKwargs
 			requestPath = "/v1/chat/completions"
@@ -213,13 +214,14 @@ func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, er
 	if err := json.Unmarshal(data, &parsed); err != nil {
 		return "", fmt.Errorf("decode AI response: %w", err)
 	}
-	if parsed.Error != nil && parsed.Error.Message != "" {
-		return "", fmt.Errorf("AI endpoint error: %s", parsed.Error.Message)
+	if message := extractAIErrorMessage(parsed.Error); message != "" {
+		return "", fmt.Errorf("AI endpoint error: %s", message)
 	}
-	if len(parsed.Choices) == 0 {
+	choices := parsed.resolvedChoices()
+	if len(choices) == 0 {
 		return "", errors.New("AI endpoint returned no choices")
 	}
-	text := strings.TrimSpace(parsed.Choices[0].Message.Content)
+	text := strings.TrimSpace(choices[0].Message.Content)
 	if text == "" {
 		return "", errAIEmptyResponse
 	}

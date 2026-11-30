@@ -28,17 +28,19 @@ export async function requestLocalAsset(path: string, init: RequestInit) {
 export type PcmVoiceCapture = { stop: () => { samples: Float32Array; sampleRate: number } }
 
 // startPcmVoiceCapture reads microphone samples through Web Audio. The context must be created inside the click that starts recording, or WebKit keeps it suspended and no samples arrive.
-export function startPcmVoiceCapture(context: AudioContext, stream: MediaStream): PcmVoiceCapture {
+export function startPcmVoiceCapture(context: AudioContext, stream: MediaStream, maxDurationSeconds: number = 300): PcmVoiceCapture {
   const source = context.createMediaStreamSource(stream)
   const processor = context.createScriptProcessor(4096, 1, 1)
   const blocks: Float32Array[] = []
   processor.onaudioprocess = (event) => { blocks.push(new Float32Array(event.inputBuffer.getChannelData(0))) }
   source.connect(processor)
+  const timeoutId = setTimeout(() => stop(), maxDurationSeconds * 1000)
   // The processor only runs while connected to the destination; it writes no output, so nothing is played back.
   processor.connect(context.destination)
   void context.resume().catch(() => { })
   return {
     stop() {
+      clearTimeout(timeoutId)
       processor.onaudioprocess = null
       source.disconnect()
       processor.disconnect()

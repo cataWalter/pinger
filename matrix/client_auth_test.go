@@ -5,7 +5,29 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"go.mau.fi/gomuks/pkg/hicli"
+	"go.mau.fi/gomuks/pkg/hicli/database"
 )
+
+func TestNeedsVerificationWaitsForDeviceCheck(t *testing.T) {
+	engine := &hicli.HiClient{Account: &database.Account{}}
+	client := &Client{engine: engine}
+
+	if client.NeedsVerification() || client.Profile().Verified {
+		t.Fatal("an unchecked saved session should neither prompt for recovery nor be marked verified")
+	}
+
+	engine.VerificationState.StateChecked = true
+	if !client.NeedsVerification() || client.Profile().Verified {
+		t.Fatal("a confirmed unverified session should prompt for recovery")
+	}
+
+	engine.VerificationState.IsVerified = true
+	if client.NeedsVerification() || !client.Profile().Verified {
+		t.Fatal("a confirmed verified session should not prompt for recovery")
+	}
+}
 
 func TestLoadOrCreatePickleKeyRecoversFromEmptyKeyFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "crypto.key")

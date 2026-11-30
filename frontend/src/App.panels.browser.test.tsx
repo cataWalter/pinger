@@ -202,4 +202,58 @@ describe('browser smoke: panels', () => {
     await waitFor(() => expect(document.activeElement?.getAttribute('data-event-id')).toBe('$unread-0'))
     expect(screen.queryByRole('button', { name: '30 new messages' })).toBeNull()
   })
+
+  it('centers the local AI reading column and pads user bubbles with images', async () => {
+    const user = userEvent.setup()
+    await page.viewport(1360, 820)
+    const snapshot = await service.Snapshot()
+    service.Snapshot.mockResolvedValueOnce({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, 'appearance.theme': 'OLED black', 'appearance.accent_color': 'Rose' },
+    })
+    service.ListLocalAIChats.mockResolvedValueOnce([
+      { id: 'chat-ui', title: 'Takım Sunumu Hakkında', agentId: 'tutor', folderId: '', kind: 'chat', preview: '**Traduzione in Italiano:** "La presentazione del team"', unanswered: false, updatedAt: Date.now() - 60_000 },
+      { id: 'chat-log', title: 'Gemma 4 Model Startup', agentId: '', folderId: '', kind: 'chat', preview: 'This is a terminal log showing llama-server loading locally.', unanswered: false, updatedAt: Date.now() - 3600_000 },
+      { id: 'chat-think', title: '</think>**Origine della parola**', agentId: '', folderId: '', kind: 'chat', preview: '</think><attached_file># L\'origine della parola **"merak"**', unanswered: false, updatedAt: Date.now() - 86_400_000 },
+    ])
+    const samplePng = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAADklEQVQI12Ng+M+ACwAAfAAH/2y6pAAAAABJRU5ErkJggg=='
+    service.LoadLocalAIChatMessages.mockResolvedValueOnce([
+      {
+        seq: 1,
+        role: 'user',
+        content: 'whats this about',
+        status: 'complete',
+        createdAt: 1,
+        attachments: [{ name: 'terminal.png', kind: 'image', mediaType: 'image/png', data: samplePng, size: 128 }],
+      },
+      {
+        seq: 2,
+        role: 'assistant',
+        content: 'This is a terminal log showing `llama-server` loading **Gemma-4-12B** locally.\n\n- **Software**: `llama.cpp` running on consumer hardware.\n- **Speculative Decoding**: uses `mtp-gemma-4-12b-it.gguf` as a draft model.',
+        status: 'complete',
+        createdAt: 2,
+        attachments: [],
+      },
+    ])
+    const { container } = renderApp()
+    await user.click(await screen.findByRole('button', { name: 'AI chats' }))
+    expect(screen.queryByText(/<\/think>/)).toBeNull()
+    expect(await screen.findByText('Traduzione in Italiano: "La presentazione del team"')).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: /Takım Sunumu Hakkında/ }))
+
+    const userBubble = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>('.local-ai-message.is-user')
+      expect(el).not.toBeNull()
+      return el!
+    })
+    const inner = container.querySelector<HTMLElement>('.local-ai-transcript-inner')!
+    const composer = container.querySelector<HTMLElement>('.local-ai-composer')!
+    const userStyle = getComputedStyle(userBubble)
+    expect(parseFloat(userStyle.paddingLeft)).toBeGreaterThanOrEqual(12)
+    expect(parseFloat(userStyle.paddingRight)).toBeGreaterThanOrEqual(12)
+    expect(inner.getBoundingClientRect().width).toBeLessThanOrEqual(822)
+    expect(composer.getBoundingClientRect().width).toBeLessThanOrEqual(822)
+    expect(Math.abs(inner.getBoundingClientRect().left - composer.getBoundingClientRect().left)).toBeLessThanOrEqual(2)
+    await captureScreenshot({ path: '../.vitest/ui/local-ai-chat-1360.png' })
+  })
 })

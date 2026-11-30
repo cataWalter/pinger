@@ -5,10 +5,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 
 	"maunium.net/go/mautrix/id"
@@ -99,6 +102,13 @@ func (c *Client) openMediaFileForEvent(ctx context.Context, roomID, eventID stri
 	}
 	file, err := c.openCachedMediaFile(ctx, message.MediaURI, message.MediaEncrypted)
 	if err != nil {
+		// Fall back to the thumbnail if the full-size original is temporarily or permanently unavailable.
+		if !preview && message.MediaThumbnailURI != "" {
+			if thumbFile, thumbErr := c.openCachedMediaFile(ctx, message.MediaThumbnailURI, message.MediaThumbnailEncrypted); thumbErr == nil {
+				log.Printf("Matrix original for event %q unavailable (%v), using thumbnail", eventID, err)
+				return thumbFile, "", nil
+			}
+		}
 		return nil, "", err
 	}
 	return file, message.MediaMIME, nil
@@ -111,7 +121,19 @@ func (c *Client) OpenMediaFileForURI(ctx context.Context, mxc string) (*os.File,
 	}
 	defer finish()
 
-	file, err := c.openCachedMediaFile(ctx, mxc, c.mediaEncryptionFor(mxc))
+	encrypted := c.mediaEncryptionFor(mxc)
+	if encrypted == nil {
+		// If encryption metadata was evicted or not yet loaded (e.g. disk-cache mode or restart),
+		// serve the already-decrypted file on disk if present instead of downloading raw ciphertext.
+		if encryptedPath, pathErr := c.mediaCachePathFor(mxc, true); pathErr == nil {
+			if info, statErr := os.Stat(encryptedPath); statErr == nil && info.Mode().IsRegular() && info.Size() > 0 && info.Size() <= maxCachedMediaSize {
+				if file, openErr := os.Open(encryptedPath); openErr == nil {
+					return file, nil
+				}
+			}
+		}
+	}
+	file, err := c.openCachedMediaFile(ctx, mxc, encrypted)
 	if err != nil {
 		return nil, err
 	}
@@ -143,14 +165,32 @@ func (c *Client) openCachedMediaFile(ctx context.Context, mxc string, encrypted 
 		return nil, fmt.Errorf("inspect cached media: %w", statErr)
 	}
 
-	data, err := c.DownloadMedia(ctx, mxc, encrypted)
-	if err != nil {
-		if isMissingMatrixMediaError(err) {
-			return nil, ErrMediaNotFound
-		}
-		return nil, err
+	// Detach the cache-populating download from transient WebView request cancellations (e.g. scroll/relayout)
+	// while still bounding it to client shutdown and a 45s timeout so partial downloads finish cleanly to disk.
+	downloadParent := ctx
+	if c.lifecycleCtx != nil {
+		downloadParent = c.lifecycleCtx
 	}
-	defer clear(data)
+	downloadCtx, cancelDownload := context.WithTimeout(downloadParent, 45*time.Second)
+	defer cancelDownload()
+
+	if encrypted == nil {
+		if err := c.streamUnencryptedMediaToCache(downloadCtx, mxc, cachePath); err != nil {
+			if isMissingMatrixMediaError(err) {
+				return nil, ErrMediaNotFound
+			}
+			return nil, err
+		}
+	} else {
+		data, err := c.DownloadMedia(downloadCtx, mxc, encrypted)
+		if err != nil {
+			if isMissingMatrixMediaError(err) {
+				return nil, ErrMediaNotFound
+			}
+			return nil, err
+		}
+		clear(data)
+	}
 
 	file, err := os.Open(cachePath)
 	if err != nil {
@@ -166,6 +206,57 @@ func (c *Client) openCachedMediaFile(ctx context.Context, mxc string, encrypted 
 		return nil, errors.New("cached Matrix media is invalid")
 	}
 	return file, nil
+}
+
+// streamUnencryptedMediaToCache streams a Matrix download straight to disk using a small fixed buffer
+// so large unencrypted attachments never occupy full-file RAM buffers.
+func (c *Client) streamUnencryptedMediaToCache(ctx context.Context, mxc, cachePath string) error {
+	uri, err := id.ContentURIString(mxc).Parse()
+	if err != nil {
+		return fmt.Errorf("parse Matrix media URI: %w", err)
+	}
+	response, err := c.downloadWithRetry(ctx, uri)
+	if err != nil {
+		return fmt.Errorf("download Matrix media: %w", err)
+	}
+	defer response.Body.Close()
+
+	if err = os.MkdirAll(filepath.Dir(cachePath), 0o700); err != nil {
+		return fmt.Errorf("create Matrix media cache: %w", err)
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(cachePath), ".media-*")
+	if err != nil {
+		return fmt.Errorf("create Matrix media cache entry: %w", err)
+	}
+	tmpName := tmp.Name()
+	cleanup := func() {
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
+	}
+	buf := make([]byte, 32<<10)
+	written, err := io.CopyBuffer(tmp, io.LimitReader(response.Body, maxCachedMediaSize+1), buf)
+	if err != nil {
+		cleanup()
+		return fmt.Errorf("read Matrix media: %w", err)
+	}
+	if written == 0 {
+		cleanup()
+		return errors.New("cached Matrix media is invalid")
+	}
+	if written > maxCachedMediaSize {
+		cleanup()
+		return fmt.Errorf("Matrix media exceeds %d MiB", maxCachedMediaSize>>20)
+	}
+	if err = tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return fmt.Errorf("close Matrix media cache entry: %w", err)
+	}
+	_ = os.Chmod(tmpName, 0o600)
+	if err = os.Rename(tmpName, cachePath); err != nil {
+		_ = os.Remove(tmpName)
+		return fmt.Errorf("store Matrix media cache entry: %w", err)
+	}
+	return nil
 }
 
 func validMediaIdentifier(value string) bool {

@@ -35,7 +35,7 @@ async function roomIDsWithMessageMatches(query: string, isActive: () => boolean)
 }
 
 export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
-  const { activeAccountID, chatExport, editTarget, editTargetRef, imageSendRun, localAIChatId, localAIChatList, localAIChatOpen, localAIFolderFilter, mentionQuery, mentionStart, preferences, quickSwitcherQuery, replyTarget, roomMembers, roomRefinements, roomScope, roomSelectionAnchorRef, rooms, scheduledJobs, search, selectedRoom, selectedRoomID, selectedRoomIDs, setAudioInputDevices, setChatExport, setImageSendRun, setSelectedAudioInputDeviceId, setSelectedRoomIDs, setSystemPrefersDark, systemPrefersDark } = app
+  const { activeAccountID, chatExport, editTarget, editTargetRef, imageSendRun, localAIChatId, localAIChatList, localAIChatOpen, mentionQuery, mentionStart, preferences, quickSwitcherQuery, replyTarget, roomMembers, roomRefinements, roomScope, roomSelectionAnchorRef, rooms, scheduledJobs, search, selectedRoom, selectedRoomID, selectedRoomIDs, setAudioInputDevices, setChatExport, setImageSendRun, setSelectedAudioInputDeviceId, setSelectedRoomIDs, setSystemPrefersDark, systemPrefersDark } = app
   // Progress is only listened to while an image from the composer is generating.
   const imageRunRequestID = imageSendRun?.requestID ?? ''
   useEffect(() => {
@@ -93,8 +93,6 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     return chatID !== null && preferenceBoolean(preferences, localAIIncludeInAllPreference(chatID))
   }), [localAIRooms, preferences, roomScope])
   const localAIIconByRoomID = useMemo(() => new Map(localAIChatList.chats.map((chat) => [localAIRoomID(chat.id), localAIChatIcon(chat)] as const)), [localAIChatList.chats])
-  const localAIFolderIDByRoomID = useMemo(() => new Map(localAIChatList.chats.map((chat) => [localAIRoomID(chat.id), chat.folderId] as const)), [localAIChatList.chats])
-  const localAIActiveFolder = localAIFolderFilter ? localAIChatList.folders.find((folder) => folder.id === localAIFolderFilter) ?? null : null
   const listRooms = useMemo(() => [...rooms, ...localAIRoomsForList], [rooms, localAIRoomsForList])
   // Rooms with a message matching the query are listed even when their name does not match.
   const contentQuery = search.trim()
@@ -127,15 +125,14 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
       const matchesRefinements = (!roomRefinements.unanswered || (!localAI && isUnansweredRoom(room)))
         && (!roomRefinements.needsReply || isNeedsReplyRoom(room))
         && (!roomRefinements.favorite || room.favorite)
-      const matchesFolder = roomScope !== 'local-ai' || localAIFolderFilter === null || (localAIFolderIDByRoomID.get(room.id) ?? '') === localAIFolderFilter
-      return matchesQuery && matchesArchive && matchesRefinements && matchesFolder
+      return matchesQuery && matchesArchive && matchesRefinements
     }).sort((left, right) => {
       const favoriteOrder = pinFavorites
         ? Number(right.favorite) - Number(left.favorite)
         : 0
       return favoriteOrder || compareRoomActivity(left, right, today)
     })
-  }, [listRooms, search, contentRoomIDs, preferences, roomScope, roomRefinements, localAIFolderFilter, localAIFolderIDByRoomID, archivedPreferenceKey])
+  }, [listRooms, search, contentRoomIDs, preferences, roomScope, roomRefinements, archivedPreferenceKey])
   // The open private chat takes the highlight, because the Matrix selection is cleared while it is open.
   const activeListRoomID = localAIChatOpen ? (localAIChatId ? localAIRoomID(localAIChatId) : '') : selectedRoomID
   const quickSwitcherRooms = useMemo(() => rankQuickSwitcherRooms(rooms, quickSwitcherQuery), [rooms, quickSwitcherQuery])
@@ -156,9 +153,8 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     const contextMenuChatID = roomContextMenu ? localAIChatIDFromRoomID(roomContextMenu.roomID) : null
     const contextMenuLocalAIRoom = contextMenuChatID === null ? null : localAIRooms.find((room) => room.id === roomContextMenu?.roomID) ?? null
     const contextMenuLocalAIInAll = contextMenuChatID !== null && preferenceBoolean(preferences, localAIIncludeInAllPreference(contextMenuChatID))
-    const contextMenuLocalAIFolderID = contextMenuChatID === null ? '' : localAIChatList.chats.find((chat) => chat.id === contextMenuChatID)?.folderId ?? ''
-    return { contextMenuRooms, contextMenuNeedsReplyAddRooms, contextMenuNeedsReplyAddCount, contextMenuIsBulk, contextMenuHasUnread, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuChatID, contextMenuLocalAIRoom, contextMenuLocalAIInAll, contextMenuLocalAIFolderID }
-  }, [archivedPreferenceKey, localAIChatList.chats, localAIRooms, preferences, rooms, selectedRoomIDs])
+    return { contextMenuRooms, contextMenuNeedsReplyAddRooms, contextMenuNeedsReplyAddCount, contextMenuIsBulk, contextMenuHasUnread, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuChatID, contextMenuLocalAIRoom, contextMenuLocalAIInAll }
+  }, [archivedPreferenceKey, localAIRooms, preferences, rooms, selectedRoomIDs])
   const scheduledJobCount = scheduledJobs.length
 
   useEffect(() => {
@@ -189,5 +185,5 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     const minutes = Number(preferenceString(preferences, key, String(fallback)))
     return Number.isInteger(minutes) && minutes >= 1 && minutes <= 10080 ? minutes : fallback
   }
-  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, localAIFolderIDByRoomID, localAIActiveFolder, listRooms, filteredRooms, activeListRoomID, quickSwitcherRooms, needsReplyCount, getRoomContextMenuState, scheduledJobCount, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage, defaultScheduleDelayMinutes }
+  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, listRooms, filteredRooms, activeListRoomID, quickSwitcherRooms, needsReplyCount, getRoomContextMenuState, scheduledJobCount, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage, defaultScheduleDelayMinutes }
 }

@@ -2,6 +2,7 @@ import { ArrowUpRight, RotateCcw, X } from 'lucide-react'
 import type { Message, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { roomDetectedChatLanguage } from './aiLanguages'
+import { LOW_SPEC_PREFERENCE } from './preferences'
 import {
   MEDIA_GALLERY_FILTERS,
   MessageMedia,
@@ -10,6 +11,7 @@ import {
   formatMediaGalleryDateTime,
   mediaGalleryCategory,
   mediaGalleryMessageKey,
+  preferenceBoolean,
   preferenceString,
   type MediaGalleryFilter,
   type PreferenceValues,
@@ -62,6 +64,7 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
   onRetry: () => void
 }) {
   const visible = filterMediaGalleryItems(items, filter)
+  const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
   return (
     <DialogScrim variant="modal" className="media-gallery-scrim" onDismiss={onClose}>
       <DialogSurface className="media-gallery-dialog" labelledBy="media-gallery-title" onClose={onClose}>
@@ -90,7 +93,7 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
                     <span title={message.senderName || message.sender}>{message.senderName || message.sender || 'Unknown sender'}</span>
                     {message.timestamp > 0 && <time dateTime={new Date(message.timestamp).toISOString()}>{formatMediaGalleryDateTime(message.timestamp, preferences)}</time>}
                   </div>
-                  <MessageMedia roomID={roomID} message={message} aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())} chatLanguage={roomDetectedChatLanguage(preferences, roomID)} canUseDraft={false} onUseDraft={() => { }} />
+                  <MessageMedia roomID={roomID} message={message} loadImageOnDemand={lowSpec} aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())} chatLanguage={roomDetectedChatLanguage(preferences, roomID)} canUseDraft={false} onUseDraft={() => { }} />
                 </article>
               ))}
             </div>}
