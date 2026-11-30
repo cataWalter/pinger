@@ -61,6 +61,7 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 		}
 	}
 	preferences := service.preferenceValues()
+	service.applyPerformancePreferences(preferences)
 	backdrop := windowBackdropFor(preferences)
 	app := newApplication(service, frontend, applicationIcon, shutdown, backdrop, windowsBrowserArgsFor(preferences))
 
@@ -93,7 +94,7 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 		return <-smokeResult
 	}
 
-	eventBatcher := NewEventBatcher(ctx, defaultEventBatchFlushInterval)
+	eventBatcher := NewEventBatcher(ctx, eventBatchFlushIntervalFor(preferences))
 	eventBatcher.SetEmitter(func(eventName string, payload BatchedPayload) {
 		app.Event.Emit(eventName, payload)
 	})

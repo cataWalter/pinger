@@ -113,6 +113,10 @@ func validMediaAssetSegment(value string) bool {
 
 func mediaAssetContentType(file *os.File, declared string) (string, error) {
 	if parsed, _, err := mime.ParseMediaType(declared); err == nil && parsed != "application/octet-stream" && parsed != "image/unknown" {
+		switch strings.ToLower(parsed) {
+		case "image/jpg", "image/pjpeg":
+			return "image/jpeg", nil
+		}
 		return matrix.NormalizeMediaType(declared), nil
 	}
 	buffer := make([]byte, 512)
@@ -123,5 +127,17 @@ func mediaAssetContentType(file *os.File, declared string) (string, error) {
 	if _, err = file.Seek(0, io.SeekStart); err != nil {
 		return "", err
 	}
-	return http.DetectContentType(buffer[:read]), nil
+	head := buffer[:read]
+	detected := http.DetectContentType(head)
+	if detected == "application/octet-stream" && len(head) >= 12 && string(head[4:8]) == "ftyp" {
+		switch string(head[8:12]) {
+		case "avif", "avis":
+			return "image/avif", nil
+		case "heic", "heix", "hevc", "hevx":
+			return "image/heic", nil
+		case "heif", "mif1", "msf1":
+			return "image/heif", nil
+		}
+	}
+	return detected, nil
 }

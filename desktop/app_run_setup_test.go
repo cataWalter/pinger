@@ -8,11 +8,38 @@ import (
 )
 
 func TestWindowsBrowserArgsForLowSpecModeDisablesGPURendering(t *testing.T) {
-	if got := windowsBrowserArgsFor(map[string]any{"appearance.low_spec_mode": true}); !slices.Contains(got, "--disable-gpu") {
-		t.Fatalf("windowsBrowserArgsFor(low spec) = %v, want --disable-gpu", got)
+	got := windowsBrowserArgsFor(map[string]any{"appearance.low_spec_mode": true})
+	for _, flag := range []string{
+		"--disable-gpu",
+		"--disable-gpu-compositing",
+		"--disable-accelerated-2d-canvas",
+		"--disable-accelerated-video-decode",
+		"--disable-smooth-scrolling",
+		"--disable-features=BackForwardCache",
+		"--renderer-process-limit=1",
+	} {
+		if !slices.Contains(got, flag) {
+			t.Fatalf("windowsBrowserArgsFor(low spec) = %v, want %s", got, flag)
+		}
 	}
 	if got := windowsBrowserArgsFor(map[string]any{"appearance.low_spec_mode": false}); len(got) != 0 {
 		t.Fatalf("windowsBrowserArgsFor(default) = %v, want none", got)
+	}
+
+	diskOnly := windowsBrowserArgsFor(map[string]any{"storage.disk_cache_mode": true})
+	for _, flag := range []string{
+		"--disable-features=BackForwardCache",
+		"--renderer-process-limit=1",
+		"--disk-cache-size=104857600",
+		"--media-cache-size=104857600",
+		"--js-flags=--max-old-space-size=192",
+	} {
+		if !slices.Contains(diskOnly, flag) {
+			t.Fatalf("windowsBrowserArgsFor(disk cache) = %v, want %s", diskOnly, flag)
+		}
+	}
+	if slices.Contains(diskOnly, "--disable-gpu") {
+		t.Fatalf("windowsBrowserArgsFor(disk cache only) should not disable GPU: %v", diskOnly)
 	}
 }
 

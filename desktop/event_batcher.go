@@ -63,15 +63,17 @@ type EventBatcher struct {
 	flushInterval time.Duration
 	maxBatchSize  int
 
-	mu             sync.Mutex
-	flushMu        sync.Mutex
-	buffer         BatchedPayload
-	receiptIndexes map[string]int
-	typingIndexes  map[string]int
-	pendingEvents  int
-	emit           func(string, BatchedPayload)
-	flushRequests  chan struct{}
-	startOnce      sync.Once
+	mu              sync.Mutex
+	flushMu         sync.Mutex
+	buffer          BatchedPayload
+	receiptIndexes  map[string]int
+	typingIndexes   map[string]int
+	pendingEvents   int
+	emit            func(string, BatchedPayload)
+	activity        chan struct{}
+	intervalChanged chan struct{}
+	flushRequests   chan struct{}
+	startOnce       sync.Once
 }
 
 func NewEventBatcher(wailsCtx context.Context, flushInterval time.Duration) *EventBatcher {
@@ -95,9 +97,11 @@ func NewEventBatcher(wailsCtx context.Context, flushInterval time.Duration) *Eve
 			TypingUpdates:    make([]TypingItem, 0, defaultEventBatchMaximumSize),
 			RoomStateDeltas:  make([]RoomDeltaItem, 0, defaultEventBatchMaximumSize),
 		},
-		receiptIndexes: make(map[string]int, defaultEventBatchMaximumSize),
-		typingIndexes:  make(map[string]int, defaultEventBatchMaximumSize),
-		flushRequests:  make(chan struct{}, 1),
+		receiptIndexes:  make(map[string]int, defaultEventBatchMaximumSize),
+		typingIndexes:   make(map[string]int, defaultEventBatchMaximumSize),
+		activity:        make(chan struct{}, 1),
+		intervalChanged: make(chan struct{}, 1),
+		flushRequests:   make(chan struct{}, 1),
 	}
 }
 
@@ -105,6 +109,28 @@ func (b *EventBatcher) SetEmitter(emit func(string, BatchedPayload)) {
 	b.mu.Lock()
 	b.emit = emit
 	b.mu.Unlock()
+}
+
+func (b *EventBatcher) SetFlushInterval(interval time.Duration) {
+	if interval <= 0 {
+		interval = defaultEventBatchFlushInterval
+	}
+	b.mu.Lock()
+	changed := b.flushInterval != interval
+	b.flushInterval = interval
+	b.mu.Unlock()
+	if changed {
+		select {
+		case b.intervalChanged <- struct{}{}:
+		default:
+		}
+	}
+}
+
+func (b *EventBatcher) FlushInterval() time.Duration {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.flushInterval
 }
 
 func (b *EventBatcher) Start(ctx context.Context) {
@@ -204,6 +230,12 @@ func (b *EventBatcher) EnqueueUpdate(update Update) {
 
 func (b *EventBatcher) recordEventLocked() bool {
 	b.pendingEvents++
+	if b.pendingEvents == 1 {
+		select {
+		case b.activity <- struct{}{}:
+		default:
+		}
+	}
 	return b.pendingEvents >= b.maxBatchSize
 }
 
@@ -215,16 +247,64 @@ func (b *EventBatcher) requestFlush() {
 }
 
 func (b *EventBatcher) run(ctx context.Context) {
-	ticker := time.NewTicker(b.flushInterval)
-	defer ticker.Stop()
+	var timer *time.Timer
+	var timerCh <-chan time.Time
+	stopTimer := func() {
+		if timer == nil {
+			return
+		}
+		if !timer.Stop() {
+			select {
+			case <-timer.C:
+			default:
+			}
+		}
+		timerCh = nil
+	}
+	armTimerIfPending := func() {
+		b.mu.Lock()
+		pending := b.pendingEvents > 0
+		interval := b.flushInterval
+		b.mu.Unlock()
+		if !pending {
+			stopTimer()
+			return
+		}
+		if timer == nil {
+			timer = time.NewTimer(interval)
+		} else {
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			timer.Reset(interval)
+		}
+		timerCh = timer.C
+	}
+	defer stopTimer()
+	armTimerIfPending()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-b.activity:
+			if timerCh == nil {
+				armTimerIfPending()
+			}
+		case <-b.intervalChanged:
+			if timerCh != nil {
+				armTimerIfPending()
+			}
+		case <-timerCh:
+			timerCh = nil
 			b.Flush()
+			armTimerIfPending()
 		case <-b.flushRequests:
+			stopTimer()
 			b.Flush()
+			armTimerIfPending()
 		}
 	}
 }

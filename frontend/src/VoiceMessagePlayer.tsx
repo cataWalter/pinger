@@ -2,12 +2,18 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { Loader2, Pause, Play } from 'lucide-react'
 import { WAVEFORM_BARS, decodeWaveformPeaks, placeholderWaveform } from './audioWaveform'
 import { decodeOggOpusToWavURL } from './audioFallback'
+import { diskCacheModeEnabled } from './dom'
 
 const PLAYBACK_RATES = [1, 1.5, 2]
 const SEEK_STEP_SECONDS = 5
 const WAVEFORM_DECODE_MAX_BYTES = 50 * 1024 * 1024
+const MAX_CACHED_WAVEFORMS = 64
 const MEDIA_ERR_SRC_NOT_SUPPORTED = 4
 const waveformCache = new Map<string, number[]>()
+
+export function clearWaveformCache() {
+  waveformCache.clear()
+}
 
 export function formatAudioTime(seconds: number) {
   const totalSeconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0
@@ -40,13 +46,14 @@ async function startPlayback(player: HTMLAudioElement, decodedSource: () => Prom
   }
 }
 
-export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, source, autoPlay, onRequestSource, onEnded }: {
+export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, source, autoPlay, lowSpec = false, onRequestSource, onEnded }: {
   label: string
   waveformKey: string
   durationMs: number
   sizeBytes: number
   source: string
   autoPlay?: boolean
+  lowSpec?: boolean
   onRequestSource: () => Promise<string>
   onEnded?: () => void
 }) {
@@ -69,8 +76,9 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
   const playedBars = duration > 0 ? Math.round(Math.min(currentTime / duration, 1) * WAVEFORM_BARS) : 0
 
   useEffect(() => {
-    if (!source) return
-    const cached = waveformCache.get(waveformKey)
+    if (!source || lowSpec) return
+    const diskOnly = diskCacheModeEnabled()
+    const cached = diskOnly ? undefined : waveformCache.get(waveformKey)
     if (cached) {
       setPeaks(cached)
       return
@@ -79,13 +87,19 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
     let cancelled = false
     void decodeWaveformPeaks(source, WAVEFORM_BARS).then((decoded) => {
       if (!decoded) return
-      waveformCache.set(waveformKey, decoded)
+      if (!diskCacheModeEnabled()) {
+        waveformCache.set(waveformKey, decoded)
+        if (waveformCache.size > MAX_CACHED_WAVEFORMS) {
+          const oldest = waveformCache.keys().next().value
+          if (oldest !== undefined) waveformCache.delete(oldest)
+        }
+      }
       if (!cancelled) setPeaks(decoded)
     })
     return () => {
       cancelled = true
     }
-  }, [source, waveformKey, sizeBytes])
+  }, [source, waveformKey, sizeBytes, lowSpec])
 
   useEffect(() => {
     const player = audioRef.current
@@ -248,7 +262,7 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
       <audio
         ref={audioRef}
         className="audio-playback"
-        preload="metadata"
+        preload={lowSpec ? 'none' : 'metadata'}
         aria-hidden="true"
         tabIndex={-1}
         onLoadedMetadata={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}

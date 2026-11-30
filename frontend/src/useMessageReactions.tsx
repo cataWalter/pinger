@@ -57,9 +57,10 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
   }
 
   function startReaction(message: Message) {
+    if (!message.id || message.id.startsWith('~') || message.redacted || message.sending) return
     const preferences = preferencesRef.current
     if (preferenceBoolean(preferences, 'reactions.quick_enabled', true)) {
-      setReactingMessageID(message.id || '')
+      setReactingMessageID(message.id)
       return
     }
     void sendReaction(message, preferenceString(preferences, 'reactions.default_emoji', '') || '👍')

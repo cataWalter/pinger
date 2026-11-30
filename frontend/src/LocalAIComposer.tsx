@@ -93,14 +93,15 @@ export default function LocalAIComposer({
             <button className="icon-button" type="button" aria-label="Generate image" title="Generate an image from the message text" onClick={onGenerateImage} disabled={busy || draft.trim() === ''}>
               <ImagePlus size={16} />
             </button>
+            <span className="local-ai-composer-hint" aria-hidden="true">Enter to send · Shift+Enter for new line</span>
           </div>
           {generating ? (
             <button className="local-ai-stop" type="button" aria-label="Stop generating" title="Stop generating" onClick={onStop} disabled={stopping}>
-              <Square size={13} />
+              <Square size={12} fill="currentColor" />
             </button>
           ) : (
             <button className="send-button" type="submit" aria-label="Send to AI" disabled={!canSend}>
-              <Send size={17} />
+              <Send size={16} />
             </button>
           )}
         </div>

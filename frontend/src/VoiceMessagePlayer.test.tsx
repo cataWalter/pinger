@@ -172,4 +172,12 @@ describe('VoiceMessagePlayer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play audio' }))
     expect((await screen.findByRole('status')).textContent).toBe('This audio file could not be played.')
   })
+
+  it('skips audio preload and waveform decoding in low-spec mode', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const { container } = renderPlayer({ source: 'blob:low-spec-voice', waveformKey: 'mxc://example/low-spec', lowSpec: true })
+
+    expect(audioElement(container).getAttribute('preload')).toBe('none')
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
 })

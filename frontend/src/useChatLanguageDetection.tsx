@@ -4,6 +4,7 @@ import { type Room } from '../bindings/mychat/desktop/models.js'
 import { chatLanguageChange, detectedChatLanguageKey, resolveLanguageRoles, roomLearningLanguageKey } from './aiLanguages'
 import { localAIEndpointConfigured } from './aiProvider'
 import { preferenceBoolean, preferenceString } from './appShared'
+import { LOW_SPEC_PREFERENCE } from './preferences'
 import { useWorkspaceEffects } from './useWorkspaceEffects'
 
 export const CHAT_LANGUAGE_DETECTION_PREFERENCE = 'ai.detect_chat_language'
@@ -17,11 +18,15 @@ export function useChatLanguageDetection(app: ReturnType<typeof useWorkspaceEffe
   accountIDRef.current = activeAccountID
   const detectingRef = useRef(false)
   const checkedEventsRef = useRef(new Map<string, string>())
-  const enabled = preferenceBoolean(preferences, CHAT_LANGUAGE_DETECTION_PREFERENCE) && localAIEndpointConfigured(preferences)
+  const enabled = !preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
+    && preferenceBoolean(preferences, CHAT_LANGUAGE_DETECTION_PREFERENCE)
+    && localAIEndpointConfigured(preferences)
 
   function detectionActive() {
     const current = preferencesRef.current
-    return preferenceBoolean(current, CHAT_LANGUAGE_DETECTION_PREFERENCE) && localAIEndpointConfigured(current)
+    return !preferenceBoolean(current, LOW_SPEC_PREFERENCE)
+      && preferenceBoolean(current, CHAT_LANGUAGE_DETECTION_PREFERENCE)
+      && localAIEndpointConfigured(current)
   }
 
   function isArchived(room: Room) {

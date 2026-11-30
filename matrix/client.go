@@ -8,6 +8,7 @@ import (
 	_ "image/png"
 	"maunium.net/go/mautrix/id"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -66,6 +67,9 @@ type Client struct {
 	connectionState        ConnectionState
 	mediaCacheDir          string
 	mediaAssetLocks        mediaAssetLocks
+	diskCacheMode          atomic.Bool
+	urlPreviewTableOnce    sync.Once
+	urlPreviewTableErr     error
 
 	closeOnce       sync.Once
 	eventMu         sync.Mutex

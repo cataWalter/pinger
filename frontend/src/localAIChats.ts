@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
-import type { AIMessage, LocalAIChatAttachment, LocalAIChatFolder, LocalAIChatMessage, LocalAIChatSummary, Room } from '../bindings/mychat/desktop/models.js'
+import type { AIMessage, LocalAIChatAttachment, LocalAIChatMessage, LocalAIChatSummary, Room } from '../bindings/mychat/desktop/models.js'
 
 export const LOCAL_AI_HISTORY_TURN_LIMIT = 40
 export const LOCAL_AI_ATTACHMENT_LIMIT = 6
@@ -23,7 +23,6 @@ export const LOCAL_AI_STARTER_PROMPTS = [
 ]
 
 export const LOCAL_AI_TITLE_CHARACTERS = 120
-export const LOCAL_AI_FOLDER_NAME_CHARACTERS = 60
 export const LOCAL_AI_ROOM_PREFIX = 'local-ai:'
 export const LOCAL_AI_FAVORITE_PREFIX = 'ai.local_chat.favorite.'
 export const LOCAL_AI_IN_ALL_CHATS_PREFIX = 'ai.local_chat.in_all.'
@@ -58,14 +57,32 @@ export function localAIChatIcon(chat: Pick<LocalAIChatSummary, 'kind' | 'agentId
     return chat.agentId ? 'agent' : 'chat'
 }
 
+// Strips leaked model reasoning/attachment tags and raw Markdown punctuation for clean sidebar titles and previews.
+export function cleanLocalAISidebarText(raw: string): string {
+    return raw
+        .replace(/<think>[\s\S]*?<\/think>/gi, ' ')
+        .replace(/<\/?(?:think|attached_file)\b[^>]*>/gi, ' ')
+        .replace(/```[\s\S]*?```/g, (block) => block.replace(/```[^\n]*\n?|```/g, ' '))
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/^[ \t]*#{1,6}\s+/gm, '')
+        .replace(/^[ \t]*>\s?/gm, '')
+        .replace(/^[ \t]*[-*+]\s+/gm, '')
+        .replace(/[`*_~]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+}
+
 // Shapes a private model chat as a chat-list row. Local rows have no account, read state, or Matrix event.
 export function localAIChatToRoom(chat: LocalAIChatSummary, favorite: boolean): Room {
+    const cleanTitle = cleanLocalAISidebarText(chat.title || '')
+    const cleanPreview = cleanLocalAISidebarText(chat.preview || '')
     return {
         id: localAIRoomID(chat.id),
-        name: chat.title || 'Untitled chat',
+        name: cleanTitle || 'Untitled chat',
         topic: '',
         avatar: '',
-        preview: chat.preview,
+        preview: cleanPreview,
         lastSeen: chat.updatedAt,
         direct: false,
         favorite,
@@ -189,18 +206,16 @@ export function localAIErrorMessage(error: unknown, fallback: string) {
 
 export function useLocalAIChatList(enabled: boolean) {
     const [chats, setChats] = useState<LocalAIChatSummary[]>([])
-    const [folders, setFolders] = useState<LocalAIChatFolder[]>([])
     const [error, setError] = useState('')
     const [revision, setRevision] = useState(0)
 
     useEffect(() => {
         if (!enabled) return undefined
         let active = true
-        Promise.all([AppService.ListLocalAIChats(), AppService.ListLocalAIChatFolders()])
-            .then(([list, folderList]) => {
+        Promise.resolve(AppService.ListLocalAIChats())
+            .then((list) => {
                 if (!active) return
                 setChats(list ?? [])
-                setFolders(folderList ?? [])
                 setError('')
             })
             .catch((listError: unknown) => {
@@ -212,5 +227,5 @@ export function useLocalAIChatList(enabled: boolean) {
     }, [enabled, revision])
 
     const reload = useCallback(() => setRevision((current) => current + 1), [])
-    return { chats, folders, error, reload }
+    return { chats, error, reload }
 }

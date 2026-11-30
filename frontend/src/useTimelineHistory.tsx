@@ -10,10 +10,13 @@ import { languageName, resolveChatLearningLanguage, resolveChatTutorLanguage, re
 import { matrixMXCMediaURL } from './ChatMediaRenderer'
 import { localAIErrorMessage } from './localAIChats'
 import { type AIStreamChunk, EMPTY_ROOMS, formatTypingStatus, newestOtherAvatar, preferenceBoolean, preferenceString, preferenceNumber, parseTimeSuggestionMinutes } from './appShared'
+import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
 import type { useAuthFormState } from './useAuthFormState'
 
 export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
-  const { activeAccountID, aiStreamHandlersRef, composeDraftStore, composeTextRef, currentDisplayNameRef, currentUserIDRef, imageSendRun, localAIChatId, localAIChatList, localAINewChatAgentId, messages, messagesRef, nativeNotificationsRef, openThread, pendingSearchJumpRef, preferencesRef, roomMembers, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setError, setLocalAIChatId, setLocalAIFolderDeleteArmedID, setLocalAIFolderDraft, setLocalAIFolderFilter, setLocalAINewChatKind, setLocalAIRenameDraft, setMessages, snapshot, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, typingUsers, unreadMarker, workspaceGenerationRef } = app
+  const { activeAccountID, aiStreamHandlersRef, composeDraftStore, composeTextRef, currentDisplayNameRef, currentUserIDRef, imageSendRun, localAIChatId, localAIChatList, localAINewChatAgentId, messages, messagesRef, nativeNotificationsRef, openThread, pendingSearchJumpRef, preferencesRef, roomMembers, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setError, setLocalAIChatId, setLocalAINewChatKind, setLocalAIRenameDraft, setMessages, snapshot, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, typingUsers, unreadMarker, workspaceGenerationRef } = app
+  const preferences = useMemo(() => snapshot?.preferences ?? {}, [snapshot?.preferences])
+  const diskCacheMode = preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)
   const {
     loadingHistory,
     setLoadingHistory,
@@ -34,6 +37,8 @@ export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
   } = useRoomHistory({
     selectedRoomID,
     activeAccountID,
+    lowSpec: preferenceBoolean(preferences, LOW_SPEC_PREFERENCE),
+    diskCache: diskCacheMode,
     selectedRoomRef,
     workspaceGenerationRef,
     messages,
@@ -57,12 +62,11 @@ export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
     return () => { active = false }
   }, [nativeNotificationsRef])
 
-  const preferences = useMemo(() => snapshot?.preferences ?? {}, [snapshot?.preferences])
   const languagePreference = preferenceString(preferences, 'general.language', 'system')
   useEffect(() => {
     void applyLanguage(languagePreference)
   }, [languagePreference])
-  const roomDrafts = useRoomDrafts(activeAccountID, preferenceBoolean(preferences, 'composer.keep_drafts', true))
+  const roomDrafts = useRoomDrafts(activeAccountID, preferenceBoolean(preferences, 'composer.keep_drafts', true), diskCacheMode)
   const chatTutorLanguage = resolveChatTutorLanguage(preferences, selectedRoomID)
   const chatLearningLanguage = resolveChatLearningLanguage(preferences, selectedRoomID)
   const languageRoles = resolveLanguageRoles(preferences)
@@ -116,55 +120,6 @@ export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
     localAIChatList.reload()
   }
 
-  // An empty folderID creates a folder, and the new folder becomes the active filter.
-  async function saveLocalAIFolderDraft(folderID: string, draftName: string) {
-    setLocalAIFolderDraft(null)
-    const name = draftName.trim()
-    if (!name || (folderID && name === localAIChatList.folders.find((folder) => folder.id === folderID)?.name)) return
-    try {
-      if (folderID) {
-        await AppService.RenameLocalAIChatFolder(folderID, name)
-      } else {
-        const folder = await AppService.CreateLocalAIChatFolder(name)
-        setLocalAIFolderFilter(folder.id)
-      }
-      localAIChatList.reload()
-    } catch (folderError) {
-      setError(localAIErrorMessage(folderError, 'The folder could not be saved.'))
-    }
-  }
-
-  // Chats in a deleted folder stay saved and become unfiled.
-  async function deleteLocalAIFolder(folderID: string) {
-    setLocalAIFolderDeleteArmedID('')
-    try {
-      await AppService.DeleteLocalAIChatFolder(folderID)
-      setLocalAIFolderFilter((current) => current === folderID ? null : current)
-      localAIChatList.reload()
-    } catch (folderError) {
-      setError(localAIErrorMessage(folderError, 'The folder could not be deleted.'))
-    }
-  }
-
-  async function moveLocalAIChatToFolder(chatID: string, folderID: string) {
-    try {
-      await AppService.SetLocalAIChatFolder(chatID, folderID)
-      localAIChatList.reload()
-    } catch (moveError) {
-      setError(localAIErrorMessage(moveError, 'The chat could not be moved.'))
-    }
-  }
-
-  async function reorderLocalAIFolders(folderIDs: string[]) {
-    if (folderIDs.length < 2) return
-    try {
-      await AppService.ReorderLocalAIChatFolders(folderIDs)
-      localAIChatList.reload()
-    } catch (reorderError) {
-      setError(localAIErrorMessage(reorderError, 'The folders could not be reordered.'))
-    }
-  }
-
   const appZoom = preferenceNumber(preferences, 'appearance.zoom', 100, 75, 125)
   const scheduleTimeSuggestions = parseTimeSuggestionMinutes(preferenceString(preferences, 'schedule.suggestions_minutes', '5,15,60'))
   const answeredShortcut = preferenceString(preferences, 'shortcuts.mark_answered', 'E').trim().toUpperCase() || 'E'
@@ -190,5 +145,5 @@ export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
     if (!chunk?.requestId) return
     aiStreamHandlersRef.current.get(chunk.requestId)?.(chunk)
   }), [aiStreamHandlersRef])
-  return { ...app, loadingHistory, setLoadingHistory, historyRevision, setHistoryRevision, setHistoryPageRevision, historyRoomIDRef, pendingHistoryRefreshRoomIDRef, olderCursor, setOlderCursor, hasOlder, setHasOlder, hasOlderRef, loadingOlder, setLoadingOlder, loadingOlderRef, loadOlderMessages, preferences, languagePreference, roomDrafts, chatTutorLanguage, chatLearningLanguage, languageRoles, translateRecentLabel, rooms, roomsByID, selectedRoom, selectedRoomAvatar, selectedRoomAvatarSource, typingStatus, imageEngineReady, imageRunHere, imageRunStatus, imageButtonTooltip, roomAgentsPreferenceKey, roomAgents, roomChatGoalKey, roomChatGoal, localAIAgents, localAIActiveChat, localAIAgentCandidate, localAIAgentId, saveLocalAIRename, renameLocalAIChat, deleteLocalAIChat, saveLocalAIFolderDraft, deleteLocalAIFolder, moveLocalAIChatToFolder, reorderLocalAIFolders, appZoom, scheduleTimeSuggestions, answeredShortcut, singleKeyShortcuts, hideDeletedMessages, automaticArchiveEnabled, timelineMessages, threadSummaries, visibleMessages, activeThread, activeUnreadMarker, unreadMarkerID, unreadMarkerSeen }
+  return { ...app, loadingHistory, setLoadingHistory, historyRevision, setHistoryRevision, setHistoryPageRevision, historyRoomIDRef, pendingHistoryRefreshRoomIDRef, olderCursor, setOlderCursor, hasOlder, setHasOlder, hasOlderRef, loadingOlder, setLoadingOlder, loadingOlderRef, loadOlderMessages, preferences, languagePreference, roomDrafts, chatTutorLanguage, chatLearningLanguage, languageRoles, translateRecentLabel, rooms, roomsByID, selectedRoom, selectedRoomAvatar, selectedRoomAvatarSource, typingStatus, imageEngineReady, imageRunHere, imageRunStatus, imageButtonTooltip, roomAgentsPreferenceKey, roomAgents, roomChatGoalKey, roomChatGoal, localAIAgents, localAIActiveChat, localAIAgentCandidate, localAIAgentId, saveLocalAIRename, renameLocalAIChat, deleteLocalAIChat, appZoom, scheduleTimeSuggestions, answeredShortcut, singleKeyShortcuts, hideDeletedMessages, automaticArchiveEnabled, timelineMessages, threadSummaries, visibleMessages, activeThread, activeUnreadMarker, unreadMarkerID, unreadMarkerSeen }
 }

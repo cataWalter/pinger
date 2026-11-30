@@ -11,9 +11,11 @@ import (
 	"log"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func (c *Client) DownloadAvatar(ctx context.Context, mxc string) ([]byte, error) {
@@ -36,7 +38,34 @@ func (c *Client) CachedMediaBytes(ctx context.Context, mxc string) ([]byte, erro
 	return c.DownloadMedia(ctx, mxc, c.mediaEncryptionFor(mxc))
 }
 
-const maxMediaEncryptedEntries = 4096
+const (
+	maxMediaEncryptedEntries    = 4096
+	lowRAMMediaEncryptedEntries = 128
+)
+
+func (c *Client) maxMediaEncryptedLimit() int {
+	if c.diskCacheMode.Load() {
+		return lowRAMMediaEncryptedEntries
+	}
+	return maxMediaEncryptedEntries
+}
+
+func (c *Client) trimMediaEncrypted(limit int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.trimMediaEncryptedLocked(limit)
+}
+
+func (c *Client) trimMediaEncryptedLocked(limit int) {
+	for len(c.mediaEncrypted) > limit && len(c.mediaEncryptedOrder) > 0 {
+		oldest := c.mediaEncryptedOrder[0]
+		c.mediaEncryptedOrder = c.mediaEncryptedOrder[1:]
+		delete(c.mediaEncrypted, oldest)
+		for _, keys := range c.mediaEncryptedByRoom {
+			delete(keys, oldest)
+		}
+	}
+}
 
 func (c *Client) mediaEncryptionFor(mxc string) *EncryptedMediaFile {
 	c.mu.RLock()
@@ -71,14 +100,7 @@ func (c *Client) rememberMediaEncryptionEntryLocked(roomID, mxc string, file *En
 	} else {
 		c.mediaEncrypted[mxc] = file
 		c.mediaEncryptedOrder = append(c.mediaEncryptedOrder, mxc)
-		for len(c.mediaEncrypted) > maxMediaEncryptedEntries && len(c.mediaEncryptedOrder) > 0 {
-			oldest := c.mediaEncryptedOrder[0]
-			c.mediaEncryptedOrder = c.mediaEncryptedOrder[1:]
-			delete(c.mediaEncrypted, oldest)
-			for _, keys := range c.mediaEncryptedByRoom {
-				delete(keys, oldest)
-			}
-		}
+		c.trimMediaEncryptedLocked(c.maxMediaEncryptedLimit())
 	}
 	if roomID != "" {
 		if c.mediaEncryptedByRoom == nil {
@@ -134,6 +156,33 @@ func (c *Client) forgetRoomMediaEncryptionLocked(roomID string) {
 	}
 }
 
+func isTransientMediaDownloadError(err error) bool {
+	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || isMissingMatrixMediaError(err) {
+		return false
+	}
+	var httpErr mautrix.HTTPError
+	if errors.As(err, &httpErr) && httpErr.Response != nil {
+		code := httpErr.Response.StatusCode
+		return code == http.StatusTooManyRequests || code >= http.StatusInternalServerError
+	}
+	return true
+}
+
+func (c *Client) downloadWithRetry(ctx context.Context, uri id.ContentURI) (*http.Response, error) {
+	response, err := c.engine.Client.Download(ctx, uri)
+	if err == nil || !isTransientMediaDownloadError(err) {
+		return response, err
+	}
+	timer := time.NewTimer(250 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-timer.C:
+	}
+	return c.engine.Client.Download(ctx, uri)
+}
+
 func (c *Client) DownloadMedia(ctx context.Context, mxc string, encrypted *EncryptedMediaFile) ([]byte, error) {
 	if strings.TrimSpace(mxc) == "" {
 		return nil, errors.New("Matrix media URI is empty")
@@ -150,7 +199,7 @@ func (c *Client) DownloadMedia(ctx context.Context, mxc string, encrypted *Encry
 	if err != nil {
 		return nil, fmt.Errorf("parse Matrix media URI: %w", err)
 	}
-	response, err := c.engine.Client.Download(ctx, uri)
+	response, err := c.downloadWithRetry(ctx, uri)
 	if err != nil {
 		return nil, fmt.Errorf("download Matrix media: %w", err)
 	}

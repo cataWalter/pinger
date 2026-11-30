@@ -1,10 +1,10 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { page } from 'vitest/browser'
 import { describe, expect, it, vi } from 'vitest'
 import type { Room } from '../bindings/mychat/desktop/models.js'
 import { service } from './appBrowserMocks'
 import { captureScreenshot, installAppBrowserCleanup, renderApp } from './appBrowserHarness'
-import { TIMELINE_KEEP_COUNT } from './appConstants'
+import { LOW_SPEC_TIMELINE_KEEP_COUNT, TIMELINE_KEEP_COUNT } from './appConstants'
 
 vi.mock('@wailsio/runtime', () => ({
   Call: { ByName: vi.fn(() => Promise.resolve()) },
@@ -20,10 +20,15 @@ vi.mock('../bindings/mychat/desktop', async () => ({
 installAppBrowserCleanup()
 
 describe('browser smoke: performance', () => {
-  it.each([75, 100, 125])('fills the visible timeline while scrolling large histories at %i percent zoom', async (zoom) => {
+  it.each([
+    { zoom: 75, lowSpec: false },
+    { zoom: 100, lowSpec: false },
+    { zoom: 125, lowSpec: false },
+    { zoom: 100, lowSpec: true },
+  ])('fills the visible timeline while scrolling at $zoom percent zoom (low-spec: $lowSpec)', async ({ zoom, lowSpec }) => {
     await page.viewport(1100, 900)
     const snapshot = await service.Snapshot()
-    service.Snapshot.mockResolvedValueOnce({ ...snapshot, preferences: { ...snapshot.preferences, 'appearance.zoom': String(zoom) } })
+    service.Snapshot.mockResolvedValueOnce({ ...snapshot, preferences: { ...snapshot.preferences, 'appearance.zoom': String(zoom), 'appearance.low_spec_mode': lowSpec } })
     const history = await service.History()
     const template = history.messages[0]
     const historyMessages = Array.from({ length: 1000 }, (_, index) => ({
@@ -45,7 +50,7 @@ describe('browser smoke: performance', () => {
       expect(getComputedStyle(tail!).visibility).toBe('visible')
     }, { timeout: 5000 })
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-    const retainedStart = historyMessages.length - TIMELINE_KEEP_COUNT
+    const retainedStart = historyMessages.length - (lowSpec ? LOW_SPEC_TIMELINE_KEEP_COUNT : TIMELINE_KEEP_COUNT)
     const timeline = screen.getByRole('region', { name: 'Message timeline' })
     let previousFirstIndex = -1
     for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
@@ -79,7 +84,7 @@ describe('browser smoke: performance', () => {
       previousFirstIndex = settledFirstIndex
     }
     await waitFor(() => expect(service.History).toHaveBeenLastCalledWith('!browser-smoke:example.org', retainedStart + 1))
-    await captureScreenshot({ path: `../.vitest/ui/timeline-scroll-coverage-${zoom}.png` })
+    if (!lowSpec) await captureScreenshot({ path: `../.vitest/ui/timeline-scroll-coverage-${zoom}.png` })
   })
 
   it.each([
@@ -222,6 +227,145 @@ describe('browser smoke: performance', () => {
       focusTarget.remove()
       delete document.documentElement.dataset.lowSpec
     }
+  })
+
+  it('uses fewer room and message rows and loads image previews only on demand', async () => {
+    const snapshot = await service.Snapshot()
+    const rooms: Room[] = Array.from({ length: 60 }, (_, index) => ({
+      ...snapshot.rooms[0],
+      id: index === 0 ? snapshot.rooms[0].id : `!low-spec-${index}:example.org`,
+      name: `Low-spec room ${index + 1}`,
+    }))
+    service.Snapshot.mockResolvedValueOnce({
+      ...snapshot, rooms,
+      preferences: { ...snapshot.preferences, 'appearance.low_spec_mode': true, 'appearance.chat_wallpaper': 'Meadow', 'appearance.balanced_text': true },
+    })
+    const linkURL = 'https://example.org/low-spec-preview'
+    const history = await service.History()
+    const template = history.messages[0]
+    const messages = Array.from({ length: 240 }, (_, index) => ({
+      ...template,
+      id: `$low-spec-${index}`,
+      body: `Low-spec message ${index}.`,
+      timestamp: template.timestamp + index * 1000,
+      timelineCursor: index + 1,
+    }))
+    messages.push(
+      { ...template, id: '$image', body: 'photo.png', mediaUri: 'mxc://example.org/photo', mediaType: 'm.image', mediaMime: 'image/png', timelineCursor: 241, timestamp: template.timestamp + 240_000 },
+      { ...template, id: '$link', body: linkURL, timelineCursor: 242, timestamp: template.timestamp + 241_000 },
+    )
+    service.History.mockResolvedValueOnce({ ...history, messages })
+    service.URLPreview.mockClear()
+    service.SetBooleanPreference.mockClear()
+    service.RestartApp.mockClear()
+    const { container } = renderApp()
+    const timeline = await screen.findByRole('region', { name: 'Message timeline' })
+    const roomList = screen.getByRole('navigation', { name: 'Rooms' })
+    const link = await within(timeline).findByRole('link', { name: linkURL })
+    expect(link.getAttribute('href')).toBe(linkURL)
+    expect(service.URLPreview).not.toHaveBeenCalled()
+    expect(container.querySelector('.local-ai-chat')).toBeNull()
+    const lowSpecMessageRows = timeline.querySelectorAll('.message-row').length
+    expect(roomList.querySelectorAll('.room-button').length).toBeLessThan(30)
+    expect(timeline.querySelector('.media-preview')).toBeNull()
+    expect(getComputedStyle(timeline).backgroundImage).toBe('none')
+
+    fireEvent.click(within(timeline).getByRole('button', { name: 'Open image photo.png' }))
+    const viewer = screen.getByRole('dialog', { name: 'Preview photo.png' })
+    const encodedRoom = encodeURIComponent(rooms[0].id)
+    expect(within(viewer).getByRole('img', { name: 'photo.png' }).getAttribute('src')).toBe(`/media/matrix/${encodedRoom}/%24image`)
+    fireEvent.error(within(viewer).getByRole('img', { name: 'photo.png' }))
+    expect(within(viewer).getByRole('img', { name: 'photo.png' }).getAttribute('src')).toBe(`/media/matrix/${encodedRoom}/%24image?size=preview`)
+    fireEvent.error(within(viewer).getByRole('img', { name: 'photo.png' }))
+    expect(within(viewer).getByRole('img', { name: 'photo.png' }).getAttribute('src')).toBe('/media/mxc/example.org/photo')
+    fireEvent.error(within(viewer).getByRole('img', { name: 'photo.png' }))
+    expect(within(viewer).getByRole('alert').textContent).toBe('This image could not be loaded.')
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Retry image' }))
+    expect(within(viewer).getByRole('img', { name: 'photo.png' }).getAttribute('src')).toBe(`/media/matrix/${encodedRoom}/%24image?reload=1`)
+    expect(within(viewer).getByRole('button', { name: 'Download' })).toBeTruthy()
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Close image preview' }))
+    expect(timeline.querySelector('.media-preview')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const settings = await screen.findByRole('dialog', { name: 'Settings' })
+    fireEvent.click(within(settings).getByRole('tab', { name: 'Appearance' }))
+    expect(within(settings).queryByRole('button', { name: /Restart Pinger/i })).toBeNull()
+    const toggle = within(settings).getByRole('checkbox', { name: 'Low-spec mode' })
+    fireEvent.click(toggle)
+    expect(service.SetBooleanPreference).toHaveBeenLastCalledWith('appearance.low_spec_mode', false)
+    const restartButton = await within(settings).findByRole('button', { name: /Restart Pinger/i })
+    fireEvent.click(restartButton)
+    expect(service.RestartApp).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(roomList.querySelectorAll('.room-button')).toHaveLength(rooms.length)
+      expect(service.URLPreview).toHaveBeenCalledWith(linkURL)
+      expect(getComputedStyle(timeline).backgroundImage).not.toBe('none')
+      expect(container.querySelector('.app-shell')?.getAttribute('data-balanced-text')).toBe('true')
+      expect(container.querySelector('.local-ai-chat')).not.toBeNull()
+      expect(timeline.querySelectorAll('.message-row').length).toBeGreaterThan(lowSpecMessageRows)
+    })
+    const normalMessageRows = timeline.querySelectorAll('.message-row').length
+    fireEvent.click(toggle)
+    expect(service.SetBooleanPreference).toHaveBeenLastCalledWith('appearance.low_spec_mode', true)
+    await waitFor(() => {
+      expect(timeline.querySelectorAll('.message-row').length).toBeLessThan(normalMessageRows)
+      expect(roomList.querySelectorAll('.room-button').length).toBeLessThan(30)
+      expect(within(timeline).getByRole('button', { name: 'Open image photo.png' })).toBeTruthy()
+      expect(container.querySelector('.local-ai-chat')).toBeNull()
+      expect(within(settings).queryByRole('button', { name: /Restart Pinger/i })).toBeNull()
+    })
+    fireEvent.click(within(settings).getByRole('button', { name: 'Close settings' }))
+    roomList.scrollTop = roomList.scrollHeight
+    fireEvent.scroll(roomList)
+    await waitFor(() => expect(roomList.querySelector('[data-room-index="59"]')).not.toBeNull())
+  })
+
+  it('minimizes in-memory room and message rows in low-RAM disk cache mode', async () => {
+    const snapshot = await service.Snapshot()
+    const rooms: Room[] = Array.from({ length: 40 }, (_, index) => ({
+      ...snapshot.rooms[0],
+      id: index === 0 ? snapshot.rooms[0].id : `!disk-cache-${index}:example.org`,
+      name: `Disk-cache room ${index + 1}`,
+    }))
+    service.Snapshot.mockResolvedValueOnce({
+      ...snapshot,
+      rooms,
+      preferences: { ...snapshot.preferences, 'storage.disk_cache_mode': true },
+    })
+    const history = await service.History()
+    const template = history.messages[0]
+    const messages = Array.from({ length: 120 }, (_, index) => ({
+      ...template,
+      id: `$disk-cache-${index}`,
+      body: `Disk-cache message ${index}.`,
+      timestamp: template.timestamp + index * 1000,
+      timelineCursor: index + 1,
+    }))
+    service.History.mockResolvedValueOnce({ ...history, messages })
+    service.SetBooleanPreference.mockClear()
+
+    const { container } = renderApp()
+    const timeline = await screen.findByRole('region', { name: 'Message timeline' })
+    const roomList = screen.getByRole('navigation', { name: 'Rooms' })
+    await waitFor(() => {
+      expect(document.documentElement.dataset.diskCache).toBe('true')
+      expect(timeline.getAttribute('data-virtualized')).toBe('true')
+      expect(roomList.querySelectorAll('.room-button').length).toBeLessThan(25)
+      expect(container.querySelector('.local-ai-chat')).toBeNull()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const settings = await screen.findByRole('dialog', { name: 'Settings' })
+    fireEvent.click(within(settings).getByRole('tab', { name: 'Appearance' }))
+    const toggle = within(settings).getByRole('checkbox', { name: 'Low-RAM disk cache mode' }) as HTMLInputElement
+    expect(toggle.checked).toBe(true)
+    fireEvent.click(toggle)
+    expect(service.SetBooleanPreference).toHaveBeenLastCalledWith('storage.disk_cache_mode', false)
+    await waitFor(() => {
+      expect(document.documentElement.dataset.diskCache).toBe('false')
+      expect(roomList.querySelectorAll('.room-button')).toHaveLength(rooms.length)
+      expect(within(settings).getByRole('button', { name: /Restart Pinger/i })).toBeTruthy()
+    })
   })
 
 })

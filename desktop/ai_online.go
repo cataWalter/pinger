@@ -20,6 +20,17 @@ const (
 	aiOnlineModelPreference    = "ai.online.model"
 	aiOnlineConsentPreference  = "ai.online.consent_endpoint"
 	aiOnlineDefaultEndpoint    = "https://openrouter.ai/api/v1"
+	aiOpenRouterHost           = "openrouter.ai"
+	aiOpenRouterDefaultModel   = "openrouter/auto"
+	aiOpenRouterReferer        = "https://github.com/cataWalter/pinger"
+	aiOpenRouterTitle          = "Pinger"
+	aiGroqDefaultEndpoint      = "https://api.groq.com/openai/v1"
+	aiGroqHost                 = "api.groq.com"
+	aiGroqDefaultModel         = "llama-3.3-70b-versatile"
+	aiClineDefaultEndpoint     = "https://api.cline.bot/api/v1"
+	aiClineHost                = "api.cline.bot"
+	aiClineDefaultModel        = "openrouter/auto"
+	aiOnlineUserAgent          = "Pinger"
 	aiOnlineKeychainService    = "pinger"
 	aiOnlineKeychainAccount    = "online-ai:"
 )
@@ -42,6 +53,23 @@ func normalizeOnlineAIEndpoint(raw string) (string, string, error) {
 // aiOnlineEndpointSetting returns the normalized online endpoint, or the OpenRouter endpoint when none is set.
 func aiOnlineEndpointSetting(preferences map[string]any) (string, string, error) {
 	return normalizeOnlineAIEndpoint(stringPreference(preferences, aiOnlineEndpointPreference, aiOnlineDefaultEndpoint))
+}
+
+// aiOnlineModelSetting returns the saved online model, defaulting to a known model for OpenRouter, Groq, and Cline.
+func aiOnlineModelSetting(preferences map[string]any, host string) string {
+	if model := strings.TrimSpace(stringPreference(preferences, aiOnlineModelPreference, "")); model != "" {
+		return model
+	}
+	switch strings.ToLower(host) {
+	case aiOpenRouterHost:
+		return aiOpenRouterDefaultModel
+	case aiGroqHost:
+		return aiGroqDefaultModel
+	case aiClineHost:
+		return aiClineDefaultModel
+	default:
+		return ""
+	}
 }
 
 // aiOnlineConsented reports whether the user allowed online requests to endpoint. Changing the endpoint revokes consent.
@@ -134,5 +162,12 @@ func (t *onlineAITransport) RoundTrip(request *http.Request) (*http.Response, er
 	}
 	clone := request.Clone(request.Context())
 	clone.Header.Set("Authorization", "Bearer "+t.key)
+	if clone.Header.Get("User-Agent") == "" {
+		clone.Header.Set("User-Agent", aiOnlineUserAgent)
+	}
+	if t.host == aiOpenRouterHost {
+		clone.Header.Set("HTTP-Referer", aiOpenRouterReferer)
+		clone.Header.Set("X-Title", aiOpenRouterTitle)
+	}
 	return t.base.RoundTrip(clone)
 }

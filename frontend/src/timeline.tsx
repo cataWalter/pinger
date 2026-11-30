@@ -5,11 +5,11 @@ import { type Message } from '../bindings/mychat/desktop/models.js'
 import { firstPreviewableURL, LinkPreviewCard } from './LinkPreview'
 import { type ThreadSummary } from './threads'
 import { type PreferenceValues, type ChatTranslationState, type TimelineMessageActions, type TimelineListHandle } from './appTypes'
-import { VIRTUAL_TIMELINE_THRESHOLD } from './appConstants'
+import { DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD, LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD, VIRTUAL_TIMELINE_THRESHOLD } from './appConstants'
 import { Avatar } from './avatar'
 import { displayMessageBody, imageFileNameBodyPattern, timelineMessageID, isOwnMessage, appendedTimelineMessageIDs, timelineFirstItemIndex } from './messages'
 import { isSameDay, formatDayLabel, formatTime, createTimelineTimeFormatter } from './format'
-import { preferenceBoolean, preferenceString, linkPreviewsEnabled } from './preferences'
+import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, preferenceBoolean, preferenceString, linkPreviewsEnabled } from './preferences'
 import { preferredScrollBehavior } from './dom'
 import { MessageMedia } from './messageMedia'
 import { roomDetectedChatLanguage } from './aiLanguages'
@@ -17,6 +17,13 @@ import { MessageReactionPicker } from './MessageReactionPicker'
 import { type ThemeMode } from './themes'
 
 export const MarkdownMessage = lazy(() => import('./MarkdownMessage'))
+
+const markdownOrLinkPattern = /[*_`[\]#>~$\\<|]|https?:\/\/|www\.|\S+@\S+\.\S+|\n/i
+const listPrefixPattern = /^\s*(?:[-+]|\d+\.)\s/
+
+function isPlainTextMessage(body: string) {
+  return !markdownOrLinkPattern.test(body) && !listPrefixPattern.test(body)
+}
 
 type TimelineTopRow = { scope: string; eventID: string; offset: number }
 
@@ -80,7 +87,14 @@ export const TimelineMessageList = memo(function TimelineMessageList({
 }) {
   const visibleMessages = hideDeleted ? messages.filter((message) => !message.redacted) : messages
   const scope = `${accountID}:${selectedRoomID}`
-  const virtualized = Boolean(scrollParentRef && visibleMessages.length > VIRTUAL_TIMELINE_THRESHOLD)
+  const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
+  const diskCache = preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)
+  const timelineThreshold = diskCache
+    ? DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD
+    : lowSpec
+      ? LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD
+      : VIRTUAL_TIMELINE_THRESHOLD
+  const virtualized = Boolean(scrollParentRef && visibleMessages.length > timelineThreshold)
   const visibleMessagesRef = useRef(visibleMessages)
   visibleMessagesRef.current = visibleMessages
   const firstRowRef = useRef<HTMLElement>(null)
@@ -94,7 +108,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   const previousRef = useRef<{ scope: string; messages: Message[] } | null>(null)
   const topRowRef = useRef<TimelineTopRow | null>(null)
   const previousFirstIndexRef = useRef(anchor.firstIndex)
-  const animateMessages = preferenceBoolean(preferences, 'appearance.message_animations', true)
+  const animateMessages = !lowSpec && preferenceBoolean(preferences, 'appearance.message_animations', true)
   const formatTimestamp = createTimelineTimeFormatter(preferences)
 
   const anchorMatches = anchor.scope === scope && anchor.source === messages && anchor.hideDeleted === hideDeleted
@@ -219,24 +233,27 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   }, [listHandleRef, virtualized, visibleMessages, anchor.firstIndex, scrollParentRef])
 
   useEffect(() => {
-    const scope = `${accountID}:${selectedRoomID}`
     const previous = previousRef.current
+    const motionEnabled = animateMessages && preferredScrollBehavior() !== 'auto'
+    previousRef.current = motionEnabled ? { scope, messages } : null
+    if (!motionEnabled && !previous) return
+
     const timeline = scrollParentRef?.current ?? firstRowRef.current?.closest('.timeline')
-    const rows = timeline?.querySelectorAll<HTMLElement>('.message-row') ?? []
-    const changedScope = previous?.scope !== scope
-    const additions = !changedScope && previous ? appendedTimelineMessageIDs(previous.messages, messages) : new Set<string>()
-    if (changedScope || !animateMessages) {
-      for (const row of rows) delete row.dataset.liveMessage
-    } else if (additions.size > 0 && preferredScrollBehavior() !== 'auto') {
-      const viewport = timeline?.getBoundingClientRect()
-      for (const row of rows) {
-        if (!additions.has(row.dataset.eventId ?? '')) continue
-        const bounds = row.getBoundingClientRect()
-        if (viewport && bounds.bottom > viewport.top && bounds.top < viewport.bottom) row.dataset.liveMessage = 'true'
-      }
+    if (!timeline) return
+    if (!motionEnabled || previous?.scope !== scope) {
+      for (const row of timeline.querySelectorAll<HTMLElement>('[data-live-message]')) delete row.dataset.liveMessage
+      return
     }
-    previousRef.current = { scope, messages }
-  }, [messages, accountID, selectedRoomID, animateMessages, scrollParentRef])
+
+    const additions = appendedTimelineMessageIDs(previous.messages, messages)
+    if (additions.size === 0) return
+    const viewport = timeline.getBoundingClientRect()
+    for (const row of timeline.querySelectorAll<HTMLElement>('.message-row')) {
+      if (!additions.has(row.dataset.eventId ?? '')) continue
+      const bounds = row.getBoundingClientRect()
+      if (bounds.bottom > viewport.top && bounds.top < viewport.bottom) row.dataset.liveMessage = 'true'
+    }
+  }, [messages, scope, animateMessages, scrollParentRef])
 
   function renderMessage(index: number, message: Message) {
     const ownMessage = isOwnMessage(message, currentUserID)
@@ -257,8 +274,8 @@ export const TimelineMessageList = memo(function TimelineMessageList({
     const lastInGroup = !nextIsGrouped
     const showDayDivider = !previous || !isSameDay(previous.timestamp, message.timestamp)
     const displayBody = displayMessageBody(message)
-    const showsImagePreview = Boolean(message.mediaUri && !message.redacted && !message.decryptionError && !hideImagesAndVideos && (message.mediaMime.startsWith('image/') || message.mediaType === 'm.image'))
-    const hideFileNameBody = showsImagePreview && imageFileNameBodyPattern.test(displayBody.trim())
+    const showsImageAttachment = Boolean(message.mediaUri && !message.redacted && !message.decryptionError && !hideImagesAndVideos && (message.mediaMime.startsWith('image/') || message.mediaType === 'm.image'))
+    const hideFileNameBody = showsImageAttachment && imageFileNameBodyPattern.test(displayBody.trim())
     const isContextTarget = (message.id || message.transactionId) === contextMessageID
     const showSender = groupChat && !ownMessage && !grouped
     const senderName = message.senderName || message.sender
@@ -282,9 +299,9 @@ export const TimelineMessageList = memo(function TimelineMessageList({
           <div className="message-body-wrap">
             {messageID && !message.redacted && (
               <div className="message-hover-actions" role="group" aria-label="Quick message actions">
-                <button type="button" aria-label="React to message" title="React" disabled={messageID.startsWith('~')} onClick={() => actionsRef.current.onReact(message)}><Smile size={13} /></button>
-                <button type="button" aria-label="Reply to message" title="Reply" disabled={messageID.startsWith('~')} onClick={() => actionsRef.current.onReply(message)}><Reply size={13} /></button>
-                <button type="button" aria-label="Reply in thread" title="Reply in thread" disabled={messageID.startsWith('~')} onClick={() => actionsRef.current.onOpenThread(message.threadRootId || message.id)}><MessagesSquare size={13} /></button>
+                <button type="button" aria-label="React to message" title="React" disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReact(message)}><Smile size={13} /></button>
+                <button type="button" aria-label="Reply to message" title="Reply" disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReply(message)}><Reply size={13} /></button>
+                <button type="button" aria-label="Reply in thread" title="Reply in thread" disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onOpenThread(message.threadRootId || message.id)}><MessagesSquare size={13} /></button>
                 <button type="button" aria-label="More message actions" title="More actions" onClick={(event) => {
                   const bounds = event.currentTarget.getBoundingClientRect()
                   actionsRef.current.onOpenContextMenu(message, bounds.left, bounds.bottom + 4)
@@ -300,14 +317,19 @@ export const TimelineMessageList = memo(function TimelineMessageList({
               <span className="reply-preview-sender">{message.replyToSender || 'Reply'}</span>
               <span className="reply-preview-text">{message.replyToPreview || 'Original message unavailable'}</span>
             </button>}
-            {!isAudioAttachment && !isFileAttachment && !hideFileNameBody && <Suspense fallback={<div className="message-body">{displayBody}</div>}>
-              <MarkdownMessage body={displayBody} />
-            </Suspense>}
+            {!isAudioAttachment && !isFileAttachment && !hideFileNameBody && (
+              lowSpec && isPlainTextMessage(displayBody)
+                ? <div className="markdown-message message-body"><p>{displayBody}</p></div>
+                : <Suspense fallback={<div className="message-body">{displayBody}</div>}>
+                  <MarkdownMessage body={displayBody} lowSpec={lowSpec} />
+                </Suspense>
+            )}
             {previewURL && <LinkPreviewCard url={previewURL} showImage={!hideImagesAndVideos} />}
             {message.mediaUri && !message.redacted && !message.decryptionError && !(hideImagesAndVideos && isImageOrVideoAttachment) && (
               <MessageMedia
                 roomID={selectedRoomID}
                 message={message}
+                loadImageOnDemand={lowSpec}
                 autoPlayNext={autoPlayNextMessageId === message.id}
                 aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())}
                 chatLanguage={roomDetectedChatLanguage(preferences, selectedRoomID)}
@@ -336,7 +358,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
             </button>}
             {message.sendError && message.sendError !== 'not sent' && <span className="message-error">{message.sendError}</span>}
             {message.sending && !message.sendError && <span className="message-pending">Sending…</span>}
-            {reactingMessageID === message.id && <MessageReactionPicker preferences={preferences} colorScheme={reactionColorScheme} onSendReaction={(emoji) => actionsRef.current.onSendReaction(message, emoji)} />}
+            {Boolean(reactingMessageID && message.id && !message.id.startsWith('~') && !message.sending && !message.redacted && reactingMessageID === message.id) && <MessageReactionPicker preferences={preferences} colorScheme={reactionColorScheme} onSendReaction={(emoji) => actionsRef.current.onSendReaction(message, emoji)} />}
           </div>
           {showTranslation && <aside className="message-translation" role="note" aria-label={`${chatTranslation?.targetLanguage || 'Translation'} translation`} aria-live="polite">
             <span className="message-translation-label">{chatTranslation?.targetLanguage || 'Translation'}</span>
@@ -374,7 +396,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       itemsRendered={reportRenderedMessages}
       itemSize={(element, field) => element[field]}
       defaultItemHeight={48}
-      increaseViewportBy={{ top: 240, bottom: 240 }}
+      increaseViewportBy={diskCache ? 20 : lowSpec ? 40 : 240}
       initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
       itemContent={(index, message) => <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>{renderMessage(index - anchor.firstIndex, message)}</div>}
     />

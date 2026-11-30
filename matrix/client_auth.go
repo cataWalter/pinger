@@ -95,11 +95,11 @@ func (c *Client) IsLoggedIn() bool {
 }
 
 func (c *Client) NeedsVerification() bool {
-	return c.engine.IsLoggedIn() && !c.engine.VerificationState.IsVerified
+	return c.engine.IsLoggedIn() && c.engine.VerificationState.StateChecked && !c.engine.VerificationState.IsVerified
 }
 
 func (c *Client) Profile() AccountProfile {
-	profile := AccountProfile{Verified: !c.NeedsVerification()}
+	profile := AccountProfile{Verified: c.engine.IsLoggedIn() && c.engine.VerificationState.IsVerified}
 	if account := c.engine.Account; account != nil {
 		profile.UserID = string(account.UserID)
 		profile.DisplayName = account.DisplayName

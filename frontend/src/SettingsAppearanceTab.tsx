@@ -1,11 +1,31 @@
-import { type CSSProperties } from 'react'
-import { Check } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { Check, RotateCw } from 'lucide-react'
+import { AppService } from '../bindings/mychat/desktop'
 import { DEFAULT_ACCENT_NAME, accentPaletteFor, accentPresets, isAccentHex } from './accent'
 import { SYSTEM_THEME_NAME, findThemeByName, themePaletteFor, themes as appearanceThemes } from './themes'
-import { chatWallpapers, preferenceBoolean, preferenceNumber, preferenceString } from './appShared'
+import { chatWallpapers, describeError, preferenceBoolean, preferenceNumber, preferenceString } from './appShared'
+import { diskCacheRestartRequired, lowSpecRestartRequired } from './dom'
+import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
 import { PreferenceRange, PreferenceToggle, SettingRow, SettingsGroup, SettingsSection, type PreferenceTabProps } from './SettingsControls'
 
 export function AppearanceSettingsTab({ preferences, onPreferenceChange }: PreferenceTabProps) {
+  const [restarting, setRestarting] = useState(false)
+  const [restartError, setRestartError] = useState('')
+  const lowSpecEnabled = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
+  const diskCacheEnabled = preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)
+  const needsRestart = lowSpecRestartRequired(lowSpecEnabled) || diskCacheRestartRequired(diskCacheEnabled)
+
+  async function restartForLowSpec() {
+    if (restarting) return
+    setRestarting(true)
+    setRestartError('')
+    try {
+      await AppService.RestartApp()
+    } catch (error) {
+      setRestartError(describeError(error))
+      setRestarting(false)
+    }
+  }
   const theme = preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME)
   const activeTheme = findThemeByName(theme)
   const themeDescription = activeTheme
@@ -100,8 +120,23 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
       </SettingsGroup>
 
       <SettingsGroup title="Performance">
-        <PreferenceToggle label="Low-spec mode" checked={preferenceBoolean(preferences, 'appearance.low_spec_mode')} onChange={(value) => onPreferenceChange('appearance.low_spec_mode', value)} />
-        <p className="settings-note">Turns off animations, transitions, shadows, and blur. Restart Pinger to also remove the macOS glass backdrop and, on Windows and Linux, turn off GPU rendering.</p>
+        <PreferenceToggle label="Low-spec mode" checked={lowSpecEnabled} onChange={(value) => {
+          setRestartError('')
+          onPreferenceChange(LOW_SPEC_PREFERENCE, value)
+        }} />
+        <p className="settings-note">Minimizes CPU, RAM, and GPU usage: keeps fewer rooms and messages in memory, skips heavy markdown highlighting, audio waveform decoding, wallpapers, link previews, and background language detection, and loads images only when opened. Restart Pinger to apply native GPU and backdrop changes.</p>
+        <PreferenceToggle label="Low-RAM disk cache mode" checked={diskCacheEnabled} onChange={(value) => {
+          setRestartError('')
+          onPreferenceChange(DISK_CACHE_PREFERENCE, value)
+        }} />
+        <p className="settings-note">For low-RAM and HDD PCs: keeps cached data on disk until needed in RAM. Stores link previews and SQLite temporary data on disk, caps SQLite page cache and disables memory-mapped I/O, streams media directly from disk, aggressively trims off-screen rooms, messages, drafts, and bitmaps, and returns unused memory to the OS.</p>
+        {needsRestart && (
+          <button className="settings-command" type="button" disabled={restarting} onClick={() => void restartForLowSpec()}>
+            <RotateCw size={15} />
+            {restarting ? 'Restarting Pinger…' : 'Restart Pinger to apply performance changes'}
+          </button>
+        )}
+        {restartError && <p className="settings-error" role="alert">{restartError}</p>}
       </SettingsGroup>
     </SettingsSection>
   )

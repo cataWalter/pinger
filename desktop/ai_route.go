@@ -38,7 +38,8 @@ func aiLocalRoute(preferences map[string]any) (aiRoute, error) {
 	}, nil
 }
 
-// aiOnlineRoute targets the online service in ai.online.*. It requires consent to that endpoint, a model, and a saved key.
+// aiOnlineRoute targets the online service in ai.online.*. It requires consent to that endpoint, a saved key,
+// and a model (OpenRouter defaults to openrouter/auto when no model is set).
 func aiOnlineRoute(preferences map[string]any) (aiRoute, error) {
 	endpoint, host, err := aiOnlineEndpointSetting(preferences)
 	if err != nil {
@@ -47,7 +48,7 @@ func aiOnlineRoute(preferences map[string]any) (aiRoute, error) {
 	if !aiOnlineConsented(preferences, endpoint) {
 		return aiRoute{}, errors.New("allow online AI in Settings > AI before sending requests to it")
 	}
-	model := strings.TrimSpace(stringPreference(preferences, aiOnlineModelPreference, ""))
+	model := aiOnlineModelSetting(preferences, host)
 	if model == "" {
 		return aiRoute{}, errors.New("set an online AI model in Settings > AI")
 	}

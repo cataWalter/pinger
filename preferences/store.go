@@ -87,6 +87,21 @@ func open(path string, interval time.Duration) (*Store, error) {
 	return store, nil
 }
 
+func (s *Store) SetDiskCacheMode(enabled bool) {
+	if s == nil || s.db == nil {
+		return
+	}
+	if enabled {
+		_, _ = s.db.Exec("PRAGMA cache_size = -256")
+		_, _ = s.db.Exec("PRAGMA temp_store = FILE")
+		_, _ = s.db.Exec("PRAGMA mmap_size = 0")
+		_, _ = s.db.Exec("PRAGMA shrink_memory")
+		return
+	}
+	_, _ = s.db.Exec("PRAGMA cache_size = -2000")
+	_, _ = s.db.Exec("PRAGMA temp_store = DEFAULT")
+}
+
 func (s *Store) prepareStatements() error {
 	var err error
 	if s.stmtAll, err = s.db.Prepare("SELECT key, value_json FROM preferences WHERE scope = ? AND account_id = ?"); err != nil {

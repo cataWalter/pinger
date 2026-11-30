@@ -3,7 +3,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { describeError, preferenceBoolean, preferenceString, type PreferenceValues } from './appShared'
 import { EMPTY_CHAT_AGENTS, parseChatAgents, serializeChatAgents, type ChatAgentCollection } from './aiPrompts'
-import { ONLINE_AI_DEFAULT_ENDPOINT, onlineAIConsented, onlineAIEndpointOf, resolveLanguageRoles, textAIConfigured, textAIProviderOf, validOnlineAIEndpoint } from './aiSettings'
+import { CLINE_DEFAULT_ENDPOINT, GROQ_DEFAULT_ENDPOINT, GROQ_DEFAULT_MODEL, ONLINE_AI_DEFAULT_ENDPOINT, OPENROUTER_DEFAULT_MODEL, defaultOnlineModelForEndpoint, detectOnlineEndpointFromKey, isClineEndpoint, isGroqEndpoint, isOpenRouterEndpoint, onlineAIConsented, onlineAIEndpointOf, onlineServiceLabelForEndpoint, resolveLanguageRoles, textAIConfigured, textAIProviderOf, validOnlineAIEndpoint } from './aiSettings'
 import { LanguageSettings } from './LanguageSettings'
 import { AIPromptSettings } from './AIPromptSettings'
 import LocalAIAgentSettings from './LocalAIAgentSettings'
@@ -31,7 +31,7 @@ export function AISettingsTab({ preferences, rooms, onPreferenceChange, onPrefer
         <p className="settings-note">Replies, the Language Tutor, and chat goals use this provider. Language detection, voice transcription, and image generation always stay on this computer.</p>
         <label><span>Provider</span><select aria-label="Text AI provider" value={textProvider} onChange={(event) => void onPreferenceChange('ai.provider', event.target.value)}>
           <option value="local">Local model on this computer</option>
-          <option value="online">Online service (OpenRouter and compatible)</option>
+          <option value="online">Online service (OpenRouter, Groq, Cline, and compatible)</option>
         </select></label>
       </div>
       <LocalAISettings
@@ -164,7 +164,11 @@ function OnlineAISettings({ active, endpoint, model, consented, onSave }: {
   const keyState: OnlineKeyState = keyCheck?.endpoint === endpoint ? (keyCheck.stored ? 'saved' : 'none') : 'checking'
   const draftEndpoint = endpointDraft.trim() || ONLINE_AI_DEFAULT_ENDPOINT
   const endpointUnsaved = draftEndpoint !== endpoint
-  const modelMissing = model.trim() === ''
+  const defaultModel = defaultOnlineModelForEndpoint(endpoint)
+  const draftDefaultModel = defaultOnlineModelForEndpoint(draftEndpoint)
+  const effectiveModel = model.trim() || defaultModel
+  const modelMissing = effectiveModel === ''
+  const presetValue = isOpenRouterEndpoint(draftEndpoint) ? 'openrouter' : isGroqEndpoint(draftEndpoint) ? 'groq' : isClineEndpoint(draftEndpoint) ? 'cline' : 'custom'
 
   useEffect(() => {
     let current = true
@@ -186,7 +190,7 @@ function OnlineAISettings({ active, endpoint, model, consented, onSave }: {
     event.preventDefault()
     setConnectionStatus('')
     if (!validOnlineAIEndpoint(draftEndpoint)) {
-      setConnectionStatus('Not saved. Use an HTTPS endpoint without a username, password, query, or fragment, such as https://openrouter.ai/api/v1.')
+      setConnectionStatus('Not saved. Use an HTTPS endpoint without a username, password, query, or fragment, such as https://openrouter.ai/api/v1 or https://api.groq.com/openai/v1.')
       return
     }
     setBusy(true)
@@ -200,13 +204,49 @@ function OnlineAISettings({ active, endpoint, model, consented, onSave }: {
 
   async function saveKey(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setBusy(true)
     setKeyStatus('')
+    const trimmedKey = keyDraft.trim()
+    const detectedEndpoint = detectOnlineEndpointFromKey(trimmedKey)
+    const targetEndpoint = detectedEndpoint && (!endpointUnsaved || isOpenRouterEndpoint(draftEndpoint) || isGroqEndpoint(draftEndpoint) || isClineEndpoint(draftEndpoint))
+      ? detectedEndpoint
+      : draftEndpoint
+    if (!validOnlineAIEndpoint(targetEndpoint)) {
+      setKeyStatus('Not saved. Use an HTTPS endpoint without a username, password, query, or fragment, such as https://openrouter.ai/api/v1 or https://api.groq.com/openai/v1.')
+      return
+    }
+    const endpointChanged = targetEndpoint !== endpoint
+    const nextModel = modelDraft.trim() !== model
+      ? modelDraft.trim()
+      : (endpointChanged ? '' : modelDraft.trim())
+    setBusy(true)
     try {
-      await AppService.SetOnlineAIKey(keyDraft.trim())
+      let saved = true
+      if (endpointChanged || targetEndpoint !== endpointDraft.trim()) {
+        setEndpointDraft(targetEndpoint)
+        saved = await onSave('ai.online.endpoint', targetEndpoint)
+      }
+      if (saved && nextModel !== model) {
+        setModelDraft(nextModel)
+        saved = await onSave('ai.online.model', nextModel)
+      }
+      if (!saved) {
+        setKeyStatus('Not saved. Check the online endpoint and try again.')
+        return
+      }
+      await AppService.SetOnlineAIKey(trimmedKey)
       setKeyDraft('')
-      setKeyCheck({ endpoint, stored: true })
-      setKeyStatus('Key saved in the OS keychain.')
+      setKeyCheck({ endpoint: targetEndpoint, stored: true })
+      const resolvedModel = nextModel || defaultOnlineModelForEndpoint(targetEndpoint)
+      if (resolvedModel !== '') {
+        const consentSaved = await onSave('ai.online.consent_endpoint', targetEndpoint)
+        const providerSaved = consentSaved ? await onSave('ai.provider', 'online') : false
+        if (consentSaved && providerSaved) {
+          const serviceName = onlineServiceLabelForEndpoint(targetEndpoint)
+          setKeyStatus(`${serviceName} is ready (${resolvedModel}). Key saved in the OS keychain.`)
+          return
+        }
+      }
+      setKeyStatus('Key saved in the OS keychain. Enter a model ID below to finish setup.')
     } catch (keyError) {
       setKeyStatus(`Not saved. ${describeError(keyError)}`)
     } finally {
@@ -249,6 +289,19 @@ function OnlineAISettings({ active, endpoint, model, consented, onSave }: {
     }
   }
 
+  function selectPreset(preset: string) {
+    if (preset === 'openrouter') {
+      setEndpointDraft(ONLINE_AI_DEFAULT_ENDPOINT)
+      setModelDraft('')
+    } else if (preset === 'groq') {
+      setEndpointDraft(GROQ_DEFAULT_ENDPOINT)
+      setModelDraft('')
+    } else if (preset === 'cline') {
+      setEndpointDraft(CLINE_DEFAULT_ENDPOINT)
+      setModelDraft('')
+    }
+  }
+
   const consentLocked = busy || (!consented && (endpointUnsaved || modelMissing))
   const testBlockedReason = !active ? 'Select the online service as the text AI provider first.'
     : endpointUnsaved ? 'Save the connection first.'
@@ -259,30 +312,35 @@ function OnlineAISettings({ active, endpoint, model, consented, onSave }: {
 
   return (
     <section className="ai-online-settings">
-      <form className="ai-settings-form" aria-label="Online connection settings" onSubmit={(event) => void saveConnection(event)}>
-        <h4>Online service</h4>
-        <p className="settings-note">Use OpenRouter or another OpenAI-compatible service over HTTPS. Requests go to the online service, not to this computer.</p>
-        <label><span>Online endpoint</span><input type="url" value={endpointDraft} placeholder={ONLINE_AI_DEFAULT_ENDPOINT} spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
-        <label><span>Online model</span><input type="text" value={modelDraft} placeholder="Model ID, for example provider/model-name" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
-        <div className="ai-settings-actions">
-          <button className="settings-command" type="submit" disabled={busy}>Save connection</button>
-        </div>
-        {connectionStatus && <p className="settings-note" role="status">{connectionStatus}</p>}
-      </form>
       <form className="ai-settings-form" aria-label="Online API key" onSubmit={(event) => void saveKey(event)}>
-        <h4>API key</h4>
-        <p className="settings-note">{keyState === 'checking' ? 'Checking the keychain…' : keyState === 'saved' ? 'A key is saved for this endpoint in the OS keychain. It is never shown here.' : 'No key is saved for this endpoint yet.'}</p>
-        <label><span>API key</span><input type="password" value={keyDraft} placeholder="Paste a new key" autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setKeyDraft(event.target.value)} /></label>
+        <h4>OpenRouter / Groq / Cline API key</h4>
+        <p className="settings-note">{keyState === 'checking' ? 'Checking the keychain…' : keyState === 'saved' ? `A key is saved for ${onlineServiceLabelForEndpoint(endpoint)} in the OS keychain. It is never shown here.` : `Paste an OpenRouter (sk-or-…), Groq (gsk_…), or Cline (sk_…) token and click Save key — Pinger will detect the service, pick a default model (${OPENROUTER_DEFAULT_MODEL} / ${GROQ_DEFAULT_MODEL}), and enable it automatically.`}</p>
+        <label><span>API key</span><input type="password" value={keyDraft} placeholder="sk-or-v1-..., gsk_..., or sk_..." autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setKeyDraft(event.target.value)} /></label>
         <div className="ai-settings-actions">
           <button
             className="settings-command"
             type="submit"
-            disabled={busy || endpointUnsaved || keyDraft.trim() === ''}
-            title={endpointUnsaved ? 'Save the connection first. The key is stored for the saved endpoint.' : undefined}
+            disabled={busy || keyDraft.trim() === ''}
           >Save key</button>
           <button className="settings-command" type="button" disabled={busy || endpointUnsaved || keyState !== 'saved'} onClick={() => void removeKey()}>Remove key</button>
         </div>
         {keyStatus && <p className="settings-note" role="status">{keyStatus}</p>}
+      </form>
+      <form className="ai-settings-form" aria-label="Online connection settings" onSubmit={(event) => void saveConnection(event)}>
+        <h4>Online service</h4>
+        <p className="settings-note">Built-in presets for OpenRouter, Groq, and Cline, or enter any OpenAI-compatible HTTPS endpoint and model ID.</p>
+        <label><span>Service</span><select aria-label="Online AI service preset" value={presetValue} onChange={(event) => selectPreset(event.target.value)}>
+          <option value="openrouter">OpenRouter (openrouter.ai)</option>
+          <option value="groq">Groq (api.groq.com)</option>
+          <option value="cline">Cline (api.cline.bot)</option>
+          <option value="custom">Custom HTTPS endpoint</option>
+        </select></label>
+        <label><span>Online endpoint</span><input type="url" value={endpointDraft} placeholder={ONLINE_AI_DEFAULT_ENDPOINT} spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
+        <label><span>Online model{draftDefaultModel ? ' (optional)' : ''}</span><input type="text" value={modelDraft} placeholder={draftDefaultModel ? `${draftDefaultModel} (default)` : 'Model ID, for example provider/model-name'} spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
+        <div className="ai-settings-actions">
+          <button className="settings-command" type="submit" disabled={busy}>Save connection</button>
+        </div>
+        {connectionStatus && <p className="settings-note" role="status">{connectionStatus}</p>}
       </form>
       <div className="ai-settings-form ai-online-consent">
         <h4>Sending chat content</h4>

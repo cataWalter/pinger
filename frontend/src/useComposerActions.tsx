@@ -42,6 +42,8 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
     setBusy(true)
     setError('')
     let optimisticID = ''
+    const sentReplyTarget = replyTarget
+    const sentEditTarget = editTarget
     try {
       for (const item of attachments) {
         await uploadAttachmentFile(roomID, item.file)
@@ -53,15 +55,15 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
         setHistoryRevision((revision) => revision + 1)
         return
       }
-      if (editTarget) {
-        await AppService.EditMessage(roomID, text, editTarget.id)
+      if (sentEditTarget) {
+        await AppService.EditMessage(roomID, text, sentEditTarget.id)
         setHistoryRevision((revision) => revision + 1)
       } else {
         const optimistic = createOptimisticMessage({
           sender: snapshot?.profile.userId ?? '',
           senderName: snapshot?.profile.displayName ?? '',
           body: text,
-          replyTo: replyTarget,
+          replyTo: sentReplyTarget,
         })
         optimisticID = optimistic.transactionId
         if (selectedRoomRef.current === roomID) {
@@ -69,21 +71,23 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
         }
         stickToBottomRef.current = true
         scrollTimelineToBottom()
-        await dispatchMessage({ roomID, text, replyTo: replyTarget, mentionUserIDs })
+        await dispatchMessage({ roomID, text, replyTo: sentReplyTarget, mentionUserIDs })
         markRoomSentLocally(roomID, text)
       }
-      const nextDraft = editTarget ? roomDrafts.get(roomID) ?? '' : ''
-      if (!editTarget) {
+      const nextDraft = sentEditTarget ? roomDrafts.get(roomID) ?? '' : ''
+      if (!sentEditTarget) {
         roomDrafts.delete(roomID)
         if (getVolatileAIDraft(volatileAIDrafts, activeAccountID, roomID)) {
           setVolatileAIDrafts((current) => deleteVolatileAIDraft(current, activeAccountID, roomID))
         }
       }
-      if (selectedRoomRef.current === roomID) setComposeText(nextDraft)
-      setMentionBindings([])
-      setMentionStart(-1)
-      setReplyTarget(null)
-      setEditTarget(null)
+      if (selectedRoomRef.current === roomID) {
+        setComposeText(nextDraft)
+        setMentionBindings([])
+        setMentionStart(-1)
+      }
+      setReplyTarget((current) => current === sentReplyTarget ? null : current)
+      setEditTarget((current) => current === sentEditTarget ? null : current)
       stickToBottomRef.current = true
       scrollTimelineToBottom()
     } catch (sendError) {

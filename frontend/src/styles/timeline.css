@@ -939,7 +939,7 @@
   width: min(100%, 280px);
   min-width: 200px;
   min-height: 160px;
-  max-height: 300px;
+  max-height: 340px;
   padding: 18px 16px;
   text-align: center;
   background: linear-gradient(150deg, var(--canvas-warm), color-mix(in srgb, var(--canvas-warm) 70%, var(--line)));
@@ -2199,13 +2199,13 @@
   color: var(--ink);
   background: var(--paper);
   border-bottom: 1px solid var(--line);
-  box-shadow: none;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
   backdrop-filter: none;
 }
 
 .conversation-header .icon-button {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
 }
 
 .timeline .message-body {
@@ -2394,7 +2394,8 @@
 }
 
 .conversation-title h2 {
-  font: 600 17px / 1.4 'IBM Plex Sans', sans-serif;
+  font: 600 17px / 1.3 var(--font-display);
+  letter-spacing: 0;
 }
 
 .conversation-title>span {
@@ -2408,14 +2409,61 @@
 }
 
 .conversation-actions {
+  display: inline-flex;
   flex: 0 0 auto;
-  gap: 4px;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  background: var(--canvas-warm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color var(--motion-fast);
+}
+
+.conversation-actions:has(.icon-button:hover),
+.conversation-actions:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
 }
 
 .conversation-action-group {
-  padding-left: 0;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.conversation-action-group+.conversation-action-group {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.conversation-action-group:not(:empty)~.conversation-action-group:not(:empty)::before {
+  content: '';
+  display: block;
+  flex: 0 0 1px;
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--line);
+}
+
+.conversation-actions .icon-button {
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 3px);
+  box-shadow: none;
+}
+
+.conversation-actions .icon-button:hover,
+.conversation-actions .icon-button[aria-expanded='true'],
+.conversation-actions .icon-button.is-active {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 @media (min-width: 521px) and (max-width: 959px) {

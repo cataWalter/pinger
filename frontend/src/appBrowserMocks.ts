@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Invite } from '../bindings/mychat/desktop/models.js'
+import type { Invite, LocalAIChatMessage, LocalAIChatSummary } from '../bindings/mychat/desktop/models.js'
 
 export const service = (() => {
   const room = {
@@ -20,6 +20,7 @@ export const service = (() => {
     lastEventId: '',
     lastEventSender: '',
     lastEventAt: 0,
+    lastEventSeenAt: 0,
     accountId: 'primary',
     bridge: '',
   }
@@ -63,10 +64,14 @@ export const service = (() => {
       ].map((message) => ({ seenAt: 0, sending: false, sendError: '', mediaMime: '', mediaSize: 0, mediaWidth: 0, mediaHeight: 0, mediaDurationMs: 0, encrypted: false, decryptionError: '', editHistory: [], redacted: false, replyToSender: '', replyToPreview: '', threadRootId: '', ...message })), before: 0, hasMore: false
     })),
     RoomMembers: vi.fn(() => Promise.resolve([])),
-    ListLocalAIChats: vi.fn(() => Promise.resolve([])),
+    ListLocalAIChats: vi.fn<() => Promise<LocalAIChatSummary[]>>(() => Promise.resolve([])),
     ListLocalAIChatFolders: vi.fn(() => Promise.resolve([])),
+    LoadLocalAIChatMessages: vi.fn<(chatID: string) => Promise<LocalAIChatMessage[]>>(() => Promise.resolve([])),
     AIComplete: vi.fn(() => Promise.resolve('')),
     SetActiveRoom: vi.fn(() => Promise.resolve()),
+    SetBooleanPreference: vi.fn<(key: string, value: boolean) => Promise<void>>(() => Promise.resolve()),
+    RestartApp: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+    URLPreview: vi.fn<(url: string) => Promise<null>>(() => Promise.resolve(null)),
     UpdateVisibleRange: vi.fn(() => Promise.resolve()),
   }
   return new Proxy(methods, {

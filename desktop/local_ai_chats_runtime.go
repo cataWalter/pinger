@@ -63,6 +63,9 @@ func (s *AppService) localAIChatStoreForUse() (*localAIChatStore, error) {
 	if err != nil {
 		return nil, err
 	}
+	if s.diskCacheEnabled.Load() {
+		store.setDiskCacheMode(true)
+	}
 	s.localAIChats = store
 	return store, nil
 }

@@ -163,6 +163,28 @@ func TestMediaAssetHandlerServesPreviewSizeFromPreviewSource(t *testing.T) {
 	}
 }
 
+func TestMediaAssetHandlerDoesNotCacheErrorsAndNormalizesJPG(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "media")
+	if err := os.WriteFile(path, []byte("jpeg-bytes"), 0o600); err != nil {
+		t.Fatalf("write media: %v", err)
+	}
+	jpgSource := &testMediaAssetSource{path: path, mimeType: "image/jpg"}
+	handler := mediaAssetHandler{currentClient: func() mediaAssetSource { return jpgSource }}
+	okResp := httptest.NewRecorder()
+	handler.ServeHTTP(okResp, httptest.NewRequest(http.MethodGet, "/media/matrix/%21room%3Aexample.org/%24jpg", nil))
+	if okResp.Code != http.StatusOK || okResp.Header().Get("Content-Type") != "image/jpeg" {
+		t.Fatalf("jpg response = %d %q, want 200 image/jpeg", okResp.Code, okResp.Header().Get("Content-Type"))
+	}
+
+	errSource := &testMediaAssetSource{eventErr: matrix.ErrMediaNotFound}
+	errHandler := mediaAssetHandler{currentClient: func() mediaAssetSource { return errSource }}
+	errResp := httptest.NewRecorder()
+	errHandler.ServeHTTP(errResp, httptest.NewRequest(http.MethodGet, "/media/matrix/%21room%3Aexample.org/%24missing", nil))
+	if errResp.Code != http.StatusNotFound || errResp.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("error response = %d Cache-Control=%q, want 404 no-store", errResp.Code, errResp.Header().Get("Cache-Control"))
+	}
+}
+
 func TestMediaAssetHandlerMapsMalformedMissingAndDecryptErrors(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "media")
 	if err := os.WriteFile(path, []byte("media"), 0o600); err != nil {

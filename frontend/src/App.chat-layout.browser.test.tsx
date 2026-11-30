@@ -150,11 +150,20 @@ describe('browser smoke: chat layout', () => {
     const buttons = [...scopeButtons, ...categoryButtons]
     const initialBounds = buttons.map((button) => button.getBoundingClientRect())
     const scopeBounds = scope.getBoundingClientRect()
+    const searchInput = screen.getByRole('textbox', { name: 'Find a room' })
+    const searchControl = searchInput.closest('.room-search')!
+    const settingsButton = screen.getByRole('button', { name: 'Settings' })
+    const searchBounds = searchControl.getBoundingClientRect()
+    const settingsBounds = settingsButton.getBoundingClientRect()
     expect(bounds.left).toBeGreaterThanOrEqual(filtersBounds.left - 1)
     expect(bounds.right).toBeLessThanOrEqual(width + 1)
-    const wrapsBelowScope = bounds.top >= scopeBounds.bottom - 1
-    const sitsBesideScope = bounds.left >= scopeBounds.right - 1
-    expect(wrapsBelowScope || sitsBesideScope).toBe(true)
+    expect(bounds.left).toBeGreaterThanOrEqual(scopeBounds.right - 1)
+    expect(Math.abs(bounds.top - scopeBounds.top)).toBeLessThanOrEqual(2)
+    expect(Math.abs(searchBounds.top - filtersBounds.top)).toBeLessThanOrEqual(2)
+    expect(Math.abs(settingsBounds.top - filtersBounds.top)).toBeLessThanOrEqual(2)
+    expect(filtersBounds.left).toBeGreaterThanOrEqual(searchBounds.right - 1)
+    expect(settingsBounds.left).toBeGreaterThanOrEqual(filtersBounds.right - 1)
+    expect(settingsBounds.right).toBeLessThanOrEqual(width + 1)
     expect(categories.scrollWidth).toBeLessThanOrEqual(categories.clientWidth + 1)
     expect(scopeButtons).toHaveLength(4)
     expect(categoryButtons).toHaveLength(2)
@@ -192,6 +201,11 @@ describe('browser smoke: chat layout', () => {
     }
     await user.click(within(scope).getByRole('button', { name: 'Needs reply' }))
     await captureScreenshot({ path: `../.vitest/ui/room-filters-${width}.png` })
+    await user.click(searchInput)
+    expect(searchControl.getBoundingClientRect().width).toBeGreaterThan(searchBounds.width + 20)
+    expect(Math.abs(searchControl.getBoundingClientRect().top - settingsButton.getBoundingClientRect().top)).toBeLessThanOrEqual(2)
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).not.toBe(searchInput)
   })
 
   it.each([

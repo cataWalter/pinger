@@ -163,3 +163,88 @@ func TestOpenMediaPreviewForEventPrefersThumbnailAndFallsBack(t *testing.T) {
 		t.Fatalf("original open = %q, want original bytes", got)
 	}
 }
+
+func TestOpenMediaFileFallsBackToThumbnailAndRetriesTransientFailures(t *testing.T) {
+	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	if err != nil {
+		t.Fatalf("create client: %v", err)
+	}
+	defer client.Close()
+	client.SetMediaCacheDir(t.TempDir())
+
+	flakyAttempts := 0
+	homeserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/_matrix/client/v1/media/download/example.org/flaky":
+			flakyAttempts++
+			if flakyAttempts == 1 {
+				http.Error(w, `{"errcode":"M_UNKNOWN","error":"temporary upstream error"}`, http.StatusServiceUnavailable)
+				return
+			}
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write([]byte("recovered-png"))
+		default:
+			http.Error(w, `{"errcode":"M_NOT_FOUND","error":"missing"}`, http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(homeserver.Close)
+	client.engine.Client.HomeserverURL, _ = url.Parse(homeserver.URL)
+
+	const roomID = "!room:example.org"
+	if err = client.engine.DB.Room.CreateRow(context.Background(), id.RoomID(roomID)); err != nil {
+		t.Fatalf("create room row: %v", err)
+	}
+	insertImage := func(eventID string, info map[string]any, mediaURI string) {
+		t.Helper()
+		content, _ := json.Marshal(map[string]any{"msgtype": "m.image", "body": "photo.png", "url": mediaURI, "info": info})
+		storedEvent := &database.Event{
+			RoomID:    id.RoomID(roomID),
+			ID:        id.EventID(eventID),
+			Sender:    id.UserID("@alice:example.org"),
+			Type:      event.EventMessage.Type,
+			Timestamp: jsontime.UM(time.Now()),
+			Content:   content,
+			Unsigned:  json.RawMessage(`{}`),
+		}
+		if _, insertErr := client.engine.DB.Event.Insert(context.Background(), storedEvent); insertErr != nil {
+			t.Fatalf("insert media event: %v", insertErr)
+		}
+	}
+
+	// 1. Transient 503 retries and caches successfully.
+	insertImage("$flaky-image", map[string]any{"mimetype": "image/png"}, "mxc://example.org/flaky")
+	file, _, err := client.OpenMediaFileForEvent(context.Background(), roomID, "$flaky-image")
+	if err != nil {
+		t.Fatalf("OpenMediaFileForEvent(flaky) error = %v", err)
+	}
+	data, _ := io.ReadAll(file)
+	_ = file.Close()
+	if string(data) != "recovered-png" || flakyAttempts != 2 {
+		t.Fatalf("flaky data = %q (attempts=%d), want recovered-png in 2 attempts", data, flakyAttempts)
+	}
+
+	// 2. When the original is missing on the server, OpenMediaFileForEvent falls back to the cached thumbnail.
+	insertImage("$missing-original", map[string]any{"mimetype": "image/png", "thumbnail_url": "mxc://example.org/thumb-ok"}, "mxc://example.org/original-gone")
+	writeCacheFile(t, client, "mxc://example.org/thumb-ok", false, "fallback-thumb")
+	file, _, err = client.OpenMediaFileForEvent(context.Background(), roomID, "$missing-original")
+	if err != nil {
+		t.Fatalf("OpenMediaFileForEvent(missing original) error = %v", err)
+	}
+	data, _ = io.ReadAll(file)
+	_ = file.Close()
+	if string(data) != "fallback-thumb" {
+		t.Fatalf("fallback data = %q, want fallback-thumb", data)
+	}
+
+	// 3. OpenMediaFileForURI serves an existing decrypted .encrypted cache file even after RAM metadata is cleared.
+	writeCacheFile(t, client, "mxc://example.org/enc-on-disk", true, "decrypted-on-disk")
+	file, err = client.OpenMediaFileForURI(context.Background(), "mxc://example.org/enc-on-disk")
+	if err != nil {
+		t.Fatalf("OpenMediaFileForURI(encrypted on disk) error = %v", err)
+	}
+	data, _ = io.ReadAll(file)
+	_ = file.Close()
+	if string(data) != "decrypted-on-disk" {
+		t.Fatalf("OpenMediaFileForURI data = %q, want decrypted-on-disk", data)
+	}
+}

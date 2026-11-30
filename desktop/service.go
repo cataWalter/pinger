@@ -34,6 +34,8 @@ type AppService struct {
 	chooseDataFolder       func() (string, error)
 	restartRequested       atomic.Bool
 	loggingOut             atomic.Bool
+	diskCacheEnabled       atomic.Bool
+	lastMemoryReleaseUnix  atomic.Int64
 	setAutostart           func(bool) error
 	setMenuBarIcon         func(bool)
 	menuStateChanged       func(MenuState)

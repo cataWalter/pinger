@@ -3,6 +3,7 @@ package desktop
 import (
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"mychat/notifications"
 	"os"
@@ -11,17 +12,22 @@ import (
 	"time"
 )
 
-// SaveMedia writes a cached attachment to the download folder, or to a path chosen in a save dialog when ask-each-time is enabled. An empty path with no error means the user cancelled.
+// SaveMedia streams a cached attachment from disk to the download folder, or to a path chosen in a save dialog when ask-each-time is enabled. An empty path with no error means the user cancelled.
 func (s *AppService) SaveMedia(mxc, filename string) (string, error) {
 	client, err := s.requireClient()
 	if err != nil {
 		return "", err
 	}
-	data, err := client.CachedMediaBytes(s.ctx, mxc)
+	sourceFile, err := client.OpenMediaFileForURI(s.ctx, mxc)
 	if err != nil {
 		return "", err
 	}
-	if len(data) == 0 {
+	defer sourceFile.Close()
+	info, err := sourceFile.Stat()
+	if err != nil {
+		return "", fmt.Errorf("inspect cached media: %w", err)
+	}
+	if info.Size() == 0 {
 		return "", errors.New("no media data to save")
 	}
 	name := safeDownloadName(filename)
@@ -48,13 +54,20 @@ func (s *AppService) SaveMedia(mxc, filename string) (string, error) {
 			return "", nil
 		}
 	} else {
-		return saveDownload(directory, name, data)
+		return saveDownloadFromReader(directory, name, sourceFile)
 	}
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return "", fmt.Errorf("create download folder: %w", err)
 	}
-	if err := os.WriteFile(target, data, 0o644); err != nil {
+	destFile, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
 		return "", fmt.Errorf("save attachment: %w", err)
+	}
+	buf := make([]byte, 32<<10)
+	_, copyErr := io.CopyBuffer(destFile, sourceFile, buf)
+	closeErr := destFile.Close()
+	if copyErr != nil || closeErr != nil {
+		return "", fmt.Errorf("save attachment: %w", errors.Join(copyErr, closeErr))
 	}
 	return target, nil
 }
@@ -116,6 +129,9 @@ func (s *AppService) SetBooleanPreference(key string, value bool) error {
 	if key == "window.menu_bar_icon" && s.setMenuBarIcon != nil {
 		s.setMenuBarIcon(value)
 	}
+	if key == lowSpecPreferenceKey || key == diskCachePreferenceKey {
+		s.applyPerformancePreferences(s.preferenceValues())
+	}
 	return nil
 }
 
@@ -141,6 +157,9 @@ func (s *AppService) SetActiveRoom(roomID string) {
 		}
 	}
 	s.activeRoomMu.Unlock()
+	if previousRoomID != "" && previousRoomID != roomID {
+		s.releaseMemoryOnRoomSwitch()
+	}
 }
 
 func (s *AppService) UpdateVisibleRange(listKey string, startIndex, endIndex int) error {

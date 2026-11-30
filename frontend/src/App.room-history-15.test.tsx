@@ -242,74 +242,24 @@ describe('room history updates', () => {
     await waitFor(() => expect(harness.service.DeleteLocalAIChat).toHaveBeenCalledWith('chat-1'))
   })
 
-  it('creates a folder, files a private chat into it, and filters by the folder', async () => {
+  it('lists all private AI chats directly without a folder bar or folder menu', async () => {
     const user = userEvent.setup()
-    let chats = [
-      { id: 'chat-1', title: 'Trip plan', agentId: '', kind: 'chat', folderId: '', updatedAt: 1_700_000_000_000, preview: '' },
+    const chats = [
+      { id: 'chat-1', title: 'Trip plan', agentId: '', kind: 'chat', folderId: 'legacy-folder', updatedAt: 1_700_000_000_000, preview: '' },
       { id: 'chat-2', title: 'Essay notes', agentId: '', kind: 'chat', folderId: '', updatedAt: 1_700_000_000_001, preview: '' },
     ]
-    let folders: Array<{ id: string; name: string }> = []
     harness.service.ListLocalAIChats.mockImplementation(async () => chats)
-    harness.service.ListLocalAIChatFolders.mockImplementation(async () => folders)
-    harness.service.CreateLocalAIChatFolder.mockImplementation(async (name: string) => {
-      folders = [...folders, { id: 'folder-1', name }]
-      return { id: 'folder-1', name }
-    })
-    harness.service.SetLocalAIChatFolder.mockImplementation(async (chatID: string, folderID: string) => {
-      chats = chats.map((chat) => (chat.id === chatID ? { ...chat, folderId: folderID } : chat))
-    })
     render(<App />)
     await screen.findByText('latest message')
     await user.click(await screen.findByRole('button', { name: 'AI chats' }))
 
-    await user.click(await screen.findByRole('button', { name: 'New folder' }))
-    await user.type(await screen.findByRole('textbox', { name: 'New folder name' }), 'Work{Enter}')
-
-    await waitFor(() => expect(harness.service.CreateLocalAIChatFolder).toHaveBeenCalledWith('Work'))
-    expect(await screen.findByText('No chats in this folder')).toBeTruthy()
-    expect((await screen.findByRole('button', { name: 'Work' })).getAttribute('aria-pressed')).toBe('true')
-
-    await user.click(await screen.findByRole('button', { name: 'All AI chats' }))
-    fireEvent.contextMenu(await screen.findByRole('button', { name: /Trip plan/ }), { clientX: 48, clientY: 48 })
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Work' }))
-
-    await waitFor(() => expect(harness.service.SetLocalAIChatFolder).toHaveBeenCalledWith('chat-1', 'folder-1'))
-    await user.click(await screen.findByRole('button', { name: 'Work' }))
+    expect(screen.queryByRole('group', { name: 'AI chat folders' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull()
     expect(await screen.findByRole('button', { name: /Trip plan/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Essay notes/ })).toBeNull()
-  })
+    expect(await screen.findByRole('button', { name: /Essay notes/ })).toBeTruthy()
 
-  it('reorders local AI folders by drag-and-drop and keyboard shortcut', async () => {
-    const user = userEvent.setup()
-    let folders = [
-      { id: 'folder-1', name: 'Alpha' },
-      { id: 'folder-2', name: 'Beta' },
-      { id: 'folder-3', name: 'Gamma' },
-    ]
-    harness.service.ListLocalAIChats.mockImplementation(async () => [])
-    harness.service.ListLocalAIChatFolders.mockImplementation(async () => folders)
-    harness.service.ReorderLocalAIChatFolders.mockImplementation(async (ids: string[]) => {
-      folders = ids.map((id) => folders.find((f) => f.id === id)!).filter(Boolean)
-    })
-    render(<App />)
-    await screen.findByText('latest message')
-    await user.click(await screen.findByRole('button', { name: 'AI chats' }))
-
-    const alphaButton = await screen.findByRole('button', { name: 'Alpha' })
-    const gammaButton = await screen.findByRole('button', { name: 'Gamma' })
-
-    fireEvent.dragStart(alphaButton, { dataTransfer: { effectAllowed: 'move', setData: vi.fn(), getData: () => 'folder-1' } })
-    fireEvent.dragOver(gammaButton, { dataTransfer: { dropEffect: 'move' } })
-    fireEvent.drop(gammaButton, { dataTransfer: { getData: () => 'folder-1' } })
-
-    await waitFor(() => expect(harness.service.ReorderLocalAIChatFolders).toHaveBeenCalledWith(['folder-2', 'folder-3', 'folder-1']))
-    await waitFor(() => {
-      const folderButtons = screen.getByRole('group', { name: 'AI chat folders' }).querySelectorAll('button[draggable="true"]')
-      expect(Array.from(folderButtons).map((el) => el.textContent)).toEqual(['Beta', 'Gamma', 'Alpha'])
-    })
-
-    const betaButton = screen.getByRole('button', { name: 'Beta' })
-    fireEvent.keyDown(betaButton, { key: 'ArrowRight', altKey: true })
-    await waitFor(() => expect(harness.service.ReorderLocalAIChatFolders).toHaveBeenNthCalledWith(2, ['folder-3', 'folder-2', 'folder-1']))
+    fireEvent.contextMenu(await screen.findByRole('button', { name: /Trip plan/ }), { clientX: 48, clientY: 48 })
+    expect(screen.queryByRole('group', { name: 'Move to folder' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Rename chat' })).toBeTruthy()
   })
 })

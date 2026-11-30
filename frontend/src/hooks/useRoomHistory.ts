@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { AppService } from '../../bindings/mychat/desktop'
 import type { Message } from '../../bindings/mychat/desktop/models.js'
 import { describeError, mergeTimelineMessages, type TimelineListHandle } from '../appShared'
-import { TIMELINE_KEEP_COUNT, TIMELINE_TRIM_THRESHOLD } from '../appConstants'
+import {
+  DISK_CACHE_TIMELINE_KEEP_COUNT,
+  DISK_CACHE_TIMELINE_TRIM_THRESHOLD,
+  LOW_SPEC_TIMELINE_KEEP_COUNT,
+  LOW_SPEC_TIMELINE_TRIM_THRESHOLD,
+  TIMELINE_KEEP_COUNT,
+  TIMELINE_TRIM_THRESHOLD,
+} from '../appConstants'
 
 type SearchJump = { roomID: string; eventID: string; timelineCursor: number }
 type MutableRef<T> = { current: T }
@@ -10,6 +17,8 @@ type MutableRef<T> = { current: T }
 type RoomHistoryOptions = {
   selectedRoomID: string
   activeAccountID: string
+  lowSpec?: boolean
+  diskCache?: boolean
   selectedRoomRef: MutableRef<string>
   workspaceGenerationRef: MutableRef<number>
   messages: Message[]
@@ -26,6 +35,8 @@ type RoomHistoryOptions = {
 export function useRoomHistory({
   selectedRoomID,
   activeAccountID,
+  lowSpec = false,
+  diskCache = false,
   selectedRoomRef,
   workspaceGenerationRef,
   messages,
@@ -196,15 +207,25 @@ export function useRoomHistory({
 
   // Dropped messages are reloaded through olderCursor, so trimming only the oldest rows is lossless.
   useEffect(() => {
+    const trimThreshold = diskCache
+      ? DISK_CACHE_TIMELINE_TRIM_THRESHOLD
+      : lowSpec
+        ? LOW_SPEC_TIMELINE_TRIM_THRESHOLD
+        : TIMELINE_TRIM_THRESHOLD
+    const keepCount = diskCache
+      ? DISK_CACHE_TIMELINE_KEEP_COUNT
+      : lowSpec
+        ? LOW_SPEC_TIMELINE_KEEP_COUNT
+        : TIMELINE_KEEP_COUNT
     if (!selectedRoomID || loadingHistory || loadingOlder || loadingOlderRef.current || pendingSearchJumpRef.current) return
-    if (!stickToBottomRef.current || messages.length <= TIMELINE_TRIM_THRESHOLD) return
-    const kept = messages.slice(-TIMELINE_KEEP_COUNT)
+    if (!stickToBottomRef.current || messages.length <= trimThreshold) return
+    const kept = messages.slice(-keepCount)
     const boundary = kept[0]?.timelineCursor ?? 0
     if (boundary <= 0) return
     setMessages(kept)
     setOlderCursor(boundary)
     setHasOlder(true)
-  }, [loadingHistory, loadingOlder, loadingOlderRef, messages, pendingSearchJumpRef, selectedRoomID, setMessages, stickToBottomRef])
+  }, [diskCache, loadingHistory, loadingOlder, loadingOlderRef, lowSpec, messages, pendingSearchJumpRef, selectedRoomID, setMessages, stickToBottomRef])
 
   return {
     loadingHistory,

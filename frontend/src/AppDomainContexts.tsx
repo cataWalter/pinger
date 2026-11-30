@@ -21,7 +21,6 @@ export type SessionRoomsState = Pick<
   | 'createLocalAIAgent'
   | 'declineInvite'
   | 'deleteLocalAIChat'
-  | 'deleteLocalAIFolder'
   | 'exportSelectedRoomChat'
   | 'filteredRooms'
   | 'generateNeedsReplyDrafts'
@@ -33,16 +32,12 @@ export type SessionRoomsState = Pick<
   | 'listRooms'
   | 'loadingHistory'
   | 'localAIActiveChat'
-  | 'localAIActiveFolder'
   | 'localAIAgentId'
   | 'localAIAgents'
   | 'localAIChatId'
   | 'localAIChatList'
   | 'localAIChatOpen'
   | 'localAIDeleteArmedID'
-  | 'localAIFolderDeleteArmedID'
-  | 'localAIFolderDraft'
-  | 'localAIFolderFilter'
   | 'localAIIconByRoomID'
   | 'localAIInitialDraft'
   | 'localAINewChatKind'
@@ -51,7 +46,6 @@ export type SessionRoomsState = Pick<
   | 'markRoomRead'
   | 'markRoomUnread'
   | 'menuFilter'
-  | 'moveLocalAIChatToFolder'
   | 'needsReplyCount'
   | 'openMediaGallery'
   | 'openRoomInfo'
@@ -62,8 +56,6 @@ export type SessionRoomsState = Pick<
   | 'roomRefinements'
   | 'roomScope'
   | 'roomSearchInputRef'
-  | 'reorderLocalAIFolders'
-  | 'saveLocalAIFolderDraft'
   | 'saveLocalAIRename'
   | 'scheduledJobCount'
   | 'search'
@@ -76,9 +68,6 @@ export type SessionRoomsState = Pick<
   | 'selectedRoomListIndex'
   | 'setLocalAIChatId'
   | 'setLocalAIDeleteArmedID'
-  | 'setLocalAIFolderDeleteArmedID'
-  | 'setLocalAIFolderDraft'
-  | 'setLocalAIFolderFilter'
   | 'setLocalAINewChatAgentId'
   | 'setLocalAIRenameDraft'
   | 'setMobilePane'
@@ -391,7 +380,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     clearRoomSelection: () => latestAppRef.current.clearRoomSelection(),
     createLocalAIAgent: (...args: Parameters<AppState['createLocalAIAgent']>) => latestAppRef.current.createLocalAIAgent(...args),
     deleteLocalAIChat: (...args: Parameters<AppState['deleteLocalAIChat']>) => latestAppRef.current.deleteLocalAIChat(...args),
-    deleteLocalAIFolder: (...args: Parameters<AppState['deleteLocalAIFolder']>) => latestAppRef.current.deleteLocalAIFolder(...args),
     exportSelectedRoomChat: () => latestAppRef.current.exportSelectedRoomChat(),
     generateNeedsReplyDrafts: () => latestAppRef.current.generateNeedsReplyDrafts(),
     getRoomContextMenuState: (...args: Parameters<AppState['getRoomContextMenuState']>) => latestAppRef.current.getRoomContextMenuState(...args),
@@ -399,19 +387,13 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     markRoomAnswered: (...args: Parameters<AppState['markRoomAnswered']>) => latestAppRef.current.markRoomAnswered(...args),
     markRoomRead: (...args: Parameters<AppState['markRoomRead']>) => latestAppRef.current.markRoomRead(...args),
     markRoomUnread: (...args: Parameters<AppState['markRoomUnread']>) => latestAppRef.current.markRoomUnread(...args),
-    moveLocalAIChatToFolder: (...args: Parameters<AppState['moveLocalAIChatToFolder']>) => latestAppRef.current.moveLocalAIChatToFolder(...args),
     openMediaGallery: () => latestAppRef.current.openMediaGallery(),
     openRoomInfo: () => latestAppRef.current.openRoomInfo(),
     openScheduledJobs: () => latestAppRef.current.openScheduledJobs(),
-    reorderLocalAIFolders: (...args: Parameters<AppState['reorderLocalAIFolders']>) => latestAppRef.current.reorderLocalAIFolders(...args),
-    saveLocalAIFolderDraft: (...args: Parameters<AppState['saveLocalAIFolderDraft']>) => latestAppRef.current.saveLocalAIFolderDraft(...args),
     saveLocalAIRename: (...args: Parameters<AppState['saveLocalAIRename']>) => latestAppRef.current.saveLocalAIRename(...args),
     selectLocalAIChat: (...args: Parameters<AppState['selectLocalAIChat']>) => latestAppRef.current.selectLocalAIChat(...args),
     setLocalAIChatId: (...args: Parameters<AppState['setLocalAIChatId']>) => latestAppRef.current.setLocalAIChatId(...args),
     setLocalAIDeleteArmedID: (...args: Parameters<AppState['setLocalAIDeleteArmedID']>) => latestAppRef.current.setLocalAIDeleteArmedID(...args),
-    setLocalAIFolderDeleteArmedID: (...args: Parameters<AppState['setLocalAIFolderDeleteArmedID']>) => latestAppRef.current.setLocalAIFolderDeleteArmedID(...args),
-    setLocalAIFolderDraft: (...args: Parameters<AppState['setLocalAIFolderDraft']>) => latestAppRef.current.setLocalAIFolderDraft(...args),
-    setLocalAIFolderFilter: (...args: Parameters<AppState['setLocalAIFolderFilter']>) => latestAppRef.current.setLocalAIFolderFilter(...args),
     setLocalAINewChatAgentId: (...args: Parameters<AppState['setLocalAINewChatAgentId']>) => latestAppRef.current.setLocalAINewChatAgentId(...args),
     setLocalAIRenameDraft: (...args: Parameters<AppState['setLocalAIRenameDraft']>) => latestAppRef.current.setLocalAIRenameDraft(...args),
     setMobilePane: (...args: Parameters<AppState['setMobilePane']>) => latestAppRef.current.setMobilePane(...args),
@@ -556,16 +538,12 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     listRooms: app.listRooms,
     loadingHistory: app.loadingHistory,
     localAIActiveChat: app.localAIActiveChat,
-    localAIActiveFolder: app.localAIActiveFolder,
     localAIAgentId: app.localAIAgentId,
     localAIAgents: app.localAIAgents,
     localAIChatId: app.localAIChatId,
     localAIChatList: app.localAIChatList,
     localAIChatOpen: app.localAIChatOpen,
     localAIDeleteArmedID: app.localAIDeleteArmedID,
-    localAIFolderDeleteArmedID: app.localAIFolderDeleteArmedID,
-    localAIFolderDraft: app.localAIFolderDraft,
-    localAIFolderFilter: app.localAIFolderFilter,
     localAIIconByRoomID: app.localAIIconByRoomID,
     localAIInitialDraft: app.localAIInitialDraft,
     localAINewChatKind: app.localAINewChatKind,
@@ -609,16 +587,12 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.listRooms,
     app.loadingHistory,
     app.localAIActiveChat,
-    app.localAIActiveFolder,
     app.localAIAgentId,
     app.localAIAgents,
     app.localAIChatId,
     app.localAIChatList,
     app.localAIChatOpen,
     app.localAIDeleteArmedID,
-    app.localAIFolderDeleteArmedID,
-    app.localAIFolderDraft,
-    app.localAIFolderFilter,
     app.localAIIconByRoomID,
     app.localAIInitialDraft,
     app.localAINewChatKind,

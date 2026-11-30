@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ONLINE_AI_DEFAULT_ENDPOINT, localAIEndpointConfigured, textAIConfigured, validOnlineAIEndpoint } from './aiProvider'
+import { CLINE_DEFAULT_ENDPOINT, CLINE_DEFAULT_MODEL, GROQ_DEFAULT_ENDPOINT, GROQ_DEFAULT_MODEL, ONLINE_AI_DEFAULT_ENDPOINT, OPENROUTER_DEFAULT_MODEL, detectOnlineEndpointFromKey, localAIEndpointConfigured, onlineAIModelOf, textAIConfigured, validOnlineAIEndpoint } from './aiProvider'
 
 const onlineReady = {
   'ai.provider': 'online',
@@ -17,8 +17,38 @@ describe('text AI provider gating', () => {
 
   it('never falls back to the local endpoint when the online provider is selected', () => {
     expect(textAIConfigured({ ...onlineReady, 'ai.online.consent_endpoint': '' })).toBe(false)
-    expect(textAIConfigured({ ...onlineReady, 'ai.online.model': '' })).toBe(false)
-    expect(textAIConfigured({ ...onlineReady, 'ai.online.model': '   ' })).toBe(false)
+    const customEndpoint = 'https://example.com/v1'
+    expect(textAIConfigured({ ...onlineReady, 'ai.online.endpoint': customEndpoint, 'ai.online.consent_endpoint': customEndpoint, 'ai.online.model': '' })).toBe(false)
+    expect(textAIConfigured({ ...onlineReady, 'ai.online.endpoint': customEndpoint, 'ai.online.consent_endpoint': customEndpoint, 'ai.online.model': '   ' })).toBe(false)
+  })
+
+  it('defaults blank OpenRouter and Groq models to their built-in defaults', () => {
+    const openRouterNoModel = { ...onlineReady, 'ai.online.model': '' }
+    expect(onlineAIModelOf(openRouterNoModel)).toBe(OPENROUTER_DEFAULT_MODEL)
+    expect(textAIConfigured(openRouterNoModel)).toBe(true)
+
+    const groqNoModel = {
+      'ai.provider': 'online',
+      'ai.online.endpoint': GROQ_DEFAULT_ENDPOINT,
+      'ai.online.consent_endpoint': GROQ_DEFAULT_ENDPOINT,
+      'ai.online.model': '',
+    }
+    expect(onlineAIModelOf(groqNoModel)).toBe(GROQ_DEFAULT_MODEL)
+    expect(textAIConfigured(groqNoModel)).toBe(true)
+
+    const clineNoModel = {
+      'ai.provider': 'online',
+      'ai.online.endpoint': CLINE_DEFAULT_ENDPOINT,
+      'ai.online.consent_endpoint': CLINE_DEFAULT_ENDPOINT,
+      'ai.online.model': '',
+    }
+    expect(onlineAIModelOf(clineNoModel)).toBe(CLINE_DEFAULT_MODEL)
+    expect(textAIConfigured(clineNoModel)).toBe(true)
+
+    expect(detectOnlineEndpointFromKey('gsk_example')).toBe(GROQ_DEFAULT_ENDPOINT)
+    expect(detectOnlineEndpointFromKey('sk-or-v1-example')).toBe(ONLINE_AI_DEFAULT_ENDPOINT)
+    expect(detectOnlineEndpointFromKey('sk_example')).toBe(CLINE_DEFAULT_ENDPOINT)
+    expect(detectOnlineEndpointFromKey('other-key')).toBeNull()
   })
 
   it('accepts the online provider only after consent for the exact saved endpoint', () => {
@@ -28,7 +58,7 @@ describe('text AI provider gating', () => {
   })
 
   it('treats a blank online endpoint as the OpenRouter default', () => {
-    const preferences = { ...onlineReady, 'ai.online.endpoint': '', 'ai.online.consent_endpoint': ONLINE_AI_DEFAULT_ENDPOINT }
+    const preferences = { ...onlineReady, 'ai.online.endpoint': '', 'ai.online.model': '', 'ai.online.consent_endpoint': ONLINE_AI_DEFAULT_ENDPOINT }
     expect(textAIConfigured(preferences)).toBe(true)
   })
 })

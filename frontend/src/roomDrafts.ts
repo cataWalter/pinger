@@ -93,9 +93,12 @@ export function clearStoredRoomDrafts(storage: DraftStorage | null = localStorag
 
 // useRoomDrafts keeps drafts for every account in memory and, when persist is on,
 // mirrors them to local storage shortly after each change.
-export function useRoomDrafts(accountID: string, persist: boolean): RoomDrafts {
-  const [store] = useState(() => loadRoomDrafts())
+// When diskCache is true and persist is true, drafts are stored on disk and only the
+// currently accessed room is retained in RAM.
+export function useRoomDrafts(accountID: string, persist: boolean, diskCache = false): RoomDrafts {
+  const [store] = useState<RoomDraftStore>(() => (diskCache && persist ? new Map() : loadRoomDrafts()))
   const persistRef = useRef(persist)
+  const diskCacheRef = useRef(diskCache)
   const saveTimerRef = useRef<number | null>(null)
 
   const flush = useCallback(() => {
@@ -103,7 +106,19 @@ export function useRoomDrafts(accountID: string, persist: boolean): RoomDrafts {
       window.clearTimeout(saveTimerRef.current)
       saveTimerRef.current = null
     }
-    if (persistRef.current) saveRoomDrafts(store)
+    if (!persistRef.current) return
+    if (diskCacheRef.current) {
+      const merged = loadRoomDrafts()
+      for (const [acct, rooms] of store) {
+        for (const [roomID, entry] of rooms) {
+          if (entry.text) putDraft(merged, acct, roomID, entry)
+          else merged.get(acct)?.delete(roomID)
+        }
+      }
+      saveRoomDrafts(merged)
+      return
+    }
+    saveRoomDrafts(store)
   }, [store])
 
   useEffect(() => {
@@ -115,6 +130,24 @@ export function useRoomDrafts(accountID: string, persist: boolean): RoomDrafts {
     }
     clearStoredRoomDrafts()
   }, [persist])
+
+  useEffect(() => {
+    const previous = diskCacheRef.current
+    diskCacheRef.current = diskCache
+    if (!persist) return
+    if (diskCache && !previous) {
+      // Flush every in-memory draft to disk and drop the RAM map so rooms load on demand.
+      saveRoomDrafts(store)
+      store.clear()
+    } else if (!diskCache && previous) {
+      const diskStore = loadRoomDrafts()
+      for (const [acct, rooms] of diskStore) {
+        for (const [roomID, entry] of rooms) {
+          if (!store.get(acct)?.has(roomID)) putDraft(store, acct, roomID, entry)
+        }
+      }
+    }
+  }, [diskCache, persist, store])
 
   useEffect(() => {
     window.addEventListener('pagehide', flush)
@@ -130,16 +163,48 @@ export function useRoomDrafts(accountID: string, persist: boolean): RoomDrafts {
       saveTimerRef.current = window.setTimeout(flush, DRAFT_SAVE_DELAY_MS)
     }
     return {
-      get: (roomID) => store.get(accountID)?.get(roomID)?.text,
+      get: (roomID) => {
+        const cached = store.get(accountID)?.get(roomID)?.text
+        if (cached !== undefined) return cached
+        if (diskCacheRef.current && persistRef.current) {
+          const fromDisk = loadRoomDrafts().get(accountID)?.get(roomID)
+          if (fromDisk) {
+            store.clear()
+            putDraft(store, accountID, roomID, fromDisk)
+            return fromDisk.text
+          }
+        }
+        return undefined
+      },
       set: (roomID, text) => {
+        if (diskCacheRef.current && persistRef.current) {
+          const merged = loadRoomDrafts()
+          putDraft(merged, accountID, roomID, { text, updatedAt: Date.now() })
+          saveRoomDrafts(merged)
+          store.clear()
+          putDraft(store, accountID, roomID, { text, updatedAt: Date.now() })
+          return
+        }
         putDraft(store, accountID, roomID, { text, updatedAt: Date.now() })
         scheduleSave()
       },
       delete: (roomID) => {
+        if (diskCacheRef.current && persistRef.current) {
+          store.get(accountID)?.delete(roomID)
+          const merged = loadRoomDrafts()
+          if (merged.get(accountID)?.delete(roomID)) saveRoomDrafts(merged)
+          return
+        }
         if (store.get(accountID)?.delete(roomID)) scheduleSave()
       },
       clearAccount: () => {
         store.delete(accountID)
+        if (diskCacheRef.current && persistRef.current) {
+          const merged = loadRoomDrafts()
+          merged.delete(accountID)
+          saveRoomDrafts(merged)
+          return
+        }
         flush()
       },
     }

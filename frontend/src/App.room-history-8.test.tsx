@@ -203,9 +203,9 @@ describe('room history updates', () => {
     expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.transcription_model', 'whisper-test')
   })
 
-  it('keeps online consent locked until a model is saved, then stores it for the saved endpoint', async () => {
+  it('keeps online consent locked until a model is saved for a custom endpoint', async () => {
     const user = userEvent.setup()
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.provider': 'online', 'ai.online.endpoint': 'https://openrouter.ai/api/v1' } })
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.provider': 'online', 'ai.online.endpoint': 'https://example.com/v1' } })
     render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
 
@@ -215,6 +215,65 @@ describe('room history updates', () => {
     const consent = await screen.findByRole('checkbox', { name: 'Allow Pinger to send chat content to this online service' }) as HTMLInputElement
     expect(consent.disabled).toBe(true)
     expect(harness.service.SetStringPreference).not.toHaveBeenCalledWith('ai.online.consent_endpoint', expect.anything())
+  })
+
+  it('enables OpenRouter immediately when only an API token is saved', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.endpoint': 'http://localhost:8080' } })
+    render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+
+    await user.click(await screen.findByRole('button', { name: 'Settings' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
+
+    const keyForm = await screen.findByRole('form', { name: 'Online API key' })
+    await user.type(within(keyForm).getByLabelText('API key'), 'sk-or-v1-test-token')
+    await user.click(within(keyForm).getByRole('button', { name: 'Save key' }))
+
+    await waitFor(() => expect(harness.service.SetOnlineAIKey).toHaveBeenCalledWith('sk-or-v1-test-token'))
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.online.consent_endpoint', 'https://openrouter.ai/api/v1'))
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.provider', 'online'))
+    expect(await within(keyForm).findByRole('status')).toHaveProperty('textContent', 'OpenRouter is ready (openrouter/auto). Key saved in the OS keychain.')
+  })
+
+  it('auto-detects Groq when a gsk_ token is saved', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.endpoint': 'http://localhost:8080' } })
+    render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+
+    await user.click(await screen.findByRole('button', { name: 'Settings' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
+
+    const keyForm = await screen.findByRole('form', { name: 'Online API key' })
+    await user.type(within(keyForm).getByLabelText('API key'), 'gsk_test_token')
+    await user.click(within(keyForm).getByRole('button', { name: 'Save key' }))
+
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.online.endpoint', 'https://api.groq.com/openai/v1'))
+    await waitFor(() => expect(harness.service.SetOnlineAIKey).toHaveBeenCalledWith('gsk_test_token'))
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.online.consent_endpoint', 'https://api.groq.com/openai/v1'))
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.provider', 'online'))
+    expect(await within(keyForm).findByRole('status')).toHaveProperty('textContent', 'Groq is ready (llama-3.3-70b-versatile). Key saved in the OS keychain.')
+  })
+
+  it('auto-detects Cline when a sk_ token is saved', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.endpoint': 'http://localhost:8080' } })
+    render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+
+    await user.click(await screen.findByRole('button', { name: 'Settings' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
+
+    const keyForm = await screen.findByRole('form', { name: 'Online API key' })
+    await user.type(within(keyForm).getByLabelText('API key'), 'sk_test_token')
+    await user.click(within(keyForm).getByRole('button', { name: 'Save key' }))
+
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.online.endpoint', 'https://api.cline.bot/api/v1'))
+    await waitFor(() => expect(harness.service.SetOnlineAIKey).toHaveBeenCalledWith('sk_test_token'))
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.online.consent_endpoint', 'https://api.cline.bot/api/v1'))
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('ai.provider', 'online'))
+    expect(await within(keyForm).findByRole('status')).toHaveProperty('textContent', 'Cline is ready (openrouter/auto). Key saved in the OS keychain.')
   })
 
   it('grants online consent for the saved endpoint only', async () => {

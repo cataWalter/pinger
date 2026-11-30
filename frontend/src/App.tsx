@@ -1,9 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { BootScreen, DeviceVerificationScreen, SignInScreen } from './AuthScreens'
 import { SettingsProvider } from './SettingsContext'
 import { accentCssVariables } from './accent'
 import { SYSTEM_THEME_NAME, themeCssVariables, themeModeForPreference } from './themes'
 import { preferenceBoolean, preferenceString } from './appShared'
+import { MAX_CACHED_AVATARS_DISK_CACHE, MAX_CACHED_AVATARS_LOW_SPEC, MAX_MISSING_AVATARS_DISK_CACHE } from './appConstants'
+import { trimAvatarCache, trimMissingAvatarCache } from './avatar'
+import { clearParkedChatTranslations } from './chatTranslationStash'
+import { recordStartupDiskCacheMode, recordStartupLowSpecMode, resetStartupDiskCacheMode, resetStartupLowSpecMode } from './dom'
+import { clearLinkPreviewCache } from './LinkPreview'
+import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
+import { clearWaveformCache } from './VoiceMessagePlayer'
 import { useSidebarWidth } from './sidebarWidth'
 import { useAppStateChain } from './appStateChain'
 import type { AppState } from './appState'
@@ -17,10 +24,36 @@ function AppBody() {
   const appChain = useAppStateChain()
   const { accentPalette, appZoom, busy, error, handleApplicationKeyDown, homeserver, mobilePane, password, preferences, recoveryKey, safeBubbleColor, setError, setHomeserver, setPassword, setRecoveryKey, setUsername, snapshot, submitLogin, submitVerification, systemPrefersDark, themeChoice, username } = appChain
 
-  const lowSpecMode = preferenceBoolean(snapshot?.preferences ?? {}, 'appearance.low_spec_mode')
-  useEffect(() => {
+  const lowSpecMode = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
+  const diskCacheMode = preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)
+  useLayoutEffect(() => {
+    if (snapshot) {
+      recordStartupLowSpecMode(lowSpecMode)
+      recordStartupDiskCacheMode(diskCacheMode)
+    }
     document.documentElement.dataset.lowSpec = String(lowSpecMode)
-  }, [lowSpecMode])
+    document.documentElement.dataset.diskCache = String(diskCacheMode)
+    if (diskCacheMode) {
+      clearLinkPreviewCache()
+      clearWaveformCache()
+      clearParkedChatTranslations()
+      trimAvatarCache(MAX_CACHED_AVATARS_DISK_CACHE)
+      trimMissingAvatarCache(MAX_MISSING_AVATARS_DISK_CACHE)
+    } else if (lowSpecMode) {
+      clearLinkPreviewCache()
+      clearWaveformCache()
+      trimAvatarCache(MAX_CACHED_AVATARS_LOW_SPEC)
+    }
+    return () => {
+      delete document.documentElement.dataset.lowSpec
+      delete document.documentElement.dataset.diskCache
+    }
+  }, [diskCacheMode, lowSpecMode, snapshot])
+
+  useEffect(() => () => {
+    resetStartupLowSpecMode()
+    resetStartupDiskCacheMode()
+  }, [])
 
   useEffect(() => {
     document.documentElement.style.fontSize = `${appZoom}%`
@@ -84,14 +117,14 @@ function AppBody() {
         data-theme-mode={themeModeForPreference(preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME), systemPrefersDark)}
         data-mobile-pane={mobilePane}
         data-content-blur={preferenceBoolean(preferences, 'privacy.incognito')}
-        data-message-animations={preferenceBoolean(preferences, 'appearance.message_animations', true)}
+        data-message-animations={!lowSpecMode && preferenceBoolean(preferences, 'appearance.message_animations', true)}
         data-font-size={preferenceString(preferences, 'appearance.font_size', 'Medium').toLowerCase()}
-        data-wallpaper={preferenceString(preferences, 'appearance.chat_wallpaper', 'None').toLowerCase()}
+        data-wallpaper={lowSpecMode ? 'none' : preferenceString(preferences, 'appearance.chat_wallpaper', 'None').toLowerCase()}
         data-room-previews={preferenceBoolean(preferences, 'sidebar.show_previews', true)}
         data-unread-counts={preferenceBoolean(preferences, 'sidebar.show_unread_counts', true)}
         data-compact-chat-list={preferenceBoolean(preferences, 'sidebar.compact_chat_list')}
         data-pointer-cursor={preferenceBoolean(preferences, 'appearance.pointer_cursor', true)}
-        data-balanced-text={preferenceBoolean(preferences, 'appearance.balanced_text')}
+        data-balanced-text={!lowSpecMode && preferenceBoolean(preferences, 'appearance.balanced_text')}
         data-zoom={String(appZoom)}
         style={shellStyle}
       >
