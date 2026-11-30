@@ -123,39 +123,61 @@ export function applyReactionDeltas(current: Message[], deltas: Array<{ eventId:
 export function mergeTimelineMessages(current: Message[], incoming: Message[]) {
   const merged = [...current]
   const indexes = new Map<string, number>()
-  const keysFor = (message: Message) => [message.id, message.transactionId].filter(Boolean)
+  const pendingIndexes: number[] = []
+  const isPendingRow = (candidate: Message) =>
+    candidate.transactionId.startsWith('~optimistic-') || candidate.sending || !candidate.id || candidate.id.startsWith('~')
 
-  merged.forEach((message, index) => {
-    for (const key of keysFor(message)) indexes.set(key, index)
-  })
+  const indexMessage = (message: Message, index: number) => {
+    if (message.id) indexes.set(message.id, index)
+    if (message.transactionId) indexes.set(message.transactionId, index)
+  }
+
+  for (let index = 0; index < merged.length; index++) {
+    const message = merged[index]
+    indexMessage(message, index)
+    if (isPendingRow(message)) pendingIndexes.push(index)
+  }
 
   for (const message of incoming) {
-    const existingIndex = keysFor(message).map((key) => indexes.get(key)).find((index) => index !== undefined)
+    const existingIndex = (message.id ? indexes.get(message.id) : undefined)
+      ?? (message.transactionId ? indexes.get(message.transactionId) : undefined)
     if (existingIndex !== undefined) {
-      merged[existingIndex] = { ...merged[existingIndex], ...message }
-      for (const key of keysFor(merged[existingIndex])) indexes.set(key, existingIndex)
+      const updated = { ...merged[existingIndex], ...message }
+      merged[existingIndex] = updated
+      indexMessage(updated, existingIndex)
       continue
     }
 
     // Reconcile optimistic client-only messages (~optimistic-*) with incoming pending or confirmed copies,
     // and replace unconfirmed local rows when a confirmed server copy arrives without a matching key.
-    const isConfirmed = !message.sending && Boolean(message.id) && !message.id.startsWith('~')
-    const pendingIndex = merged.findIndex((candidate) => {
-      const isOptimistic = candidate.transactionId.startsWith('~optimistic-')
-      const isPending = isOptimistic || candidate.sending || !candidate.id || candidate.id.startsWith('~')
-      if (!isOptimistic && !(isConfirmed && isPending)) return false
-      return (candidate.sender === message.sender || !candidate.sender)
-        && candidate.body === message.body
-        && !candidate.sendError
-    })
-    if (pendingIndex >= 0) {
-      merged[pendingIndex] = { ...merged[pendingIndex], ...message }
-      for (const key of keysFor(merged[pendingIndex])) indexes.set(key, pendingIndex)
-      continue
+    if (pendingIndexes.length > 0) {
+      const isConfirmed = !message.sending && Boolean(message.id) && !message.id.startsWith('~')
+      let matchedPos = -1
+      for (let pos = 0; pos < pendingIndexes.length; pos++) {
+        const candidate = merged[pendingIndexes[pos]]
+        const isOptimistic = candidate.transactionId.startsWith('~optimistic-')
+        const isPending = isOptimistic || candidate.sending || !candidate.id || candidate.id.startsWith('~')
+        if (!isOptimistic && !(isConfirmed && isPending)) continue
+        if ((candidate.sender === message.sender || !candidate.sender)
+          && candidate.body === message.body
+          && !candidate.sendError) {
+          matchedPos = pos
+          break
+        }
+      }
+      if (matchedPos >= 0) {
+        const pendingIndex = pendingIndexes[matchedPos]
+        const updated = { ...merged[pendingIndex], ...message }
+        merged[pendingIndex] = updated
+        indexMessage(updated, pendingIndex)
+        if (!isPendingRow(updated)) pendingIndexes.splice(matchedPos, 1)
+        continue
+      }
     }
 
     const index = merged.push(message) - 1
-    for (const key of keysFor(message)) indexes.set(key, index)
+    indexMessage(message, index)
+    if (isPendingRow(message)) pendingIndexes.push(index)
   }
 
   return merged.sort((left, right) => left.timestamp - right.timestamp || left.id.localeCompare(right.id))
