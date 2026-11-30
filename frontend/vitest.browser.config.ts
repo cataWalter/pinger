@@ -4,8 +4,29 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+  },
   optimizeDeps: {
-    include: ['react-virtuoso'],
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-virtuoso',
+      'react-i18next',
+      'i18next',
+      'lucide-react',
+      'react-markdown',
+      'remark-gfm',
+      'remark-math',
+      'rehype-katex',
+      'rehype-highlight',
+      'emoji-picker-react',
+      '@testing-library/react',
+      '@testing-library/user-event',
+    ],
   },
   test: {
     include: ['src/App.*.browser.test.tsx'],
