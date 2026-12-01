@@ -74,6 +74,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 - **Room details** opens a panel with the room ID and topic, chat-agent profiles, the member list, an **Invite people** field, and a Leave room button. Search and details stay visible in the header; **Room actions** contains the media gallery, export, scheduled queue, favorite, and mute commands. Favorite and muted indicators remain visible beside the room title.
 - Room/member avatars and attachments are downloaded from Matrix content URIs and stored in the on-disk media cache; avatars are also cached in memory for the session and resized for display. Missing images use a generated initials icon.
+- Clicking an image or video opens the media viewer. Arrow keys step through the loaded images and videos in the timeline or gallery (going past the oldest loaded item loads older history). Images zoom with trackpad pinch, `Ctrl`/`⌘` + scroll, double-click, or the toolbar, and can be copied or saved. Opening an inline video continues from its current position; the viewer does not autoplay.
 - Images embedded in Markdown are displayed as links and only open in the system browser when clicked. Automatic downloads reserve unique filenames without overwriting existing files.
 
 **Appearance**
@@ -141,7 +142,14 @@ Press `?` in the app (or open Settings → Keyboard) for the authoritative list.
 | `Ctrl`/`⌘` + `Shift+V` | Transcribe the focused audio message |
 | `Ctrl`/`⌘` + `Shift+M` | Start a private model chat |
 | `Ctrl+1` … `Ctrl+9` | Jump to room by list position |
-| `Ctrl`/`⌘` + `+` / `-` / `0` | Zoom in / out / reset app zoom |
+| `Ctrl`/`⌘` + `+` / `-` / `0` | Zoom in / out / reset app zoom (zooms the image while the media viewer is open) |
+| `←` / `→` in the media viewer | Previous / next image or video (in the timeline, going past the oldest loaded item loads older history) |
+| `Home` / `End` in the media viewer | First / last loaded image or video |
+| `Ctrl`/`⌘` + `C` in the media viewer | Copy the image (not for videos, and not while text is selected) |
+| `Ctrl`/`⌘` + `S` in the media viewer | Save the image or video |
+| `+` / `-` / `0` in the media viewer | Zoom the image in, out, or reset *(single-key shortcuts)* |
+| `Shift` + arrows in a zoomed image | Pan. Dragging and scrolling also pan. |
+| Trackpad pinch or `Ctrl` + scroll in the media viewer | Zoom the image |
 | `↑` `↓` `Home` `End` | Navigate the room list |
 | `Shift+F10` | Open the room actions menu |
 | `Home` / `End` | Focus the first / latest message in the timeline |
@@ -150,7 +158,7 @@ Press `?` in the app (or open Settings → Keyboard) for the authoritative list.
 | `Enter` or `Ctrl+Enter` / `⌘↩` | Send message *(toggleable in Settings → Keyboard)* |
 | `Shift+Enter` | New line in the composer |
 
-Single-key shortcuts (`R`, `J`, `K`, and the answered key) can be turned off in Settings → Keyboard; `Ctrl`/`⌘` shortcuts keep working. Single keys are ignored while typing in the composer or when a dialog is open.
+Single-key shortcuts (`R`, `J`, `K`, and the answered key) can be turned off in Settings → Keyboard; `Ctrl`/`⌘` shortcuts keep working. Single keys are ignored while typing in the composer or when a dialog is open, except `+` / `-` / `0` in the media viewer.
 
 ## Data storage & privacy
 

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { page } from 'vitest/browser'
 import { describe, expect, it, vi } from 'vitest'
 import { service } from './appBrowserMocks'
@@ -136,6 +136,23 @@ describe('browser smoke: history', () => {
       expect(current).not.toBeNull()
       expect(Math.abs(current!.getBoundingClientRect().top - top)).toBeLessThanOrEqual(4)
     }, { timeout: 5000 })
+  })
+
+  it('steps past the oldest loaded image by loading older history', async () => {
+    await page.viewport(1100, 780)
+    const history = await service.History()
+    const template = history.messages[0]
+    const image = (name: string, timestamp: number) => ({
+      ...template, id: `$${name}`, body: `${name}.png`, mediaUri: `mxc://example.org/${name}`, mediaType: 'm.image', mediaMime: 'image/png', timestamp,
+    })
+    service.History.mockResolvedValueOnce({ ...history, before: -20, hasMore: true, messages: [image('newer', template.timestamp + 1000)] })
+    service.History.mockResolvedValueOnce({ ...history, before: -30, hasMore: false, messages: [image('older', template.timestamp - 60_000)] })
+    renderApp()
+    const timeline = await screen.findByRole('region', { name: 'Message timeline' })
+    fireEvent.click(await within(timeline).findByRole('button', { name: 'Open image newer.png' }))
+    fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Preview newer.png' }), { key: 'ArrowLeft' })
+    expect(await screen.findByRole('dialog', { name: 'Preview older.png' }, { timeout: 5000 })).toBeTruthy()
+    expect(service.History).toHaveBeenLastCalledWith('!browser-smoke:example.org', -20)
   })
 
   it.each([40, 250])('keeps visible images loaded while scrolling back to partially visible messages (%i messages)', async (count) => {

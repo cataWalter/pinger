@@ -62,6 +62,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   unreadDividerRef,
   threadSummaries,
   onAnalysesUnloaded,
+  onOpenMediaViewer,
 }: {
   messages: Message[]
   header?: ReactNode
@@ -84,6 +85,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   unreadDividerRef?: (element: HTMLDivElement | null) => void
   threadSummaries?: Map<string, ThreadSummary>
   onAnalysesUnloaded?: (messageIDs: string[]) => void
+  onOpenMediaViewer?: (message: Message, startTime?: number) => void
 }) {
   const visibleMessages = hideDeleted ? messages.filter((message) => !message.redacted) : messages
   const scope = `${accountID}:${selectedRoomID}`
@@ -336,6 +338,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
                 canUseDraft={canUseTranscriptAsDraft}
                 onUseDraft={(text) => actionsRef.current.onUseTranscript(text)}
                 onAudioEnded={() => actionsRef.current.onAudioEnded(message.id)}
+                onOpenViewer={onOpenMediaViewer}
               />
             )}
             {ownMessage && message.seenAt > 0 && <time className="message-seen-status" dateTime={new Date(message.seenAt).toISOString()}>

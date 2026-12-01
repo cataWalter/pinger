@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { ArrowUpRight, Copy, Download, FileText, Image as ImageIcon, Play, RotateCcw, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowUpRight, Copy, Download, FileText, Image as ImageIcon, Maximize2, Play, RotateCcw, Sparkles } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { AI_ACTION_SHORTCUTS } from './aiSettings'
 import { matrixMediaPreviewURL, matrixMediaURL, matrixMXCMediaURL } from './ChatMediaRenderer'
 import { formatAudioTime, VoiceMessagePlayer } from './VoiceMessagePlayer'
-import { DialogSurface } from './DialogSurface'
+import { MediaViewerDialog, mediaFilename, mediaViewerSources, SavedMediaPath } from './MediaViewerDialog'
 import { observeMediaVisibility } from './avatar'
 import { describeError } from './messages'
 import { formatBytes } from './format'
@@ -23,7 +22,7 @@ function clampedAspectRatio(width: number, height: number, fallback?: string) {
 // Delays before automatically retrying a failed image preview. Newly arrived media can be briefly unavailable.
 const PREVIEW_RETRY_DELAYS_MS = [1500, 3000, 8000]
 
-export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAudioEnded, autoPlayNext, aiEnabled, chatLanguage = '', canUseDraft, onUseDraft }: {
+export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAudioEnded, autoPlayNext, aiEnabled, chatLanguage = '', canUseDraft, onUseDraft, onOpenViewer }: {
   roomID: string
   message: Message
   loadImageOnDemand?: boolean
@@ -34,6 +33,8 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   chatLanguage?: string
   canUseDraft: boolean
   onUseDraft: (text: string) => void
+  // onOpenViewer lets a host own the viewer so it can navigate between media. Without it, MessageMedia shows its own viewer.
+  onOpenViewer?: (message: Message, startTime?: number) => void
 }) {
   const [source, setSource] = useState('')
   const [loading, setLoading] = useState(false)
@@ -44,11 +45,8 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   const [transcriptionError, setTranscriptionError] = useState('')
   const [transcriptCopyFeedback, setTranscriptCopyFeedback] = useState('')
   const [viewerOpen, setViewerOpen] = useState(false)
-  const [viewerAttempt, setViewerAttempt] = useState(0)
-  const [viewerReload, setViewerReload] = useState(0)
-  const [viewerImageFailed, setViewerImageFailed] = useState(false)
-  const [zoom, setZoom] = useState(1)
-  const [copyFeedback, setCopyFeedback] = useState('')
+  const [viewerStartTime, setViewerStartTime] = useState(0)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const [imageLoaded, setImageLoaded] = useState(false)
   const [nearViewport, setNearViewport] = useState(false)
   const [previewRetries, setPreviewRetries] = useState(0)
@@ -66,18 +64,8 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   const manualImage = isImage && loadImageOnDemand
   const isAudio = mimeType.startsWith('audio/') || message.mediaType === 'm.audio'
   const isVideo = !isAudio && mimeType.startsWith('video/')
-  const filename = message.body.trim() || 'matrix-attachment'
+  const filename = mediaFilename(message)
   const fileType = mimeType === 'application/pdf' ? 'PDF document' : mimeType.startsWith('text/') ? 'Text document' : 'File attachment'
-  const viewerCandidates = isImage ? [
-    matrixMediaURL(roomID, message.id),
-    matrixMediaPreviewURL(roomID, message.id),
-    matrixMXCMediaURL(message.mediaUri),
-  ].filter((candidate, index, candidates) => candidate && candidates.indexOf(candidate) === index) : []
-  const viewerBase = viewerCandidates[Math.min(viewerAttempt, Math.max(0, viewerCandidates.length - 1))] ?? ''
-  const viewerSrc = viewerBase
-    ? (viewerReload > 0 ? `${viewerBase}${viewerBase.includes('?') ? '&' : '?'}reload=${viewerReload}` : viewerBase)
-    : ''
-  const viewerSource = viewerSrc || source
 
   useLayoutEffect(() => {
     mountedRef.current = true
@@ -97,19 +85,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     setPreviewRetries(0)
     setPreviewRetrying(false)
     setPreviewFailed(false)
-    setViewerAttempt(0)
-    setViewerReload(0)
-    setViewerImageFailed(false)
   }, [roomID, message.id])
-
-  useEffect(() => {
-    if (!viewerOpen) return
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') setViewerOpen(false)
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [viewerOpen])
 
   useLayoutEffect(() => {
     if (!isImage) return
@@ -179,20 +155,6 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     setPreviewReload((reload) => reload + 1)
   }
 
-  function handleViewerImageError() {
-    if (viewerAttempt + 1 < viewerCandidates.length) {
-      setViewerAttempt((attempt) => attempt + 1)
-      return
-    }
-    setViewerImageFailed(true)
-  }
-
-  function retryViewerImage() {
-    setViewerImageFailed(false)
-    setViewerAttempt(0)
-    setViewerReload((reload) => reload + 1)
-  }
-
   async function prepareMedia(force = false) {
     if (sourceRef.current) return sourceRef.current
     if (loadingRef.current) return ''
@@ -215,9 +177,18 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     }
   }
 
+  function showViewer(startTime = 0) {
+    if (onOpenViewer) {
+      onOpenViewer(message, startTime)
+      return
+    }
+    setViewerStartTime(startTime)
+    setViewerOpen(true)
+  }
+
   async function openImage() {
     if (manualImage) {
-      if (viewerCandidates.length === 0) {
+      if (mediaViewerSources(roomID, message).length === 0) {
         setError('This media event has no server ID.')
         return
       }
@@ -225,11 +196,14 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     } else if (!(await prepareMedia(true))) {
       return
     }
-    setZoom(1)
-    setCopyFeedback('')
-    setViewerAttempt(0)
-    setViewerImageFailed(false)
-    setViewerOpen(true)
+    showViewer()
+  }
+
+  // The inline player pauses so the viewer can resume at the same position without overlapping audio.
+  function openVideo() {
+    const startTime = videoRef.current?.currentTime ?? 0
+    videoRef.current?.pause()
+    showViewer(startTime)
   }
 
   async function downloadFile() {
@@ -249,22 +223,8 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     }
   }
 
-  async function revealSavedFile() {
-    if (!savedPath) return
-    try {
-      await AppService.RevealFile(savedPath)
-    } catch (revealError) {
-      setError(describeError(revealError))
-    }
-  }
-
   function renderSavedFile() {
-    return (
-      <>
-        Saved to{' '}
-        <button className="media-reveal" type="button" title="Show in file manager" onClick={() => void revealSavedFile()}>{savedPath}</button>
-      </>
-    )
+    return <SavedMediaPath path={savedPath} onError={setError} />
   }
 
   async function transcribeAudio() {
@@ -292,31 +252,6 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
       if (mountedRef.current) setTranscriptCopyFeedback('Transcript copied')
     } catch (copyError) {
       if (mountedRef.current) setTranscriptCopyFeedback(describeError(copyError))
-    }
-  }
-
-  async function copyImage() {
-    setCopyFeedback('')
-    try {
-      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-        throw new Error('Image copying is not supported by this webview.')
-      }
-      const image = new Image()
-      image.src = viewerSource
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = image.naturalWidth
-      canvas.height = image.naturalHeight
-      const context = canvas.getContext('2d')
-      if (!context) throw new Error('Could not prepare the image for copying.')
-      context.drawImage(image, 0, 0)
-      const png = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Could not encode the image.')), 'image/png')
-      })
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
-      setCopyFeedback('Image copied')
-    } catch (copyError) {
-      setCopyFeedback(describeError(copyError))
     }
   }
 
@@ -375,7 +310,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
           </div>
         </button>
       )}
-      {error && !(manualImage && viewerOpen) && <span className="media-error" role="status">{error}</span>}
+      {error && <span className="media-error" role="status">{error}</span>}
       {source && isImage && !manualImage && <div className={`media-frame is-image${imageLoaded ? ' is-loaded' : ''}`} style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}>
         {previewRetrying && <div className="media-status-card" role="status"><span className="loading-mark" />Retrying image…</div>}
         {previewFailed && <button className="media-load media-retry-card" type="button" onClick={retryPreview}><RotateCcw size={15} />Retry image</button>}
@@ -388,8 +323,9 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
         </div>
       </div>}
       {source && isVideo && <div className="media-frame is-video">
-        <video className="media-player" controls autoPlay playsInline preload="metadata" src={source} aria-label={filename} onError={() => setError('This video could not be played.')} />
+        <video ref={videoRef} className="media-player" controls autoPlay playsInline preload="metadata" src={source} aria-label={filename} onError={() => setError('This video could not be played.')} />
         <div className={`media-toolbar${savedPath ? ' has-status' : ''}`}>
+          <button className="media-download media-open-viewer" type="button" title={`Open ${filename} in viewer`} aria-label={`Open video ${filename}`} onClick={openVideo}><Maximize2 size={13} />Open</button>
           <button className="media-download" type="button" title={`Download ${filename}`} aria-label={`Download ${filename}`} onClick={() => void downloadFile()}><Download size={13} />Save</button>
           {savedPath && <small className="media-download-status" role="status">{renderSavedFile()}</small>}
         </div>
@@ -399,35 +335,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
         <span className="file-card-copy"><strong title={filename}>{filename}</strong><small>{fileType}{message.mediaSize > 0 && ` · ${formatBytes(message.mediaSize)}`}</small>{savedPath && <small className="media-download-status" role="status">{renderSavedFile()}</small>}</span>
         <button className="icon-button" type="button" title={loading ? `Saving ${filename}` : `Download ${filename}`} aria-label={loading ? `Saving ${filename}` : `Download ${filename}`} disabled={loading} onClick={() => void downloadFile()}>{loading ? <span className="loading-mark" /> : <Download size={15} />}</button>
       </div>}
-      {viewerOpen && viewerSource && createPortal(
-        <div className="media-viewer-scrim" role="presentation" onClick={() => setViewerOpen(false)}>
-          <DialogSurface className="media-viewer" label={`Preview ${filename}`} onClose={() => setViewerOpen(false)} onClick={(event) => event.stopPropagation()}>
-            <header className="media-viewer-toolbar">
-              <strong>{filename}</strong>
-              <div>
-                <button className="icon-button" type="button" title="Zoom out" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom((current) => Math.max(1, current / 1.25))}><ZoomOut size={15} /></button>
-                <button className="media-viewer-zoom" type="button" title="Reset zoom" aria-label="Reset zoom" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-                <button className="icon-button" type="button" title="Zoom in" aria-label="Zoom in" disabled={zoom >= 4} onClick={() => setZoom((current) => Math.min(4, current * 1.25))}><ZoomIn size={15} /></button>
-                <button className="icon-button" type="button" title="Copy image" aria-label="Copy image" onClick={() => void copyImage()}><Copy size={14} /></button>
-                <button className="media-download" type="button" onClick={() => void downloadFile()}><Download size={14} />Download</button>
-                <button className="icon-button" type="button" aria-label="Close image preview" title="Close image preview" onClick={() => setViewerOpen(false)}><X size={15} /></button>
-              </div>
-            </header>
-            {copyFeedback && <span className="media-viewer-feedback" role="status">{copyFeedback}</span>}
-            {savedPath && <span className="media-viewer-feedback" role="status">{renderSavedFile()}</span>}
-            {manualImage && error && <span className="media-error" role="alert">{error}</span>}
-            <div className="media-viewer-image-wrap">
-              {viewerImageFailed
-                ? <div className="media-viewer-error">
-                  <p className="media-error" role="alert">This image could not be loaded.</p>
-                  <button className="media-load" type="button" onClick={retryViewerImage}><RotateCcw size={14} />Retry image</button>
-                </div>
-                : <img className="media-viewer-image" src={viewerSource} alt={filename} onError={handleViewerImageError} onDoubleClick={() => setZoom((current) => current > 1 ? 1 : 2)} style={{ maxWidth: zoom === 1 ? '100%' : 'none', maxHeight: zoom === 1 ? 'calc(100vh - 108px)' : 'none', transform: `scale(${zoom})` }} />}
-            </div>
-          </DialogSurface>
-        </div>,
-        document.body,
-      )}
+      {viewerOpen && <MediaViewerDialog roomID={roomID} message={message} startTime={viewerStartTime} onClose={() => setViewerOpen(false)} />}
     </div>
   )
 }

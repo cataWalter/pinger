@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { ArrowUpRight, RotateCcw, X } from 'lucide-react'
 import type { Message, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { MediaViewerDialog } from './MediaViewerDialog'
+import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { roomDetectedChatLanguage } from './aiLanguages'
 import { LOW_SPEC_PREFERENCE } from './preferences'
 import {
@@ -8,6 +11,7 @@ import {
   MessageMedia,
   displayMessageBody,
   filterMediaGalleryItems,
+  filterViewerMediaItems,
   formatMediaGalleryDateTime,
   mediaGalleryCategory,
   mediaGalleryMessageKey,
@@ -65,7 +69,24 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
 }) {
   const visible = filterMediaGalleryItems(items, filter)
   const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
+  const [viewer, setViewer] = useState<{ key: string; startTime: number } | null>(null)
+  // The viewer shows images and videos, so arrow keys step through both and skip files.
+  const viewerItems = filterViewerMediaItems(visible)
+  const viewedIndex = viewer === null ? -1 : viewerItems.findIndex((message) => mediaGalleryMessageKey(message) === viewer.key)
+  const viewed = viewedIndex >= 0 ? viewerItems[viewedIndex] : null
+
+  function navigateViewer(target: MediaNavigation) {
+    if (target === 'first' || target === 'last') {
+      const edge = viewerItems[target === 'first' ? 0 : viewerItems.length - 1]
+      if (edge) setViewer({ key: mediaGalleryMessageKey(edge), startTime: 0 })
+      return
+    }
+    const nextIndex = adjacentMediaIndex(viewedIndex, viewerItems.length, target === 'previous' ? -1 : 1)
+    if (nextIndex !== null) setViewer({ key: mediaGalleryMessageKey(viewerItems[nextIndex]), startTime: 0 })
+  }
+
   return (
+    <>
     <DialogScrim variant="modal" className="media-gallery-scrim" onDismiss={onClose}>
       <DialogSurface className="media-gallery-dialog" labelledBy="media-gallery-title" onClose={onClose}>
         <header className="room-info-header media-gallery-header">
@@ -93,12 +114,14 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
                     <span title={message.senderName || message.sender}>{message.senderName || message.sender || 'Unknown sender'}</span>
                     {message.timestamp > 0 && <time dateTime={new Date(message.timestamp).toISOString()}>{formatMediaGalleryDateTime(message.timestamp, preferences)}</time>}
                   </div>
-                  <MessageMedia roomID={roomID} message={message} loadImageOnDemand={lowSpec} aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())} chatLanguage={roomDetectedChatLanguage(preferences, roomID)} canUseDraft={false} onUseDraft={() => { }} />
+                  <MessageMedia roomID={roomID} message={message} loadImageOnDemand={lowSpec} aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())} chatLanguage={roomDetectedChatLanguage(preferences, roomID)} canUseDraft={false} onUseDraft={() => { }} onOpenViewer={(opened, startTime = 0) => setViewer({ key: mediaGalleryMessageKey(opened), startTime })} />
                 </article>
               ))}
             </div>}
         </div>
       </DialogSurface>
     </DialogScrim>
+    {viewed && <MediaViewerDialog roomID={roomID} message={viewed} startTime={viewer?.startTime ?? 0} onClose={() => setViewer(null)} onNavigate={navigateViewer} singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)} />}
+    </>
   )
 }
