@@ -1,5 +1,6 @@
-import { Fragment, memo, useCallback, useEffect, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, BellRing, Check, CircleAlert, MessageCircleMore, RotateCcw, Search, X, Download } from 'lucide-react'
+import { type Message } from '../bindings/mychat/desktop/models.js'
 import { activeLocale } from './i18n'
 import { DialogPresence } from './DialogPresence'
 import { primaryShiftShortcutLabel, VIRTUAL_TIMELINE_THRESHOLD } from './appShared'
@@ -10,15 +11,109 @@ import { themeModeForPreference } from './themes'
 import { dropUnloadedChatTranslations } from './chatTranslationStash'
 import { useTimeline } from './AppDomainContexts'
 import { useMessageContextMenu, useSearchOpen } from './uiOverlayStore'
+import { filterViewerMediaItems, hasGalleryMedia, mediaGalleryMessageKey } from './mediaGallery'
+import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
+import { MediaViewerDialog } from './MediaViewerDialog'
+import { timelineMessageID } from './messages'
+
+// Pending navigation past the oldest loaded image polls briefly, because virtualized timelines hold the
+// history guard for two animation frames after a page lands.
+const OLDER_MEDIA_POLL_MS = 50
+const OLDER_MEDIA_MAX_POLLS = 40
+
+type MediaViewerState = { roomID: string; key: string; message: Message; navigated: boolean; startTime: number }
+type PendingOlderMedia = { roomID: string; key: string; polls: number; requestedCount: number | null }
 
 export const ConversationMessages = memo(function ConversationMessages() {
   const { activeAccountID, activeUnreadMarker, autoPlayNextMessageId, cancelChatExport, chatExportForSelectedRoom, chatTranslation, clearScheduledNotice, clearUndoToast, closeMessageSearch, dismissChatExport, editTarget, error, focusTimelineMessage, handleTimelineKeyDown, hasOlder, hasOlderRef, isNearBottom, isNearTop, loadMoreSearchResults, loadOlderMessages, loadingHistory, loadingOlder, loadingOlderRef, messageContextMenuItems, messageSearch, messages, observeUnreadDivider, openScheduledJobs, openSearchResult, pinnedScrollTopRef, preferences, reactingMessageID, revealChatExport, rooms, roomsByID, scheduledNotice, searchFrom, searchNextBatch, searchResults, searchRoomID, searchSender, searchStatus, searchTo, searching, selectedRoom, selectedRoomID, setChatTranslation, setError, setMessageContextMenu, setMessageSearch, setSearchFrom, setSearchRoomID, setSearchSender, setSearchTo, setUnreadMarker, snapshot, stickToBottomRef, submitMessageSearch, systemPrefersDark, themePreference, threadSummaries, timelineListRef, timelineMessageActionsRef, timelineMessages, timelineRef, typingStatus, uiOverlayStore, undoAnswered, undoRoomID, unreadMarkerID, visibleMessages } = useTimeline()
   const searchOpen = useSearchOpen(uiOverlayStore)
   const messageContextMenu = useMessageContextMenu(uiOverlayStore)
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
+  const [mediaViewer, setMediaViewer] = useState<MediaViewerState | null>(null)
+  const [pendingOlderMedia, setPendingOlderMedia] = useState<PendingOlderMedia | null>(null)
   useEffect(() => {
     setShowScrollToBottom(false)
+    setMediaViewer(null)
+    setPendingOlderMedia(null)
   }, [selectedRoomID])
+  // Navigation walks the loaded images and videos in timeline order, oldest first, matching the rendered list.
+  const mediaItems = useMemo(() => filterViewerMediaItems(visibleMessages.filter(hasGalleryMedia)), [visibleMessages])
+  const viewedMedia = mediaViewer && mediaViewer.roomID === selectedRoomID ? mediaViewer : null
+  const viewedMediaIndex = viewedMedia ? mediaItems.findIndex((message) => mediaGalleryMessageKey(message) === viewedMedia.key) : -1
+  // startTime resumes an inline video at the position it was paused at. Navigation always starts at the beginning.
+  const openMediaViewer = useCallback((message: Message, startTime = 0) => {
+    setPendingOlderMedia(null)
+    setMediaViewer({ roomID: selectedRoomID, key: mediaGalleryMessageKey(message), message, navigated: false, startTime })
+  }, [selectedRoomID])
+
+  function showMedia(message: Message) {
+    setMediaViewer({ roomID: selectedRoomID, key: mediaGalleryMessageKey(message), message, navigated: true, startTime: 0 })
+  }
+
+  function navigateMediaViewer(target: MediaNavigation) {
+    if (!viewedMedia) return
+    setPendingOlderMedia(null)
+    if (target === 'first' || target === 'last') {
+      const edge = mediaItems[target === 'first' ? 0 : mediaItems.length - 1]
+      if (edge) showMedia(edge)
+      return
+    }
+    const nextIndex = adjacentMediaIndex(viewedMediaIndex, mediaItems.length, target === 'previous' ? -1 : 1)
+    if (nextIndex !== null) {
+      showMedia(mediaItems[nextIndex])
+      return
+    }
+    if (target === 'previous' && hasOlder) {
+      setPendingOlderMedia({ roomID: viewedMedia.roomID, key: viewedMedia.key, polls: 0, requestedCount: null })
+    }
+  }
+
+  function closeMediaViewer() {
+    const closing = mediaViewer
+    setMediaViewer(null)
+    setPendingOlderMedia(null)
+    // Navigation can load older history far from the timeline's scroll position, so bring the last viewed item back
+    // into view. Only after navigation: focusing a message also stops the timeline from following new messages.
+    if (closing?.navigated) requestAnimationFrame(() => focusTimelineMessage(timelineMessageID(closing.message)))
+  }
+
+  useEffect(() => {
+    if (!pendingOlderMedia) return
+    const { key, polls, requestedCount, roomID } = pendingOlderMedia
+    const anchorIndex = roomID === selectedRoomID ? mediaItems.findIndex((message) => mediaGalleryMessageKey(message) === key) : -1
+    if (anchorIndex < 0) {
+      setPendingOlderMedia(null)
+      return
+    }
+    if (anchorIndex > 0) {
+      setMediaViewer({ roomID, key: mediaGalleryMessageKey(mediaItems[anchorIndex - 1]), message: mediaItems[anchorIndex - 1], navigated: true, startTime: 0 })
+      setPendingOlderMedia(null)
+      return
+    }
+    if (!hasOlder) {
+      setPendingOlderMedia(null)
+      return
+    }
+    if (loadingOlder) return
+    // The last request added no messages, so it failed or reached the start of history. Stop instead of retrying forever.
+    if (requestedCount !== null && messages.length <= requestedCount) {
+      setPendingOlderMedia(null)
+      return
+    }
+    if (loadingOlderRef.current) {
+      if (polls >= OLDER_MEDIA_MAX_POLLS) {
+        setPendingOlderMedia(null)
+        return
+      }
+      const timer = window.setTimeout(() => {
+        setPendingOlderMedia((current) => current && { ...current, polls: current.polls + 1 })
+      }, OLDER_MEDIA_POLL_MS)
+      return () => window.clearTimeout(timer)
+    }
+    setPendingOlderMedia({ ...pendingOlderMedia, requestedCount: messages.length })
+    void loadOlderMessages()
+  }, [hasOlder, loadOlderMessages, loadingOlder, loadingOlderRef, messages.length, mediaItems, pendingOlderMedia, selectedRoomID])
+
   // Finished translations for rows that virtual loading unloads are discarded from RAM.
   // Stable identity keeps the memoized TimelineMessageList from re-rendering on every composer keystroke.
   const discardUnloadedTranslations = useCallback((messageIDs: string[]) => {
@@ -188,12 +283,14 @@ export const ConversationMessages = memo(function ConversationMessages() {
           unreadMarkerID={unreadMarkerID}
           unreadDividerRef={observeUnreadDivider}
           onAnalysesUnloaded={discardUnloadedTranslations}
+          onOpenMediaViewer={openMediaViewer}
         />
         {chatTranslation?.roomID === selectedRoomID && <div className="chat-translation-status">
           {chatTranslation.busy && <p role="status">{chatTranslation.status}</p>}
           {chatTranslation.error && <p role="alert">{chatTranslation.error}</p>}
         </div>}
       </div>
+      {viewedMedia && <MediaViewerDialog roomID={viewedMedia.roomID} message={viewedMedia.message} startTime={viewedMedia.startTime} onClose={closeMediaViewer} onNavigate={navigateMediaViewer} singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)} />}
       {showScrollToBottom && visibleMessages.length > 0 && <div className="timeline-jump-anchor">
         <button className="timeline-jump-pill" type="button" aria-label="Jump to latest messages" onClick={() => {
           stickToBottomRef.current = true

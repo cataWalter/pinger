@@ -1144,10 +1144,18 @@ a:focus-visible,
 .media-viewer-image-wrap {
   display: grid;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   place-items: center;
   padding: 12px;
   background: #0a0f0c;
+}
+
+.media-viewer-image-wrap.is-zoomed {
+  cursor: grab;
+}
+
+.media-viewer-image-wrap.is-panning {
+  cursor: grabbing;
 }
 
 .media-viewer-error {
@@ -1158,7 +1166,8 @@ a:focus-visible,
   padding: 20px;
 }
 
-.media-viewer-image {
+.media-viewer-image,
+.media-viewer-video {
   display: block;
   width: auto;
   max-height: calc(100vh - 100px);
@@ -1166,6 +1175,10 @@ a:focus-visible,
   object-fit: contain;
   transform-origin: center;
   transition: transform var(--motion-fast) ease;
+}
+
+.media-viewer-image-wrap.is-panning .media-viewer-image {
+  transition: none;
 }
 
 .snippet-menu {
@@ -1516,7 +1529,8 @@ a:focus-visible,
     padding: 8px;
   }
 
-  .media-viewer-image {
+  .media-viewer-image,
+  .media-viewer-video {
     max-height: calc(100vh - 72px);
   }
 

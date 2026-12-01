@@ -12,6 +12,14 @@ export function filterMediaGalleryItems(items: Message[], filter: MediaGalleryFi
   return filter === 'all' ? items : items.filter((message) => mediaGalleryCategory(message) === filter)
 }
 
+// The viewer displays images and videos, so arrow-key navigation steps through both and skips audio and files.
+export function filterViewerMediaItems(items: Message[]) {
+  return items.filter((message) => {
+    const category = mediaGalleryCategory(message)
+    return category === 'images' || category === 'videos'
+  })
+}
+
 export function hasGalleryMedia(message: Message) {
   return Boolean(message.mediaUri && !message.redacted && !message.decryptionError)
 }
