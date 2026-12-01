@@ -6,12 +6,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"maunium.net/go/mautrix"
+	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 )
 
@@ -228,4 +230,89 @@ func TestClientDiskCacheModePersistsPreviewsOnDiskAndConfiguresSQLite(t *testing
 	if client.DiskCacheMode() {
 		t.Fatal("DiskCacheMode() = true after disable, want false")
 	}
+}
+
+func FuzzNormalizePreviewURL(f *testing.F) {
+	for _, raw := range []string{
+		"https://example.org/a?b=c#frag", " http://EXAMPLE.org ", "https://www.example.org/x?y=1",
+		"ftp://example.org/file", "javascript:alert(1)", "https://user:secret@example.org/",
+		"https:///path-only", "data:text/html,<script>", "http://example.org", "",
+		"https://example.org/" + strings.Repeat("a", maxPreviewURLLength),
+		"https://example.org/" + strings.Repeat(" ", 1000),
+	} {
+		f.Add(raw)
+	}
+	f.Fuzz(func(t *testing.T, raw string) {
+		got, err := normalizePreviewURL(raw)
+		if err != nil {
+			return
+		}
+		parsed, perr := url.Parse(got)
+		if perr != nil {
+			t.Fatalf("normalized URL %q does not parse: %v", got, perr)
+		}
+		if parsed.Scheme != "http" && parsed.Scheme != "https" {
+			t.Fatalf("normalized URL %q has non-http(s) scheme %q", got, parsed.Scheme)
+		}
+		if parsed.User != nil {
+			t.Fatalf("normalized URL %q kept credentials: %q", got, parsed.User.String())
+		}
+		if parsed.Hostname() == "" {
+			t.Fatalf("normalized URL %q has no host", got)
+		}
+		if parsed.RawFragment != "" || parsed.Fragment != "" {
+			t.Fatalf("normalized URL %q kept fragment: %q", got, parsed.RawFragment)
+		}
+		if len(got) > maxPreviewURLLength {
+			t.Fatalf("normalized URL length %d exceeds limit %d", len(got), maxPreviewURLLength)
+		}
+		again, aerr := normalizePreviewURL(got)
+		if aerr != nil || again != got {
+			t.Fatalf("normalizePreviewURL not idempotent: %q -> %q (%v)", got, again, aerr)
+		}
+	})
+}
+
+func FuzzSanitizeLinkPreview(f *testing.F) {
+	f.Add("https://example.org", "", "", "", "mxc://example.org/img", 0, 0)
+	f.Add("", "  Title  \n x ", strings.Repeat("d", maxPreviewDescLength+5), "Site", `{"json":true}`, 640, maxPreviewImageDimension+1)
+	f.Add("https://example.org", "keep", "keep", "keep", "not-a-uri", -3, 999999999)
+	f.Fuzz(func(t *testing.T, requestURL, title, description, siteName, imageURL string, width, height int) {
+		response := &mautrix.RespPreviewURL{
+			Title:       title,
+			Description: description,
+			SiteName:    siteName,
+			ImageURL:    id.ContentURIString(imageURL),
+			ImageWidth:  event.IntOrString(width),
+			ImageHeight: event.IntOrString(height),
+		}
+		preview := sanitizeLinkPreview(requestURL, response)
+		if preview == nil {
+			return
+		}
+		if preview.URL != requestURL {
+			t.Fatalf("preview URL %q != requested %q", preview.URL, requestURL)
+		}
+		if preview.Title == "" && preview.Description == "" {
+			t.Fatal("non-nil preview with empty title and description")
+		}
+		for _, field := range []struct {
+			name  string
+			value string
+			limit int
+		}{
+			{"title", preview.Title, maxPreviewTitleLength},
+			{"description", preview.Description, maxPreviewDescLength},
+			{"siteName", preview.SiteName, maxPreviewSiteNameLength},
+		} {
+			if runes := len([]rune(field.value)); runes > field.limit {
+				t.Fatalf("%s length %d exceeds limit %d", field.name, runes, field.limit)
+			}
+		}
+		for name, dim := range map[string]int{"imageWidth": preview.ImageWidth, "imageHeight": preview.ImageHeight} {
+			if dim != 0 && dim > maxPreviewImageDimension {
+				t.Fatalf("%s = %d exceeds limit %d", name, dim, maxPreviewImageDimension)
+			}
+		}
+	})
 }

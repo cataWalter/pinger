@@ -10,6 +10,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -26,6 +27,37 @@ func FuzzMessageFromEvent(f *testing.F) {
 		message, ok := messageFromEvent(evt)
 		if ok && (message.ID != string(evt.ID) || message.Sender != string(evt.Sender)) {
 			t.Fatalf("parsed message changed event identity: %+v", message)
+		}
+	})
+}
+
+func FuzzMentionsForUserIDs(f *testing.F) {
+	for _, raw := range []string{"@alice:example.org", "@alice:example.org\nnot-a-user", "", "alice:example.org", "@ALICE:example.org", "@bad user:example.org\n@ok:example.org", "@" + strings.Repeat("a", 300) + ":example.org"} {
+		f.Add(raw)
+	}
+	f.Fuzz(func(t *testing.T, joined string) {
+		userIDs := strings.Split(joined, "\n")
+		mentions := mentionsForUserIDs(userIDs)
+		if mentions == nil {
+			for _, userID := range userIDs {
+				if _, _, err := id.UserID(userID).ParseAndValidateStrict(); err == nil {
+					t.Fatalf("nil mentions dropped valid user ID %q from %q", userID, joined)
+				}
+			}
+			return
+		}
+		next := 0
+		for _, userID := range mentions.UserIDs {
+			if _, _, err := userID.ParseAndValidateStrict(); err != nil {
+				t.Fatalf("kept invalid mention %q: %v", userID, err)
+			}
+			for next < len(userIDs) && userIDs[next] != string(userID) {
+				next++
+			}
+			if next == len(userIDs) {
+				t.Fatalf("mention %q is not an in-order input from %q", userID, joined)
+			}
+			next++
 		}
 	})
 }

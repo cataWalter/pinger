@@ -79,11 +79,14 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 -tags sqlite_fts5,goolm ./...
 
       - name: Boundary fuzz tests
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           go test -tags sqlite_fts5,goolm ./preferences -run '^$' -fuzz '^FuzzValidateLocalHTTPEndpoint$' -fuzztime=30s -parallel=2
           go test -tags sqlite_fts5,goolm ./desktop -run '^$' -fuzz '^FuzzParseMediaAssetPath$' -fuzztime=30s -parallel=2
           go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzMessageFromEvent$' -fuzztime=30s -parallel=2
+          go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzNormalizePreviewURL$' -fuzztime=30s -parallel=2
+          go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzSanitizeLinkPreview$' -fuzztime=30s -parallel=2
+          go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzMentionsForUserIDs$' -fuzztime=30s -parallel=2
 
       - name: Build
         run: go build -tags "sqlite_fts5 goolm private_mac_apis" .
@@ -145,7 +148,7 @@ jobs:
 
   linux-checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       CGO_ENABLED: "1"
     steps:
@@ -172,11 +175,31 @@ jobs:
           npm run icons:check
           npm run build
 
+      - name: Install desktop browser engines
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Desktop UI browser tests
+        working-directory: frontend
+        run: npm run test:browser
+
+      - name: Upload browser failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-browser-failure-screenshots
+          path: frontend/.vitest/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Compile package tests
         run: go test -run '^$' -tags "sqlite_fts5 goolm" ./...
 
       - name: Test notification icon selection
         run: go test -tags "sqlite_fts5 goolm" ./notifications -run 'TestNotificationAttachments|TestNotificationIconCache' -count=1
+
+      - name: Test
+        run: go test -tags "sqlite_fts5 goolm" ./...
 
       - name: Build Linux application
         run: go build -tags "sqlite_fts5 goolm" -o bin/pinger-ci .

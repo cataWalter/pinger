@@ -133,7 +133,7 @@ describe('room history updates', () => {
     expect(within(filters).getByText('Needs reply')).toBeTruthy()
     expect(within(filters).getByText('Favorites')).toBeTruthy()
     expect(within(filters).getByText('Unanswered')).toBeTruthy()
-    expect(within(filters).getByText('AI chats')).toBeTruthy()
+    expect(within(filters).getByRole('button', { name: 'AI chats' })).toBeTruthy()
     const categories = within(filters).getByRole('group', { name: 'Room categories' })
     expect(categories.querySelectorAll('button svg')).toHaveLength(2)
     const visibility = within(filters).getByRole('group', { name: 'Room visibility' })
@@ -182,16 +182,16 @@ describe('room history updates', () => {
   })
 
   it('follows the operating system color scheme for System default', async () => {
-    let changeHandler: ((event: MediaQueryListEvent) => void) | undefined
+    const changeHandlers: ((event: MediaQueryListEvent) => void)[] = []
     vi.stubGlobal('matchMedia', vi.fn(() => ({
       matches: true,
-      addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => { changeHandler = listener },
+      addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => { changeHandlers.push(listener) },
       removeEventListener: vi.fn(),
     })))
     const { container } = render(<App />)
 
     await waitFor(() => expect(container.querySelector('.app-shell')?.getAttribute('data-theme')).toBe('dark'))
-    act(() => changeHandler?.({ matches: false } as MediaQueryListEvent))
+    act(() => changeHandlers.forEach((listener) => listener({ matches: false } as MediaQueryListEvent)))
     await waitFor(() => expect(container.querySelector('.app-shell')?.getAttribute('data-theme')).toBe('light'))
   })
 

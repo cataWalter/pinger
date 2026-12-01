@@ -743,7 +743,7 @@
 }
 
 .composer-tool-button:disabled {
-  opacity: 0.36;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -787,7 +787,7 @@
   color: var(--faint);
   white-space: nowrap;
 }
-@container (max-width: 1079px) {
+@container (max-width: 819px) {
   .composer-tool-cluster:not(.composer-tool-cluster--ai) .composer-tool-caption {
     display: none;
   }
@@ -1048,14 +1048,14 @@
   color: var(--ink);
   background: color-mix(in srgb, var(--paper) 96%, var(--canvas-warm));
   border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: var(--radius-md);
-  box-shadow: 0 1px 2px rgba(17, 25, 35, 0.05), 0 12px 30px -20px rgba(17, 25, 35, 0.34);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
   transition: border-color var(--motion-standard) var(--ease-out), box-shadow var(--motion-standard) var(--ease-out), background-color var(--motion-standard) var(--ease-out);
 }
 
 .composer:focus-within {
   border-color: color-mix(in srgb, var(--accent-bright) 55%, var(--line));
-  box-shadow: 0 0 0 4px var(--green-soft), 0 12px 32px -14px rgba(17, 25, 35, 0.32);
+  box-shadow: 0 0 0 2px var(--green-soft), var(--shadow-sm);
 }
 
 .app-shell.file-drop-target-active .composer {

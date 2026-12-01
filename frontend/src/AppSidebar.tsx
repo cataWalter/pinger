@@ -131,6 +131,16 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   const isFavoriteActive = roomScope === 'all' && roomRefinements.favorite
   const scopeHasActive = isAllFilterActive || isNeedsReplyActive || roomScope === 'local-ai' || roomScope === 'archived'
   const refinementHasActive = isUnansweredActive || isFavoriteActive
+  const roomEmpty = search.trim()
+    ? { title: 'No matching rooms', detail: 'Try a different name or clear your search.', icon: Search }
+    : roomScope === 'archived'
+      ? { title: 'No archived rooms', detail: 'Rooms you archive will appear here.', icon: Archive }
+      : roomScope === 'local-ai'
+        ? { title: 'No private model chats yet', detail: 'Start a new chat to save it here.', icon: Sparkles }
+        : listRooms.length === 0
+          ? { title: 'No rooms yet', detail: 'New conversations will appear here.', icon: MessageCircleMore }
+          : { title: 'No rooms match these filters', detail: 'Switch to All to see your rooms.', icon: MessageCircleMore }
+  const EmptyIcon = roomEmpty.icon
   return (
     <aside className="sidebar">
       {/* Empty drag strip under the macOS traffic lights; the window title bar is transparent. */}
@@ -159,7 +169,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
               autoCorrect="off"
               autoCapitalize="off"
             />
-            {search && <button type="button" aria-label="Clear room search" title="Clear room search" onClick={() => setSearch('')}><X size={14} /></button>}
+            {search && <button type="button" aria-label="Clear room search" title="Clear room search" onClick={() => { setSearch(''); roomSearchInputRef.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
           </label>
           <div className="room-filters" role="group" aria-label="Filter rooms">
             <div className={`room-scope-filters${scopeHasActive ? ' has-active' : ''}`} role="group" aria-label="Room visibility">
@@ -167,7 +177,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
               <button type="button" className={isNeedsReplyActive ? 'is-active' : ''} aria-label="Needs reply" aria-pressed={isNeedsReplyActive} aria-keyshortcuts={`${answeredShortcut} Control+Shift+U Meta+Shift+U`} title={`Needs reply (Ctrl / ⌘ + Shift + U; ${answeredShortcut} marks answered)`} onClick={() => toggleRoomRefinement('needsReply')} onKeyDown={(event) => handleMarkAnsweredKeyDown(event, selectedRoomID)}>
                 <span className="filter-symbol"><CircleDot size={14} /></span><span className="filter-label">Needs reply</span>{needsReplyCount > 0 && <span className="filter-count">{needsReplyCount}</span>}
               </button>
-              <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label="AI chats" aria-pressed={roomScope === 'local-ai'} title="Private AI chats" onClick={() => applyMenuFilter('private')}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">AI chats</span></button>
+              <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label="AI chats" aria-pressed={roomScope === 'local-ai'} title="Private AI chats" onClick={() => applyMenuFilter('private')}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">AI</span></button>
               <button type="button" className={roomScope === 'archived' ? 'is-active' : ''} aria-label="Archived rooms" aria-pressed={roomScope === 'archived'} aria-keyshortcuts="Control+Shift+H Meta+Shift+H" title="Archived rooms (Ctrl / ⌘ + Shift + H)" onClick={() => applyMenuFilter('archived')}><span className="filter-symbol"><Archive size={14} /></span><span className="filter-label">Archive</span></button>
             </div>
             <div className={`room-refinement-filters${refinementHasActive ? ' has-active' : ''}`} role="group" aria-label="Room categories">
@@ -225,7 +235,11 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             />
           )}
           emptyContent={filteredRooms.length === 0 && (
-            <div className="room-empty">{listRooms.length === 0 ? 'No rooms yet' : search ? 'No matching rooms' : roomScope === 'archived' ? 'No archived rooms' : roomScope === 'local-ai' ? 'No private model chats yet' : 'No rooms match these filters'}</div>
+            <div className="room-empty" role="status">
+              <span className="room-empty-icon"><EmptyIcon size={17} aria-hidden="true" /></span>
+              <strong>{roomEmpty.title}</strong>
+              <span>{roomEmpty.detail}</span>
+            </div>
           )}
         />
         <SidebarRoomContextMenu />

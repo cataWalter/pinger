@@ -110,7 +110,12 @@ func normalizePreviewURL(raw string) (string, error) {
 	}
 	parsed.Fragment = ""
 	parsed.RawFragment = ""
-	return parsed.String(), nil
+	// Re-encoding can make the URL longer than the raw input, so the limit must apply to the output too.
+	normalized := parsed.String()
+	if len(normalized) > maxPreviewURLLength {
+		return "", errors.New("invalid link")
+	}
+	return normalized, nil
 }
 
 func truncateRunes(value string, limit int) string {

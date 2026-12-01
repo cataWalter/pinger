@@ -19,6 +19,11 @@ func (c *Client) SendMessage(ctx context.Context, roomID, text string) error {
 }
 
 func (c *Client) SendMessageWithMentions(ctx context.Context, roomID, text string, userIDs []string) error {
+	return c.sendMessage(ctx, roomID, text, nil, mentionsForUserIDs(userIDs))
+}
+
+// mentionsForUserIDs keeps only strictly valid Matrix user IDs and returns nil when none remain.
+func mentionsForUserIDs(userIDs []string) *event.Mentions {
 	mentions := &event.Mentions{}
 	for _, userID := range userIDs {
 		matrixUserID := id.UserID(userID)
@@ -27,9 +32,9 @@ func (c *Client) SendMessageWithMentions(ctx context.Context, roomID, text strin
 		}
 	}
 	if len(mentions.UserIDs) == 0 {
-		mentions = nil
+		return nil
 	}
-	return c.sendMessage(ctx, roomID, text, nil, mentions)
+	return mentions
 }
 
 func (c *Client) SendReply(ctx context.Context, roomID, text, replyTo string) error {

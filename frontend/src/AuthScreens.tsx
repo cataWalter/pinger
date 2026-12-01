@@ -1,5 +1,5 @@
-import type { FormEvent } from 'react'
-import { ArrowDown, Check, ChevronDown, CircleAlert, Download, LockKeyhole, MessageCircleMore, ShieldCheck } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { ArrowDown, Check, ChevronDown, CircleAlert, Download, Eye, EyeOff, LockKeyhole, MessageCircleMore, ShieldCheck } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { describeError } from './appShared'
 
@@ -8,7 +8,7 @@ function AuthSide() {
     <div className="auth-side" aria-hidden="true">
       <img className="auth-side-mark" src="/pinger.svg" alt="" />
       <div className="auth-side-grid" />
-      <div className="auth-side-bottom"><span>PINGER</span><span>01 / 01</span></div>
+      <div className="auth-side-bottom"><span>PINGER</span><span>MATRIX DESKTOP CLIENT</span></div>
     </div>
   )
 }
@@ -42,6 +42,7 @@ type SignInScreenProps = {
 }
 
 export function SignInScreen({ homeserver, setHomeserver, username, setUsername, password, setPassword, error, setError, busy, onSubmit }: SignInScreenProps) {
+  const [passwordVisible, setPasswordVisible] = useState(false)
   return (
     <main className="auth-screen auth-screen-signin">
       <section className="auth-panel" aria-labelledby="auth-title">
@@ -64,10 +65,15 @@ export function SignInScreen({ homeserver, setHomeserver, username, setUsername,
             <span>Username</span>
             <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoCorrect="off" required />
           </label>
-          <label>
-            <span>Password</span>
-            <input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" required />
-          </label>
+          <div className="auth-password-field">
+            <label htmlFor="login-password">Password</label>
+            <div className="auth-password-control">
+              <input id="login-password" value={password} onChange={(event) => setPassword(event.target.value)} type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" required />
+              <button className="icon-button" type="button" aria-controls="login-password" aria-label={passwordVisible ? 'Hide password' : 'Show password'} title={passwordVisible ? 'Hide password' : 'Show password'} onClick={() => setPasswordVisible((visible) => !visible)}>
+                {passwordVisible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+              </button>
+            </div>
+          </div>
           {error && <div className="form-error" role="alert"><CircleAlert size={16} />{error}</div>}
           <button className="primary-button auth-submit" type="submit" disabled={busy}>
             {busy ? 'Connecting…' : 'Continue'}

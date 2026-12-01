@@ -30,6 +30,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 - **Needs reply** sidebar view, persisted in SQLite. Mark a room answered with `E` (configurable in Settings → Keyboard); `Ctrl+Z` / `⌘Z` restores the most recently dismissed room. Triage shortcuts are ignored while the composer is focused.
 - **Room filters**: All, Archive, Needs reply, and Favorites toggles; `Ctrl+Shift+U` shows only needs-reply rooms, `Ctrl+Shift+A` shows all.
 - **Quick switcher** (`Ctrl+K` / `⌘K`) fuzzy-jumps to any room by name; **message search** (`Ctrl+F` / `⌘F`) searches local history across all rooms with optional filters (chat, sender, from/to dates); `/` focuses room search.
+- In **Settings**, `/` focuses the settings search. Use the arrow keys to navigate sections or results, `Enter` to open a result, and `Esc` to clear the search or close Settings.
 - **Room navigation**: `Ctrl+1`–`Ctrl+9` jump to a room by list position; `Alt+↑`/`Alt+↓` cycle rooms; `Ctrl+Shift+↑`/`Ctrl+Shift+↓` cycle needs-reply rooms; `Ctrl+Shift+L` jumps to the latest message.
 - **Room actions**: right-click a room (or `Shift+F10`) to remove it from Needs reply, mark it read/unread, archive/restore it, or favorite/unfavorite it; multi-selecting rooms applies the same actions in bulk. The tray menu and the macOS **Messages** menu can mark everything read.
 - **Invitations** appear at the top of the All view with Accept and Decline buttons; invite avatars are not loaded until you join. Accepting an invitation is the only way to join a room.

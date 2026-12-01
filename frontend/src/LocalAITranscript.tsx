@@ -1,11 +1,13 @@
 import type { RefObject } from 'react'
-import { CircleAlert, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, CircleAlert, Lightbulb, MessageCircle, PencilLine, RotateCcw, Sparkles } from 'lucide-react'
 import type { LocalAIChatMessage } from '../bindings/mychat/desktop/models.js'
 import { LOCAL_AI_HISTORY_TURN_LIMIT, LOCAL_AI_STARTER_PROMPTS } from './localAIChats'
 import LocalAIMarkdown from './LocalAIMarkdown'
 import LocalAIMessageView from './LocalAIMessageView'
 import { imageRunStatus } from './localAIChatUtils'
 import type { LocalAIEdit, LocalAIFailure, LocalAIImageRun, LocalAIMessageActions, LocalAIRun } from './localAIChatTypes'
+
+const STARTER_ICONS = { plan: CalendarDays, draft: MessageCircle, explain: Lightbulb, review: PencilLine }
 
 type LocalAITranscriptProps = {
   transcriptRef: RefObject<HTMLDivElement | null>
@@ -48,12 +50,19 @@ export default function LocalAITranscript({
         {!loading && messages.length === 0 && !activeRun && !activeImage && (
           <div className="local-ai-empty">
             <span className="local-ai-empty-badge" aria-hidden="true"><Sparkles size={22} /></span>
-            <p className="local-ai-empty-title">Start a conversation</p>
-            <p className="local-ai-empty-hint">Ask a question, paste screenshots or text files, or try a prompt below.</p>
+            <h3 className="local-ai-empty-title">Start a conversation</h3>
+            <p className="local-ai-empty-hint">Ask a question, attach a screenshot or text file, or start with a prompt you can edit before sending.</p>
             <div className="local-ai-starters">
-              {LOCAL_AI_STARTER_PROMPTS.map((starter) => (
-                <button key={starter.label} type="button" onClick={() => onStarter(starter.prompt)}>{starter.label}</button>
-              ))}
+              {LOCAL_AI_STARTER_PROMPTS.map((starter) => {
+                const Icon = STARTER_ICONS[starter.id]
+                return (
+                  <button key={starter.id} type="button" aria-label={starter.label} aria-description={starter.description} onClick={() => onStarter(starter.prompt)}>
+                    <Icon className="local-ai-starter-icon" size={17} aria-hidden="true" />
+                    <span><strong>{starter.label}</strong><small>{starter.description}</small></span>
+                    <ArrowUpRight className="local-ai-starter-arrow" size={14} aria-hidden="true" />
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}

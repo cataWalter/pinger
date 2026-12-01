@@ -228,6 +228,32 @@ a:focus-visible,
   border-color: #c8d5cc;
 }
 
+.auth-password-field {
+  display: grid;
+  gap: 7px;
+}
+
+.auth-password-control {
+  position: relative;
+}
+
+.auth-form .auth-password-control input {
+  padding-inline-end: 46px;
+}
+
+.auth-password-control .icon-button {
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+}
+
+.auth-password-control input::-ms-reveal {
+  display: none;
+}
+
 .auth-form input:focus {
   border-color: var(--forest-bright);
   box-shadow: 0 0 0 4px rgba(47, 110, 88, 0.13);
