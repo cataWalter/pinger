@@ -147,9 +147,21 @@ export const ConversationMessages = memo(function ConversationMessages() {
           void loadOlderMessages()
         }
       }}>
-        {!selectedRoom && <div className="timeline-empty"><MessageCircleMore size={25} /><span>Select a room</span></div>}
-        {selectedRoom && loadingHistory && messages.length === 0 && <div className="timeline-empty"><span className="loading-mark" />Loading messages</div>}
-        {selectedRoom && !loadingHistory && visibleMessages.length === 0 && <div className="timeline-empty"><MessageCircleMore size={25} /><span>{messages.length > 0 ? 'Deleted messages are hidden' : hasOlder ? 'No messages in the past 24 hours' : 'No messages yet'}</span></div>}
+        {!selectedRoom && !searchOpen && (
+          <div className="timeline-empty">
+            <span className="timeline-empty-icon"><MessageCircleMore size={26} aria-hidden="true" /></span>
+            <h3>Select a room</h3>
+            <p>Choose a conversation from the sidebar, or use the search button to find a message in your downloaded history.</p>
+          </div>
+        )}
+        {selectedRoom && loadingHistory && messages.length === 0 && <div className="timeline-empty is-loading" role="status"><span className="loading-mark" />Loading messages</div>}
+        {selectedRoom && !loadingHistory && visibleMessages.length === 0 && (
+          <div className="timeline-empty">
+            <span className="timeline-empty-icon"><MessageCircleMore size={24} aria-hidden="true" /></span>
+            <h3>{messages.length > 0 ? 'Deleted messages are hidden' : hasOlder ? 'No messages in the past 24 hours' : 'No messages yet'}</h3>
+            <p>{messages.length > 0 && !hasOlder ? 'When a new message arrives, it will appear here.' : hasOlder ? 'Load older messages to see more of this conversation.' : 'Send a message to start the conversation.'}</p>
+          </div>
+        )}
         <TimelineMessageList
           messages={timelineMessages}
           reactionColorScheme={themeModeForPreference(themePreference, systemPrefersDark)}

@@ -207,10 +207,35 @@
 }
 
 .room-empty {
-  padding: 16px 9px;
-  font-size: 0.75rem;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 18px 12px;
   color: var(--sidebar-muted);
-  opacity: 1;
+  background: var(--sidebar-panel);
+  border: 1px solid var(--sidebar-border);
+  border-radius: var(--radius-md);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.room-empty strong {
+  color: var(--sidebar-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.room-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+  color: var(--sidebar-accent);
+  background: var(--sidebar-hover);
+  border-radius: var(--radius-md);
 }
 
 .room-context-menu,
@@ -611,7 +636,7 @@
 .room-search-row {
   display: flex;
   flex-wrap: nowrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 3px;
   min-width: 0;
 }
@@ -783,8 +808,8 @@
 }
 
 .room-preview {
-  font-size: 0.6875rem;
-  opacity: 0.8;
+  font-size: 0.75rem;
+  opacity: 1;
 }
 
 .unread-dot {
@@ -807,7 +832,7 @@
 }
 
 .room-button.is-active {
-  background: color-mix(in srgb, var(--sidebar-active) 72%, var(--sidebar-accent) 28%);
+  background: color-mix(in srgb, var(--sidebar-active) 90%, var(--sidebar-accent) 10%);
   border-color: color-mix(in srgb, var(--sidebar-accent) 24%, transparent);
   box-shadow: inset 3px 0 var(--sidebar-accent), inset 0 1px 0 color-mix(in srgb, var(--sidebar-ink) 6%, transparent);
 }
@@ -819,11 +844,11 @@
 .room-filters {
   display: flex;
   flex: 1 1 auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1px;
+  gap: 2px 1px;
   min-width: 0;
-  height: 32px;
+  min-height: 32px;
   padding: 1px 2px;
   background: var(--sidebar-panel);
   border: 1px solid var(--sidebar-border);
@@ -832,7 +857,8 @@
 
 .room-scope-filters {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1px;
   min-width: 0;
@@ -840,18 +866,14 @@
 
 .room-refinement-filters {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1px;
   min-width: 0;
   margin-left: 1px;
   padding-left: 2px;
   border-left: 1px solid var(--sidebar-border);
-}
-
-.room-scope-filters.has-active,
-.room-refinement-filters.has-active {
-  flex: 0 1 auto;
 }
 
 .room-filters button.room-refinement-chip {
@@ -893,7 +915,7 @@
 }
 
 .room-filters button.is-active {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 22px;
   padding: 0 5px;
   color: var(--sidebar-ink);
@@ -931,8 +953,15 @@
 .room-search:focus-within ~ .room-filters,
 .room-search-row.has-query .room-filters {
   flex: 0 1 auto;
+  flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.room-search:focus-within ~ .room-filters > *,
+.room-search-row.has-query .room-filters > * {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 
 .room-search:focus-within ~ .room-filters button.is-active,

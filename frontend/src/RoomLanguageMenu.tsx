@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Languages } from 'lucide-react'
 import type { LanguageEntry } from './aiSettings'
 import { IconTooltip } from './appShared'
 
-export function RoomLanguageMenu({ learningLanguage, explanationLanguage, learningDefaultName, explanationDefaultName, languages, onLearningLanguageChange, onExplanationLanguageChange }: {
+export function RoomLanguageMenu({ learningLanguage, explanationLanguage, learningDefaultName, explanationDefaultName, languages, onLearningLanguageChange, onExplanationLanguageChange, open: controlledOpen, onOpenChange, showTrigger = true }: {
   learningLanguage: string
   explanationLanguage: string
   learningDefaultName: string
@@ -11,8 +11,16 @@ export function RoomLanguageMenu({ learningLanguage, explanationLanguage, learni
   languages: readonly LanguageEntry[]
   onLearningLanguageChange: (code: string) => void
   onExplanationLanguageChange: (code: string) => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  showTrigger?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = controlledOpen ?? uncontrolledOpen
+  const setOpen = useCallback((next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next)
+    onOpenChange?.(next)
+  }, [controlledOpen, onOpenChange])
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -35,14 +43,14 @@ export function RoomLanguageMenu({ learningLanguage, explanationLanguage, learni
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [open])
+  }, [open, setOpen])
 
   return <div className="conversation-language-control" ref={rootRef}>
-    <IconTooltip label="Chat languages">
-      <button ref={triggerRef} className="icon-button" type="button" aria-label="Chat languages" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+    {showTrigger && <IconTooltip label="Chat languages">
+      <button ref={triggerRef} className="icon-button" type="button" aria-label="Chat languages" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Languages size={16} aria-hidden="true" />
       </button>
-    </IconTooltip>
+    </IconTooltip>}
     {open && <div className="action-menu conversation-language-menu" role="dialog" aria-label="Chat language settings" ref={menuRef}>
       <label className="conversation-language-field"><span>Language to learn</span><select aria-label="Language to learn" value={learningLanguage} onChange={(event) => onLearningLanguageChange(event.target.value)}>
         <option value="">Default ({learningDefaultName})</option>

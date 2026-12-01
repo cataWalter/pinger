@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Search, X } from 'lucide-react'
+import { Bell, CircleHelp, HardDrive, Keyboard, Palette, Search, SlidersHorizontal, Sparkles, UserRound, X } from 'lucide-react'
 import { type Room, type Snapshot } from '../bindings/mychat/desktop/models.js'
 import { type PreferenceValues } from './appShared'
 import { isTextEntryTarget } from './dom'
@@ -17,6 +17,19 @@ import { AccountSettingsTab, DevicesSettingsTab, SecuritySettingsTab } from './S
 import { StorageSettingsTab } from './SettingsStorageTab'
 import { AISettingsTab } from './SettingsAITab'
 import { AboutSettingsTab, HelpSettingsTab, IntegrationsSettingsTab } from './SettingsInfoTabs'
+
+const SETTINGS_TAB_ICONS = {
+  General: SlidersHorizontal,
+  Account: UserRound,
+  Appearance: Palette,
+  Notifications: Bell,
+  Keyboard,
+  Storage: HardDrive,
+  AI: Sparkles,
+  Help: CircleHelp,
+}
+
+const SETTINGS_RAIL_QUERY = '(min-width: 900px) and (min-height: 580px)'
 
 const SETTING_TARGET_SELECTORS = [
   '.setting-row strong',
@@ -89,6 +102,7 @@ export function SettingsDialog({
 }) {
   const { t } = useTranslation()
   const tabs = SETTINGS_TABS
+  const [wideLayout, setWideLayout] = useState(() => window.matchMedia?.(SETTINGS_RAIL_QUERY).matches ?? false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchTarget, setSearchTarget] = useState<{ entry: SettingsEntry; nonce: number } | null>(null)
   const [snippetManagerOpen, setSnippetManagerOpen] = useState(false)
@@ -126,6 +140,19 @@ export function SettingsDialog({
   function closeSnippetManager() {
     setSnippetManagerOpen(false)
   }
+
+  useEffect(() => {
+    const layout = window.matchMedia?.(SETTINGS_RAIL_QUERY)
+    if (!layout) return
+    const updateLayout = () => setWideLayout(layout.matches)
+    updateLayout()
+    layout.addEventListener('change', updateLayout)
+    return () => layout.removeEventListener('change', updateLayout)
+  }, [])
+
+  useEffect(() => {
+    if (settingsPanelRef.current) settingsPanelRef.current.scrollTop = 0
+  }, [tab, searchQuery])
 
   useEffect(() => {
     if (!searchTarget) return
@@ -166,10 +193,10 @@ export function SettingsDialog({
         <DialogSurface className="settings-dialog" labelledBy="settings-title" onClose={onClose}>
           <header className="settings-header">
             <div><span className="eyebrow">PINGER</span><h2 id="settings-title">{t('settings.title')}</h2></div>
-            <button className="icon-button" type="button" aria-label="Close settings" title="Close settings" onClick={onClose}><X size={17} /></button>
+            <button className="icon-button" type="button" aria-label="Close settings" title="Close settings" onClick={onClose}><X size={17} aria-hidden="true" /></button>
           </header>
           <div className="settings-search">
-            <Search size={15} />
+            <Search size={15} aria-hidden="true" />
             <input
               ref={searchInputRef}
               type="search"
@@ -181,7 +208,7 @@ export function SettingsDialog({
               autoCapitalize="off"
               onChange={(event) => setSearchQuery(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Escape') {
+                if (event.key === 'Escape' && searchQuery) {
                   event.preventDefault()
                   event.stopPropagation()
                   setSearchQuery('')
@@ -200,9 +227,10 @@ export function SettingsDialog({
               <kbd className="settings-search-key" aria-hidden="true" title="Press / to search settings">/</kbd>
             )}
           </div>
-          <nav className="settings-tabs" role="tablist" aria-label="Settings sections">
+          <nav className="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation={wideLayout ? 'vertical' : 'horizontal'}>
             {tabs.map((item) => {
               const matches = searchResultsByTab.get(item)?.length ?? 0
+              const Icon = SETTINGS_TAB_ICONS[item]
               return (
                 <button
                   key={item}
@@ -234,7 +262,11 @@ export function SettingsDialog({
                     onTabChange(tabs[nextIndex])
                     event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus()
                   }}
-                >{t(`settings.tabs.${item.toLowerCase()}`)}{searchActive && matches > 0 && <span className="settings-tab-count" aria-hidden="true">{matches}</span>}</button>
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span className="settings-tab-label">{t(`settings.tabs.${item.toLowerCase()}`)}</span>
+                  {searchActive && matches > 0 && <span className="settings-tab-count" aria-hidden="true">{matches}</span>}
+                </button>
               )
             })}
           </nav>

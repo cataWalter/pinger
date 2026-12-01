@@ -84,12 +84,24 @@ describe('browser smoke: chat layout', () => {
       expect(draft.value).toBe('I will bring my camera.')
       const composer = container.querySelector<HTMLElement>('.composer')!
       const composerBounds = composer.getBoundingClientRect()
+      if (oneLine) {
+        const timeline = screen.getByRole('region', { name: 'Message timeline' })
+        const incoming = timeline.querySelector('.message-row:not(.is-own)')!.getBoundingClientRect()
+        const outgoing = timeline.querySelector('.message-row.is-own')!.getBoundingClientRect()
+        expect(composerBounds.width).toBeLessThanOrEqual(940)
+        expect(Math.abs(incoming.left - composerBounds.left)).toBeLessThanOrEqual(2)
+        expect(Math.abs(outgoing.right - composerBounds.right)).toBeLessThanOrEqual(2)
+      }
       expect(composerBounds.left).toBeGreaterThanOrEqual(0)
       expect(composerBounds.right).toBeLessThanOrEqual(width + 1)
       expect(composerBounds.bottom).toBeLessThanOrEqual(height + 1)
       expect(composer.scrollWidth).toBeLessThanOrEqual(composer.clientWidth)
       const aiButtons = within(screen.getByRole('group', { name: 'AI tools' })).getAllByRole('button')
       for (const button of aiButtons) expect(button.querySelector<HTMLElement>('.composer-tool-caption')!.getBoundingClientRect().width).toBeGreaterThan(0)
+      if (oneLine) {
+        const attachCaption = screen.getByRole('button', { name: 'Attach file' }).querySelector('.composer-tool-caption')!
+        expect(attachCaption.getBoundingClientRect().width).toBeGreaterThan(0)
+      }
       const controls = [...['Attach file', 'Emoji picker', 'Record voice note', 'Record video message', 'Send message'].map((name) => screen.getByRole('button', { name })), ...aiButtons]
       for (const control of controls) {
         const bounds = control.getBoundingClientRect()
@@ -251,6 +263,29 @@ describe('browser smoke: chat layout', () => {
       expect(hintBounds.bottom).toBeLessThanOrEqual(buttonBounds.bottom + 1)
     }
     await captureScreenshot({ path: `../.vitest/ui/ai-tools-${width}.png` })
+  })
+
+  it('moves room details and chat languages into the room menu on phone widths', async () => {
+    const user = userEvent.setup()
+    await page.viewport(390, 844)
+    renderApp()
+    await user.click(await screen.findByRole('button', { name: /Browser smoke room/ }))
+    await screen.findByRole('textbox', { name: 'Message' })
+    expect(screen.queryByRole('button', { name: 'Room details' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chat languages' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Room actions' }))
+    expect(screen.getByRole('menuitem', { name: 'Room details' })).toBeTruthy()
+    await user.click(screen.getByRole('menuitem', { name: 'Chat languages' }))
+    const languages = await screen.findByRole('dialog', { name: 'Chat language settings' })
+    await settleSurfaces()
+    const header = document.querySelector('.conversation-header')!.getBoundingClientRect()
+    const bounds = languages.getBoundingClientRect()
+    expect(bounds.left).toBeGreaterThanOrEqual(header.left)
+    expect(bounds.right).toBeLessThanOrEqual(header.right)
+    await captureScreenshot({ path: '../.vitest/ui/room-language-390.png' })
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Chat language settings' })).toBeNull())
   })
 
   it.each([

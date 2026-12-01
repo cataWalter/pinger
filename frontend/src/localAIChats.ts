@@ -16,11 +16,11 @@ const LOCAL_AI_TEXT_TYPES = ['application/json', 'application/xml', 'application
 const LOCAL_AI_TEXT_EXTENSION = /\.(txt|md|markdown|csv|tsv|json|ya?ml|toml|xml|log|ini|conf|html?|css|jsx?|tsx?|go|py|rs|java|kt|swift|c|h|cpp|hpp|sh|sql)$/i
 
 export const LOCAL_AI_STARTER_PROMPTS = [
-    { label: 'Plan my day', prompt: 'Help me plan my day. Ask one question at a time if you need more detail.' },
-    { label: 'Draft a message', prompt: 'Draft a short, friendly message about ' },
-    { label: 'Explain a concept', prompt: 'Explain this concept simply, then give one practical example: ' },
-    { label: 'Review my writing', prompt: 'Review the text below for clarity and tone. Suggest concise edits.\n\n' },
-]
+    { id: 'plan', label: 'Plan my day', description: 'Turn priorities into a plan', prompt: 'Help me plan my day. Ask one question at a time if you need more detail.' },
+    { id: 'draft', label: 'Draft a message', description: 'Get a friendly first draft', prompt: 'Draft a short, friendly message about ' },
+    { id: 'explain', label: 'Explain a concept', description: 'Learn with a practical example', prompt: 'Explain this concept simply, then give one practical example: ' },
+    { id: 'review', label: 'Review my writing', description: 'Improve clarity and tone', prompt: 'Review the text below for clarity and tone. Suggest concise edits.\n\n' },
+] as const
 
 export const LOCAL_AI_TITLE_CHARACTERS = 120
 export const LOCAL_AI_ROOM_PREFIX = 'local-ai:'
