@@ -59,6 +59,7 @@ export type SessionRoomsState = Pick<
   | 'roomRefinements'
   | 'roomScope'
   | 'roomSearchInputRef'
+  | 'roomSearchSummary'
   | 'saveLocalAIRename'
   | 'scheduledJobCount'
   | 'search'
@@ -558,6 +559,7 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     roomListRef: app.roomListRef,
     roomRefinements: app.roomRefinements,
     roomScope: app.roomScope,
+    roomSearchSummary: app.roomSearchSummary,
     roomSearchInputRef: app.roomSearchInputRef,
     scheduledJobCount: app.scheduledJobCount,
     search: app.search,
@@ -609,6 +611,7 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.roomRefinements,
     app.roomScope,
     app.roomSearchInputRef,
+    app.roomSearchSummary,
     app.scheduledJobCount,
     app.search,
     app.selectedRoom,

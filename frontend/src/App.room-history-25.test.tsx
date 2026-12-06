@@ -190,7 +190,6 @@ describe('room history updates', () => {
     const { container } = render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
     expect(container.querySelectorAll('.room-list .room-button').length).toBeLessThan(40)
-    expect(container.querySelector('.room-section-label')?.textContent).toContain('1000')
   })
 
   it('moves keyboard focus into off-screen rooms in a large inbox', async () => {

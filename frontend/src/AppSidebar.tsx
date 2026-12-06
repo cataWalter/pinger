@@ -111,7 +111,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   onSidebarWidthChange: (width: number) => void
 }) {
   const app = useSessionRooms()
-  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
+  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, roomSearchSummary, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
   const { aiEnabled, aiReplyDraftBatch, aiSuggestionBatch, busy, cancelAIDraftBatch, cancelAISuggestionBatch, hasEditTarget, generateNeedsReplyDrafts, generateUnansweredSuggestions, volatileAIDrafts } = app
   const draftBatchTitle = aiReplyDraftBatch.status === 'running'
     ? `Generating AI drafts: ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}`
@@ -148,7 +148,9 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   const scopeHasActive = isAllFilterActive || isNeedsReplyActive || roomScope === 'local-ai' || roomScope === 'archived'
   const refinementHasActive = isUnansweredActive || isFavoriteActive
   const roomEmpty = search.trim()
-    ? { title: 'No matching rooms', detail: 'Try a different name or clear your search.', icon: Search }
+    ? roomSearchSummary.pending
+      ? { title: 'Searching messages…', detail: 'Rooms with matching messages will appear here.', icon: Search }
+      : { title: 'No matching rooms', detail: 'Try a different name, message text, or clear your search.', icon: Search }
     : roomScope === 'archived'
       ? { title: 'No archived rooms', detail: 'Rooms you archive will appear here.', icon: Archive }
       : roomScope === 'local-ai'
@@ -179,7 +181,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
                 if (search) setSearch('')
                 else event.currentTarget.blur()
               }}
-              placeholder="Find a room"
+              placeholder="Search rooms and messages"
               aria-label="Find a room"
               spellCheck={false}
               autoCorrect="off"
@@ -213,7 +215,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             <kbd aria-hidden="true">{primaryModifierLabel()}⇧M</kbd>
           </button>
         )}
-        <div className="room-section-label"><span>{roomScope === 'archived' ? 'ARCHIVED' : roomScope === 'local-ai' ? 'AI CHATS' : 'ROOMS'}</span><span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{aiSuggestionBatch.notice && <span className="room-section-notice" role="status">{aiSuggestionBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running' || aiSuggestionBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}{roomScope === 'all' && roomRefinements.unanswered && <button className="room-archive-all" type="button" aria-label={aiSuggestionBatch.status === 'running' ? `Generating AI suggested replies, ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total} complete` : 'Generate AI suggested replies'} title={suggestionBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiSuggestionBatch.status === 'running' || aiReplyDraftBatch.status === 'running'} onClick={() => void generateUnansweredSuggestions()}><Sparkles size={13} /></button>}<span className="room-section-count">{filteredRooms.length.toString().padStart(2, '0')}</span></span></div>
+        <div className="room-section-label">{roomScope !== 'all' && <span>{roomScope === 'archived' ? 'ARCHIVED' : 'AI CHATS'}</span>}<span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{aiSuggestionBatch.notice && <span className="room-section-notice" role="status">{aiSuggestionBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running' || aiSuggestionBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}{roomScope === 'all' && roomRefinements.unanswered && <button className="room-archive-all" type="button" aria-label={aiSuggestionBatch.status === 'running' ? `Generating AI suggested replies, ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total} complete` : 'Generate AI suggested replies'} title={suggestionBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiSuggestionBatch.status === 'running' || aiReplyDraftBatch.status === 'running'} onClick={() => void generateUnansweredSuggestions()}><Sparkles size={13} /></button>}</span></div>
         {activeDraftBatch && (
           <div className="draft-progress">
             <div className="draft-progress-track" role="progressbar" aria-label={activeBatchLabel} aria-valuemin={0} aria-valuemax={activeBatchTotal} aria-valuenow={activeBatchCompleted} aria-valuetext={activeBatchValueText}>
@@ -221,6 +223,14 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             </div>
             <span className="draft-progress-text">{activeBatchText}</span>
             <button className="room-archive-all" type="button" aria-label={activeBatchCancelLabel} title={activeBatchCancelLabel} onClick={() => activeDraftBatch === 'draft' ? cancelAIDraftBatch() : cancelAISuggestionBatch()}><X size={13} /></button>
+          </div>
+        )}
+        {roomSearchSummary.active && (
+          <div className="room-search-status" aria-live="polite">
+            <span>{roomSearchSummary.nameMatches} by name</span>
+            <span aria-hidden="true">·</span>
+            <span>{roomSearchSummary.contentMatches} by conversation content</span>
+            {roomSearchSummary.pending && <span className="room-search-pending">Searching…</span>}
           </div>
         )}
         <VirtualRoomList

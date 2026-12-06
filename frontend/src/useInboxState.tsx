@@ -5,7 +5,7 @@ import { type Room } from '../bindings/mychat/desktop/models.js'
 import { DEFAULT_ACCENT_NAME, accentPaletteFor } from './accent'
 import { SYSTEM_THEME_NAME, themeIdForPreference } from './themes'
 import { isLocalAIRoomID, localAIChatIDFromRoomID, localAIChatToRoom, localAIFavoritePreference, localAIIncludeInAllPreference, localAIChatIcon, localAIRoomID } from './localAIChats'
-import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, rankQuickSwitcherRooms } from './appShared'
+import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, rankQuickSwitcherRooms, ROOM_SEARCH_CONTENT_RANK, roomSearchRank, type RoomSearchSummary } from './appShared'
 import type { RoomContextMenuState } from './uiOverlayStore'
 import type { useTimelineHistory } from './useTimelineHistory'
 
@@ -117,22 +117,39 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     const query = search.trim().toLowerCase()
     const today = Date.now()
     const pinFavorites = preferenceString(preferences, 'sidebar.pinned_style', 'Top of list') === 'Top of list'
-    return listRooms.filter((room) => {
-      const matchesQuery = !query || `${room.name} ${room.id} ${room.preview}`.toLowerCase().includes(query) || contentRoomIDs.has(room.id)
+    return listRooms.flatMap((room) => {
+      const rank = query ? roomSearchRank(room, query, contentRoomIDs) : 0
+      if (rank === null) return []
       const localAI = isLocalAIRoomID(room.id)
       const archived = !localAI && preferenceBoolean(preferences, archivedPreferenceKey(room.id, room.accountId))
       const matchesArchive = roomScope === 'local-ai' ? localAI : roomScope === 'archived' ? archived : !archived || Boolean(query)
       const matchesRefinements = (!roomRefinements.unanswered || (!localAI && isUnansweredRoom(room)))
         && (!roomRefinements.needsReply || isNeedsReplyRoom(room))
         && (!roomRefinements.favorite || room.favorite)
-      return matchesQuery && matchesArchive && matchesRefinements
+      return matchesArchive && matchesRefinements ? [{ room, rank }] : []
     }).sort((left, right) => {
+      // Name matches stay ahead of content matches; favorites and activity only order ties.
+      if (left.rank !== right.rank) return left.rank - right.rank
       const favoriteOrder = pinFavorites
-        ? Number(right.favorite) - Number(left.favorite)
+        ? Number(right.room.favorite) - Number(left.room.favorite)
         : 0
-      return favoriteOrder || compareRoomActivity(left, right, today)
-    })
+      return favoriteOrder || compareRoomActivity(left.room, right.room, today)
+    }).map(({ room }) => room)
   }, [listRooms, search, contentRoomIDs, preferences, roomScope, roomRefinements, archivedPreferenceKey])
+  const roomSearchSummary = useMemo<RoomSearchSummary>(() => {
+    const query = contentQuery.toLowerCase()
+    if (!query) return { active: false, nameMatches: 0, contentMatches: 0, pending: false }
+    const nameMatches = filteredRooms.filter((room) => {
+      const rank = roomSearchRank(room, query, contentRoomIDs)
+      return rank !== null && rank < ROOM_SEARCH_CONTENT_RANK
+    }).length
+    return {
+      active: true,
+      nameMatches,
+      contentMatches: filteredRooms.length - nameMatches,
+      pending: contentMatches.query !== contentQuery || contentMatches.accountID !== activeAccountID,
+    }
+  }, [activeAccountID, contentMatches, contentQuery, contentRoomIDs, filteredRooms])
   // The open private chat takes the highlight, because the Matrix selection is cleared while it is open.
   const activeListRoomID = localAIChatOpen ? (localAIChatId ? localAIRoomID(localAIChatId) : '') : selectedRoomID
   const quickSwitcherRooms = useMemo(() => rankQuickSwitcherRooms(rooms, quickSwitcherQuery), [rooms, quickSwitcherQuery])
@@ -185,5 +202,5 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     const minutes = Number(preferenceString(preferences, key, String(fallback)))
     return Number.isInteger(minutes) && minutes >= 1 && minutes <= 10080 ? minutes : fallback
   }
-  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, listRooms, filteredRooms, activeListRoomID, quickSwitcherRooms, needsReplyCount, getRoomContextMenuState, scheduledJobCount, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage, defaultScheduleDelayMinutes }
+  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, listRooms, filteredRooms, roomSearchSummary, activeListRoomID, quickSwitcherRooms, needsReplyCount, getRoomContextMenuState, scheduledJobCount, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage, defaultScheduleDelayMinutes }
 }
