@@ -270,7 +270,7 @@ describe('browser smoke: performance', () => {
     expect(timeline.querySelector('.media-preview')).toBeNull()
     expect(getComputedStyle(timeline).backgroundImage).toBe('none')
 
-    fireEvent.click(within(timeline).getByRole('button', { name: 'Open image photo.png' }))
+    fireEvent.click(await within(timeline).findByRole('button', { name: 'Open image photo.png' }))
     const viewer = screen.getByRole('dialog', { name: 'Preview photo.png' })
     const encodedRoom = encodeURIComponent(rooms[0].id)
     expect(within(viewer).getByRole('img', { name: 'photo.png' }).getAttribute('src')).toBe(`/media/matrix/${encodedRoom}/%24image`)
