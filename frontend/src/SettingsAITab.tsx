@@ -175,7 +175,7 @@ function localHealthText(entry: LocalEndpointHealth | undefined) {
 async function loadLocalEndpointHealth(endpoints: string[]): Promise<Record<string, LocalEndpointHealth>> {
   if (endpoints.length === 0) return {}
   try {
-    const statuses = await AppService.LocalAIEndpointHealth(endpoints)
+    const statuses = (await AppService.LocalAIEndpointHealth(endpoints)) ?? []
     const next: Record<string, LocalEndpointHealth> = {}
     endpoints.forEach((endpoint, index) => {
       const entry = statuses[index]
