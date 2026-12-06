@@ -340,4 +340,14 @@ func TestEditedImageServesReplacementMedia(t *testing.T) {
 	if string(data) != "replacement-webp" || mimeType != "image/webp" {
 		t.Fatalf("opened media = %q (%q), want replacement data and image/webp", data, mimeType)
 	}
+
+	preview, previewMIME, err := client.OpenMediaPreviewForEvent(ctx, roomID, eventID)
+	if err != nil {
+		t.Fatalf("open edited image preview: %v", err)
+	}
+	previewData, _ := io.ReadAll(preview)
+	_ = preview.Close()
+	if string(previewData) != "replacement-webp" || previewMIME != "image/webp" {
+		t.Fatalf("preview media = %q (%q), want replacement data and image/webp", previewData, previewMIME)
+	}
 }
