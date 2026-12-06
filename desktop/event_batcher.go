@@ -339,10 +339,6 @@ func (b *EventBatcher) Flush() {
 		return
 	}
 
-	clear(b.typingIndexes)
-	for index, typing := range b.buffer.TypingUpdates {
-		b.typingIndexes[typing.RoomID] = index
-	}
 	// Wails queues event data asynchronously, so emitted slices must not alias the reusable accumulator.
 	payload := BatchedPayload{
 		NewMessages:      cloneBatchPrefix(b.buffer.NewMessages, messageCount),
@@ -364,6 +360,10 @@ func (b *EventBatcher) Flush() {
 	clear(b.receiptIndexes)
 	for index, receipt := range b.buffer.ReadReceipts {
 		b.receiptIndexes[receipt.RoomID] = index
+	}
+	clear(b.typingIndexes)
+	for index, typing := range b.buffer.TypingUpdates {
+		b.typingIndexes[typing.RoomID] = index
 	}
 	emit := b.emit
 	flushAgain := b.pendingEvents >= b.maxBatchSize
