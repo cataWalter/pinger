@@ -89,6 +89,21 @@ func TestEventBatcherDeduplicatesReceiptsAndPreservesRoomUpdates(t *testing.T) {
 	}
 }
 
+func TestEventBatcherTypingIndexesStayValidAfterFlush(t *testing.T) {
+	batcher, emissions := newRecordingEventBatcher(time.Hour)
+	batcher.EnqueueTyping(TypingItem{RoomID: "!a:example.org"})
+	batcher.EnqueueTyping(TypingItem{RoomID: "!b:example.org"})
+	batcher.Flush()
+	<-emissions
+
+	batcher.EnqueueTyping(TypingItem{RoomID: "!b:example.org"})
+	batcher.Flush()
+	event := <-emissions
+	if len(event.payload.TypingUpdates) != 1 || event.payload.TypingUpdates[0].RoomID != "!b:example.org" {
+		t.Fatalf("typing updates = %+v, want one update for the room", event.payload.TypingUpdates)
+	}
+}
+
 func TestEventBatcherFlushesImmediatelyAtMaximumSize(t *testing.T) {
 	batcher, emissions := newRecordingEventBatcher(time.Hour)
 	batcher.maxBatchSize = 2
