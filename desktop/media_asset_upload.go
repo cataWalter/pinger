@@ -129,6 +129,10 @@ func mediaAssetContentType(file *os.File, declared string) (string, error) {
 	}
 	head := buffer[:read]
 	detected := http.DetectContentType(head)
+	// net/http's sniffer does not recognize WebP, so check the RIFF/WEBP container header explicitly.
+	if detected == "application/octet-stream" && len(head) >= 12 && string(head[0:4]) == "RIFF" && string(head[8:12]) == "WEBP" {
+		return "image/webp", nil
+	}
 	if detected == "application/octet-stream" && len(head) >= 12 && string(head[4:8]) == "ftyp" {
 		switch string(head[8:12]) {
 		case "avif", "avis":
