@@ -8,7 +8,6 @@ import { VerificationDialog } from './VerificationDialog'
 import { AppService } from '../bindings/mychat/desktop'
 import { languageName, roomLearningLanguageChoice, roomLearningLanguageKey, roomTutorLanguageChoice, roomTutorLanguageKey } from './aiSettings'
 import { DialogPresence } from './DialogPresence'
-import { ConfirmDialog } from './ConfirmDialog'
 import { useOverlays } from './AppDomainContexts'
 import { useSettings } from './SettingsContext'
 import { useQuickSwitcherOpen } from './uiOverlayStore'
@@ -208,16 +207,6 @@ export const AppDialogs = memo(function AppDialogs() {
     </DialogPresence>
     <DialogPresence open={!!profilePhotoPreview}>{profilePhotoPreview && <ProfilePhotoViewer source={profilePhotoPreview.source} label={profilePhotoPreview.label} onClose={() => setProfilePhotoPreview(null)} />}</DialogPresence>
     {snapshot.verification && <VerificationDialog key={snapshot.verification.transactionId} verification={snapshot.verification} />}
-    {app.onlineAIConfirmation && (
-      <ConfirmDialog
-        title={app.onlineAIConfirmation.title}
-        message={app.onlineAIConfirmation.message}
-        confirmLabel="Send"
-        rememberLabel="Remember for this session"
-        onCancel={() => app.resolveOnlineAIConfirmation(false)}
-        onConfirm={(remember) => app.resolveOnlineAIConfirmation(true, remember)}
-      />
-    )}
     <div className="drop-overlay" role="status"><div><Upload size={21} /><span>{selectedRoom ? `Add files to ${selectedRoom.name || selectedRoom.id}` : 'Select a room to upload files'}</span></div></div>
     </>
   )

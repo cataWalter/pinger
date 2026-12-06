@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, type FormEvent } from 'react'
 import { AppService, LanguageTutorService } from '../bindings/mychat/desktop'
 import { type AIMessage, type Message } from '../bindings/mychat/desktop/models.js'
 import { type PromptMessage, endsWithAssistantTurn } from './aiPrompts'
-import { onlineAIEndpointOf, resolveAIFeatureTuning, resolveChatLearningLanguage, resolveChatTutorLanguage, textAIProviderOf, type AIFeatureID } from './aiSettings'
+import { resolveAIFeatureTuning, resolveChatLearningLanguage, resolveChatTutorLanguage, type AIFeatureID } from './aiSettings'
 import { type AIAcceptAction, type AIStreamHandler, type LanguageTutorState, describeError } from './appShared'
 import { clearParkedChatTranslations, parkChatTranslation, takeParkedChatTranslation } from './chatTranslationStash'
 import { DISK_CACHE_PREFERENCE, preferenceBoolean } from './preferences'
@@ -67,44 +67,7 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
     return resolveAIFeatureTuning(preferencesRef.current, featureID).prompt
   }
 
-  const [onlineAIConfirmation, setOnlineAIConfirmation] = useState<{ title: string; message: string; endpoint: string } | null>(null)
-  const rememberedOnlineEndpointsRef = useRef(new Set<string>())
-  const onlineAIConfirmationResolverRef = useRef<((confirmed: boolean) => void) | null>(null)
-
-  const resolveOnlineAIConfirmation = useCallback((confirmed: boolean, remember = false) => {
-    const resolve = onlineAIConfirmationResolverRef.current
-    onlineAIConfirmationResolverRef.current = null
-    setOnlineAIConfirmation((current) => {
-      if (confirmed && remember && current?.endpoint) rememberedOnlineEndpointsRef.current.add(current.endpoint)
-      return null
-    })
-    resolve?.(confirmed)
-  }, [])
-
-  useEffect(() => () => {
-    onlineAIConfirmationResolverRef.current?.(false)
-    onlineAIConfirmationResolverRef.current = null
-  }, [])
-
-  function confirmOnlineAIRequest(title: string, scope: string): Promise<boolean> {
-    const currentPreferences = preferencesRef.current
-    if (textAIProviderOf(currentPreferences) !== 'online') return Promise.resolve(true)
-    const endpoint = onlineAIEndpointOf(currentPreferences)
-    if (rememberedOnlineEndpointsRef.current.has(endpoint)) return Promise.resolve(true)
-    onlineAIConfirmationResolverRef.current?.(false)
-    return new Promise<boolean>((resolve) => {
-      onlineAIConfirmationResolverRef.current = resolve
-      setOnlineAIConfirmation({
-        title: `Send ${title} to online AI?`,
-        message: `${title} will send ${scope} to ${endpoint}.\n\nSend to this online service?`,
-        endpoint,
-      })
-    })
-  }
-
   async function runAIRequest(title: string, request: AIMessage[], featureID: AIFeatureID, sourceScope: string, acceptAction: AIAcceptAction = { kind: 'none' }): Promise<string> {
-    const scope = request.some((turn) => turn.role === 'assistant') ? `${sourceScope}, the previous AI exchange, and your follow-up` : sourceScope
-    if (!(await confirmOnlineAIRequest(title, scope))) return ''
     const requestID = newAIRequestID()
     const tuning = resolveAIFeatureTuning(preferencesRef.current, featureID)
     activeAIRequestRef.current = requestID
@@ -224,7 +187,6 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
       setError('Set up AI in Settings > AI to use Language Tutor.')
       return
     }
-    if (!(await confirmOnlineAIRequest('Language Tutor', mode === 'draft' ? 'your draft and language settings' : 'the selected message and language settings'))) return
     const learningLanguage = resolveChatLearningLanguage(preferences, selectedRoomID)
     const explanation = resolveChatTutorLanguage(preferences, selectedRoomID)
     // A new run replaces the one in progress.
@@ -257,5 +219,5 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
     languageTutorRequestRef.current = ''
     setLanguageTutorState(null)
   }
-  return { ...app, promptMessages, hasAIConversationContext, newAIRequestID, registerAIStream, cancelAIRequest, aiInstructions, onlineAIConfirmation, resolveOnlineAIConfirmation, confirmOnlineAIRequest, runAIRequest, stopAIRequest, regenerateAIResult, setAIFollowUp, sendAIFollowUp, generateImageToRoom, approveGeneratedImage, stopImageGeneration, analyzeWithLanguageTutor, closeLanguageTutor }
+  return { ...app, promptMessages, hasAIConversationContext, newAIRequestID, registerAIStream, cancelAIRequest, aiInstructions, runAIRequest, stopAIRequest, regenerateAIResult, setAIFollowUp, sendAIFollowUp, generateImageToRoom, approveGeneratedImage, stopImageGeneration, analyzeWithLanguageTutor, closeLanguageTutor }
 }

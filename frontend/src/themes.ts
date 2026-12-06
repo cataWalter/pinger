@@ -27,6 +27,7 @@ export const themes: ThemeDefinition[] = [
   { name: 'Slate', id: 'slate', mode: 'dark', bubbleColor: '#5f7592' },
   { name: 'Solarized', id: 'solarized', mode: 'light', bubbleColor: '#268bd2' },
   { name: 'Sepia', id: 'sepia', mode: 'light', bubbleColor: '#8a5a2b' },
+  { name: 'Neon', id: 'neon', mode: 'dark', bubbleColor: '#ff00ff' },
 ]
 
 export interface ThemePalette {
@@ -86,6 +87,10 @@ const themePalettes: Record<string, ThemePalette> = {
   sepia: {
     canvas: '#f2eadc', surface: '#fcf7ee', panel: '#f6efe2', text: '#493b2e', muted: '#75624f', border: '#dfd2bd',
     sidebar: '#443429', sidebarText: '#fff5e6', sidebarMuted: '#d6c5ad', danger: '#a93531',
+  },
+  neon: {
+    canvas: '#121212', surface: '#1a1a1a', panel: '#252525', text: '#ffffff', muted: '#555555', border: '#333333',
+    sidebar: '#252525', sidebarText: '#ffffff', sidebarMuted: '#555555', danger: '#ff0066',
   },
 }
 

@@ -24,6 +24,7 @@ const presetAccents = [
   { name: 'Ocean', base: '#28718f', bright: '#3d91ad', soft: 'rgba(40, 113, 143, 0.15)' },
   { name: 'Rose', base: '#a74761', bright: '#c45f79', soft: 'rgba(167, 71, 97, 0.15)' },
   { name: 'Gold', base: '#98702d', bright: '#b58d45', soft: 'rgba(152, 112, 45, 0.16)' },
+  { name: 'Neon', base: '#ff00ff', bright: '#ff0066', soft: 'rgba(255, 0, 255, 0.15)' },
 ]
 
 export const accentPresets: AccentPalette[] = presetAccents.map((palette) => ({

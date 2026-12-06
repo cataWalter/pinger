@@ -143,6 +143,7 @@ describe('room history updates', () => {
       'Slate (dark)',
       'Solarized (light)',
       'Sepia (light)',
+      'Neon (dark)',
     ])
 
     await user.selectOptions(themeSelect, 'VS Code')

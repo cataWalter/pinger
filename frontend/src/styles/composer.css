@@ -406,7 +406,7 @@
 }
 
 .composer-context.is-editing .composer-context-icon {
-  color: #26320c;
+  color: var(--on-signal, #26320c);
   background: var(--signal-soft);
 }
 
@@ -570,14 +570,14 @@
 }
 
 .suggested-replies-actions .composer-assist-button:last-child {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
 }
 
 .suggested-replies-actions .composer-assist-button:last-child:hover:not(:disabled),
 .suggested-replies-actions .composer-assist-button:last-child:focus-visible {
-  color: #fff;
+  color: var(--paper);
   background: var(--ink-soft);
   border-color: var(--ink-soft);
 }

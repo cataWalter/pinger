@@ -286,6 +286,30 @@
   overflow-wrap: anywhere;
 }
 
+.settings-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-list-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+}
+
+.settings-list-item .account-details {
+  padding: 0;
+}
+
+.settings-list-item .settings-note {
+  margin: 0;
+}
+
 .keyboard-shortcut-list {
   display: grid;
   gap: 0;

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_ACCENT_NAME, accentCssVariables, accentPaletteFor, accentPresets, isAccentHex } from './accent'
 
 describe('accent palettes', () => {
-  it('keeps the four presets and falls back to the default for unknown values', () => {
-    expect(accentPresets.map((palette) => palette.name)).toEqual(['Forest', 'Ocean', 'Rose', 'Gold'])
+  it('keeps the five presets and falls back to the default for unknown values', () => {
+    expect(accentPresets.map((palette) => palette.name)).toEqual(['Forest', 'Ocean', 'Rose', 'Gold', 'Neon'])
     expect(DEFAULT_ACCENT_NAME).toBe('Ocean')
     expect(accentPaletteFor('Blue').name).toBe('Ocean')
     expect(accentPaletteFor('Rose').base).toBe('#a74761')

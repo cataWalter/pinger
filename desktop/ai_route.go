@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 )
 
 // aiRoute is the provider, endpoint, and model one AI call uses.
+// fallbacks lists backup online routes tried, in order, when this route fails with an infrastructure error.
 type aiRoute struct {
 	client     *http.Client
 	provider   AIProvider
@@ -18,6 +20,7 @@ type aiRoute struct {
 	model      string
 	health     *aiHealthTracker
 	emitStatus func(AIProviderHealthStatus)
+	fallbacks  []aiRoute
 }
 
 // aiLocalRoute targets the loopback endpoint in ai.endpoint. Voice transcription, image generation, and tone checks always use it.
@@ -30,12 +33,15 @@ func aiLocalRoute(preferences map[string]any) (aiRoute, error) {
 	if err != nil {
 		return aiRoute{}, errors.New("the AI endpoint must be a localhost HTTP URL in Settings > AI")
 	}
-	return aiRoute{
+	route := aiRoute{
 		client:   aiLocalHTTPClient,
 		provider: AIProviderOpenAICompatible,
 		endpoint: parsed.String(),
 		model:    strings.TrimSpace(stringPreference(preferences, "ai.model", "")),
-	}, nil
+	}
+	// Backup local servers in ai.local.fallback_endpoints are tried in order when the primary server fails.
+	route.fallbacks = aiLocalFallbackRoutes(preferences, route)
+	return route, nil
 }
 
 // aiOnlineRoute targets the online service in ai.online.*. It requires consent to that endpoint, a saved key,
@@ -56,7 +62,10 @@ func aiOnlineRoute(preferences map[string]any) (aiRoute, error) {
 	if err != nil {
 		return aiRoute{}, err
 	}
-	return aiRoute{client: onlineAIClient(host, key), provider: AIProviderOnline, endpoint: endpoint, model: model}, nil
+	route := aiRoute{client: onlineAIClient(host, key), provider: AIProviderOnline, endpoint: endpoint, model: model}
+	// Backup services only join the chain; they never replace the primary and never fall back to a local model.
+	route.fallbacks = aiOnlineFallbackRoutes(preferences, route)
+	return route, nil
 }
 
 // aiFeatureRoute sends text features such as suggested replies, the Language Tutor, and AIComplete to the provider in ai.provider.
@@ -68,7 +77,8 @@ func aiFeatureRoute(preferences map[string]any) (aiRoute, error) {
 }
 
 // aiChatRoute sends chat to the provider in ai.provider. Local chat falls back to Ollama when ai.endpoint is unset.
-// Online chat never falls back, so a failed online request is reported instead of being answered locally.
+// Online chat fails over between the configured online services, but never falls back to a local model,
+// so a failed online request is reported instead of being answered locally.
 func aiChatRoute(preferences map[string]any) (aiRoute, error) {
 	if stringPreference(preferences, aiProviderPreference, aiProviderLocal) == aiProviderOnline {
 		return aiOnlineRoute(preferences)
@@ -77,14 +87,50 @@ func aiChatRoute(preferences map[string]any) (aiRoute, error) {
 	if err != nil {
 		return aiRoute{}, err
 	}
-	return aiRoute{client: aiLocalHTTPClient, provider: provider, endpoint: endpoint.String(), model: model}, nil
+	route := aiRoute{client: aiLocalHTTPClient, provider: provider, endpoint: endpoint.String(), model: model}
+	route.fallbacks = aiLocalFallbackRoutes(preferences, route)
+	return route, nil
 }
 
-// complete runs one request on the route.
+// complete runs one request on the route, falling over to its backup servers (local or online) when the primary
+// fails with an infrastructure error (network, timeout, rate limit, auth, or server error) before any
+// text was streamed. Cancellations and post-stream failures are reported instead of retried, because a
+// partial answer is already on screen and retrying would duplicate it.
 func (r aiRoute) complete(ctx context.Context, messages []AIMessage, options aiCompletionOptions, onChunk func(string)) (string, error) {
+	attempts := make([]aiRoute, 0, len(r.fallbacks)+1)
+	attempts = append(attempts, r)
+	attempts = append(attempts, r.fallbacks...)
+	var result string
+	var err error
+	for i, route := range attempts {
+		streamed := false
+		chunk := onChunk
+		if onChunk != nil {
+			chunk = func(text string) {
+				streamed = true
+				onChunk(text)
+			}
+		}
+		result, err = route.completeOnce(ctx, messages, options, chunk)
+		if err == nil {
+			return result, nil
+		}
+		if ctx.Err() != nil || streamed || !isAIFailoverError(err) || i == len(attempts)-1 {
+			return result, err
+		}
+		logging.For("ai").Warn().Err(err).
+			Str("failed_endpoint", route.endpoint).
+			Str("next_endpoint", attempts[i+1].endpoint).
+			Msg("AI request failed; falling over to the next server")
+	}
+	return result, err
+}
+
+// completeOnce runs one request on a single route and records the outcome in the health tracker.
+func (r aiRoute) completeOnce(ctx context.Context, messages []AIMessage, options aiCompletionOptions, onChunk func(string)) (string, error) {
 	if r.health != nil {
 		if status, coolingDown := r.health.checkCooldown(r.provider, r.endpoint, time.Now()); coolingDown {
-			return "", formatCooldownError(status)
+			return "", fmt.Errorf("%w: %s", errAIRouteCooldown, formatCooldownError(status))
 		}
 	}
 	startedAt := time.Now()

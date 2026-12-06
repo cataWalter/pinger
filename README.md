@@ -79,7 +79,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 **Appearance**
 
-- System default plus eleven themes — Light, Dark, VS Code, OLED black, Bosco, Rosa, Dracula, Midnight, Slate, Solarized, Sepia — with visual previews, independent accent palettes, and chat wallpapers. Existing theme names and custom colors are preserved; text and focus colors are derived for readability.
+- System default plus twelve themes — Light, Dark, VS Code, OLED black, Bosco, Rosa, Dracula, Midnight, Slate, Solarized, Sepia, Neon — with visual previews, independent accent palettes, and chat wallpapers. Existing theme names and custom colors are preserved; text and focus colors are derived for readability.
 - Font size (Small/Medium/Large), app zoom 75–125% (`Ctrl`/`⌘` + `+` / `-` / `0`), compact chat list, room previews, unread badges, network labels for bridged chats, favorite placement (top of list or star only), message animations, 24-hour or relative timestamps, optional hiding of media and deleted messages, balanced line wrapping, and a pointer cursor on clickable controls.
 - Motion is restrained and follows the OS reduced-motion preference. Message entrances apply only to new visible arrivals, not history loads, older-page prepends, or receipt updates.
 - Low-spec mode (Settings → Appearance → Performance) minimizes CPU, RAM, and GPU usage: it keeps fewer rooms and messages in memory, skips heavy markdown highlighting, audio waveform decoding, automatic link previews, and background language detection, loads images only when opened, flattens decorative gradients/effects, and tightens Go garbage collection and event batching. Links, media controls, spinners, focus rings, and Incognito mode still work. Use the **Restart Pinger** button in Settings after toggling to remove the native glass backdrop on macOS or turn off WebView GPU rendering on Windows and Linux.
@@ -278,6 +278,8 @@ go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -checks='SA*' -tags sqlite_fts5
 go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 -tags sqlite_fts5,goolm ./...
 go build -tags "sqlite_fts5 goolm" .
 ```
+
+`go build ./...` without `-tags goolm` pulls in the native `libolm` C dependency (`olm/olm.h`); always pass `-tags goolm` (or set `GOFLAGS=-tags=goolm`) to use the pure-Go implementation.
 
 CI also runs 30-second, two-worker fuzz campaigns for local AI endpoint validation, media path parsing, and Matrix message content. To run one locally, use `go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzMessageFromEvent$' -fuzztime=30s -parallel=2`; the other targets are `FuzzValidateLocalHTTPEndpoint` in `./preferences` and `FuzzParseMediaAssetPath` in `./desktop`.
 

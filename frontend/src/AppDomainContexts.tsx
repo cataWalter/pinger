@@ -9,12 +9,14 @@ export type SessionRoomsState = Pick<
   | 'aiEnabled'
   | 'aiInstructions'
   | 'aiReplyDraftBatch'
+  | 'aiSuggestionBatch'
   | 'answeredShortcut'
   | 'appZoom'
   | 'applyBulkRoomAction'
   | 'applyMenuFilter'
   | 'busy'
   | 'cancelAIDraftBatch'
+  | 'cancelAISuggestionBatch'
   | 'chatExport'
   | 'clearRoomSelection'
   | 'connectionProblem'
@@ -24,6 +26,7 @@ export type SessionRoomsState = Pick<
   | 'exportSelectedRoomChat'
   | 'filteredRooms'
   | 'generateNeedsReplyDrafts'
+  | 'generateUnansweredSuggestions'
   | 'getRoomContextMenuState'
   | 'handleMarkAnsweredKeyDown'
   | 'inviteBusyRoomID'
@@ -283,7 +286,6 @@ export type OverlaysState = Pick<
   | 'mediaGalleryOpen'
   | 'mediaGalleryScanned'
   | 'messages'
-  | 'onlineAIConfirmation'
   | 'openMediaGallery'
   | 'persistRoomAgents'
   | 'preferences'
@@ -297,7 +299,6 @@ export type OverlaysState = Pick<
   | 'regenerateAIResult'
   | 'resetAccountWorkspace'
   | 'resolveMediaApproval'
-  | 'resolveOnlineAIConfirmation'
   | 'roomAgents'
   | 'roomChatGoal'
   | 'roomDrafts'
@@ -377,11 +378,13 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     applyBulkRoomAction: (...args: Parameters<AppState['applyBulkRoomAction']>) => latestAppRef.current.applyBulkRoomAction(...args),
     applyMenuFilter: (...args: Parameters<AppState['applyMenuFilter']>) => latestAppRef.current.applyMenuFilter(...args),
     cancelAIDraftBatch: () => latestAppRef.current.cancelAIDraftBatch(),
+    cancelAISuggestionBatch: () => latestAppRef.current.cancelAISuggestionBatch(),
     clearRoomSelection: () => latestAppRef.current.clearRoomSelection(),
     createLocalAIAgent: (...args: Parameters<AppState['createLocalAIAgent']>) => latestAppRef.current.createLocalAIAgent(...args),
     deleteLocalAIChat: (...args: Parameters<AppState['deleteLocalAIChat']>) => latestAppRef.current.deleteLocalAIChat(...args),
     exportSelectedRoomChat: () => latestAppRef.current.exportSelectedRoomChat(),
     generateNeedsReplyDrafts: () => latestAppRef.current.generateNeedsReplyDrafts(),
+    generateUnansweredSuggestions: () => latestAppRef.current.generateUnansweredSuggestions(),
     getRoomContextMenuState: (...args: Parameters<AppState['getRoomContextMenuState']>) => latestAppRef.current.getRoomContextMenuState(...args),
     handleMarkAnsweredKeyDown: (...args: Parameters<AppState['handleMarkAnsweredKeyDown']>) => latestAppRef.current.handleMarkAnsweredKeyDown(...args),
     markRoomAnswered: (...args: Parameters<AppState['markRoomAnswered']>) => latestAppRef.current.markRoomAnswered(...args),
@@ -480,7 +483,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     regenerateAIResult: () => latestAppRef.current.regenerateAIResult(),
     resetAccountWorkspace: (...args: Parameters<AppState['resetAccountWorkspace']>) => latestAppRef.current.resetAccountWorkspace(...args),
     resolveMediaApproval: (...args: Parameters<AppState['resolveMediaApproval']>) => latestAppRef.current.resolveMediaApproval(...args),
-    resolveOnlineAIConfirmation: (...args: Parameters<AppState['resolveOnlineAIConfirmation']>) => latestAppRef.current.resolveOnlineAIConfirmation(...args),
     runImproveDraft: () => latestAppRef.current.runImproveDraft(),
     saveAgentProfile: (...args: Parameters<AppState['saveAgentProfile']>) => latestAppRef.current.saveAgentProfile(...args),
     sendAIFollowUp: (...args: Parameters<AppState['sendAIFollowUp']>) => latestAppRef.current.sendAIFollowUp(...args),
@@ -525,6 +527,7 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     aiEnabled: app.aiEnabled,
     aiInstructions: app.aiInstructions,
     aiReplyDraftBatch: app.aiReplyDraftBatch,
+    aiSuggestionBatch: app.aiSuggestionBatch,
     answeredShortcut: app.answeredShortcut,
     appZoom: app.appZoom,
     busy: app.busy,
@@ -574,6 +577,7 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.aiEnabled,
     app.aiInstructions,
     app.aiReplyDraftBatch,
+    app.aiSuggestionBatch,
     app.appZoom,
     app.answeredShortcut,
     app.busy,
@@ -833,7 +837,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     mediaGalleryOpen: app.mediaGalleryOpen,
     mediaGalleryScanned: app.mediaGalleryScanned,
     messages: app.messages,
-    onlineAIConfirmation: app.onlineAIConfirmation,
     preferences: app.preferences,
     profilePhotoPreview: app.profilePhotoPreview,
     quickSwitcherIndex: app.quickSwitcherIndex,
@@ -897,7 +900,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.mediaGalleryOpen,
     app.mediaGalleryScanned,
     app.messages,
-    app.onlineAIConfirmation,
     app.preferences,
     app.profilePhotoPreview,
     app.quickSwitcherIndex,

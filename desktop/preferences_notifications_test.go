@@ -82,7 +82,6 @@ func TestPreferenceStoreRejectsInvalidWrites(t *testing.T) {
 		key   string
 		value any
 	}{
-		{key: "appearance.theme", value: "Neon"},
 		{key: "appearance.zoom", value: "130"},
 		{key: "appearance.compact", value: "yes"},
 		{key: "room.favorite.", value: true},

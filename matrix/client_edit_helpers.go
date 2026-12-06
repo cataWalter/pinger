@@ -1,11 +1,13 @@
 package matrix
 
 import (
+	"context"
 	"encoding/json"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"maunium.net/go/mautrix/event"
 	"sort"
 	"strings"
 )
@@ -42,6 +44,7 @@ func latestEdit(edits []*database.Event) *database.Event {
 }
 
 // applyEditedBody shows the replacement text, because gomuks only swaps in m.new_content when LastEditRef is set.
+// Replacement media (file, info, thumbnail) replaces the original's media so the timeline and /media/ requests use the same blob.
 // Decrypted E2EE messages also carry Encrypted, so only skip them when the original or the edit failed to decrypt.
 func applyEditedBody(message *Message, original, edit *database.Event) {
 	if message.Redacted || message.DecryptionError != "" || edit.DecryptionError != "" ||
@@ -56,6 +59,42 @@ func applyEditedBody(message *Message, original, edit *database.Event) {
 	}
 	message.Body = edited.Body
 	message.FormattedBody = edited.FormattedBody
+	if edited.MediaURI != "" {
+		message.MediaURI = edited.MediaURI
+		message.MediaMIME = edited.MediaMIME
+		message.MediaSize = edited.MediaSize
+		message.MediaWidth = edited.MediaWidth
+		message.MediaHeight = edited.MediaHeight
+		message.MediaEncrypted = edited.MediaEncrypted
+		message.MediaDurationMs = edited.MediaDurationMs
+		message.MediaType = edited.MediaType
+		message.MediaThumbnailURI = edited.MediaThumbnailURI
+		message.MediaThumbnailEncrypted = edited.MediaThumbnailEncrypted
+		message.MediaName = edited.MediaName
+	}
+}
+
+// latestEditFor returns the newest replacement of original, or nil when it was never edited.
+func (c *Client) latestEditFor(ctx context.Context, original *database.Event) (*database.Event, error) {
+	rowsByOriginal, err := c.engine.DB.Event.GetEditRowIDs(ctx, original.RoomID, original.ID)
+	if err != nil {
+		return nil, err
+	}
+	rowIDs := rowsByOriginal[original.ID]
+	if len(rowIDs) == 0 {
+		return nil, nil
+	}
+	edits, err := c.engine.DB.Event.GetByRowIDs(ctx, rowIDs...)
+	if err != nil {
+		return nil, err
+	}
+	var replacements []*database.Event
+	for _, edit := range edits {
+		if edit != nil && edit.RelationType == event.RelReplace && edit.RedactedBy == "" {
+			replacements = append(replacements, edit)
+		}
+	}
+	return latestEdit(replacements), nil
 }
 
 func editHistoryWithEvents(evt *database.Event, edits []*database.Event) []string {

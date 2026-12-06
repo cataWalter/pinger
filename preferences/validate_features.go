@@ -190,6 +190,67 @@ func validateAIAgentCollection(serialized string) error {
 	return nil
 }
 
+// validateAIFallbackServices checks a serialized list of online AI backup services.
+// Each entry must be a valid HTTPS endpoint plus an optional model and a consent flag.
+func validateAIFallbackServices(serialized string) error {
+	if strings.TrimSpace(serialized) == "" {
+		return nil
+	}
+	const maxServices = 5
+	var services []struct {
+		Endpoint string `json:"endpoint"`
+		Model    string `json:"model"`
+		Consent  bool   `json:"consent"`
+	}
+	if err := json.Unmarshal([]byte(serialized), &services); err != nil {
+		return fmt.Errorf("online AI backup services must be a JSON list: %w", err)
+	}
+	if len(services) > maxServices {
+		return fmt.Errorf("online AI backup services may contain at most %d services", maxServices)
+	}
+	seen := make(map[string]struct{}, len(services))
+	for _, service := range services {
+		if err := ValidateOnlineAIEndpoint(service.Endpoint); err != nil {
+			return err
+		}
+		if _, duplicate := seen[service.Endpoint]; duplicate {
+			return errors.New("online AI backup service endpoints must be unique")
+		}
+		seen[service.Endpoint] = struct{}{}
+	}
+	return nil
+}
+
+// validateAILocalFallbackEndpoints checks a serialized list of local AI backup servers.
+// Each entry must be a localhost HTTP endpoint without a path, plus an optional model.
+func validateAILocalFallbackEndpoints(serialized string) error {
+	if strings.TrimSpace(serialized) == "" {
+		return nil
+	}
+	const maxServers = 5
+	var servers []struct {
+		Endpoint string `json:"endpoint"`
+		Model    string `json:"model"`
+	}
+	if err := json.Unmarshal([]byte(serialized), &servers); err != nil {
+		return fmt.Errorf("local AI backup servers must be a JSON list: %w", err)
+	}
+	if len(servers) > maxServers {
+		return fmt.Errorf("local AI backup servers may contain at most %d servers", maxServers)
+	}
+	seen := make(map[string]struct{}, len(servers))
+	for _, server := range servers {
+		if err := ValidateLocalHTTPEndpoint(server.Endpoint); err != nil {
+			return err
+		}
+		if _, duplicate := seen[server.Endpoint]; duplicate {
+			return errors.New("local AI backup server endpoints must be unique")
+		}
+		seen[server.Endpoint] = struct{}{}
+	}
+	return nil
+}
+
 func oneOf(value any, choices ...string) bool {
 	actual, ok := value.(string)
 	if !ok {

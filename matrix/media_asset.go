@@ -90,6 +90,15 @@ func (c *Client) openMediaFileForEvent(ctx context.Context, roomID, eventID stri
 	if message.DecryptionError != "" {
 		return nil, "", fmt.Errorf("decrypt Matrix media event: %s", message.DecryptionError)
 	}
+	if ok && !message.Redacted {
+		latest, editErr := c.latestEditFor(ctx, storedEvent)
+		if editErr != nil {
+			return nil, "", fmt.Errorf("read Matrix media edits: %w", editErr)
+		}
+		if latest != nil {
+			applyEditedBody(&message, storedEvent, latest)
+		}
+	}
 	if !ok || message.Redacted || message.MediaURI == "" {
 		return nil, "", ErrMediaNotFound
 	}

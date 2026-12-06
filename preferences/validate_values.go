@@ -125,6 +125,18 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 		if endpoint != "" {
 			return ValidateOnlineAIEndpoint(endpoint)
 		}
+	case "ai.online.fallback_services":
+		serialized, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("preference %q must be a JSON string", key)
+		}
+		return validateAIFallbackServices(serialized)
+	case "ai.local.fallback_endpoints":
+		serialized, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("preference %q must be a JSON string", key)
+		}
+		return validateAILocalFallbackEndpoints(serialized)
 	case "ai.model", "ai.transcription_model", "ai.online.model", "ai.online.consent_endpoint", "appearance.bubble_color", "audio.input_device":
 		if _, ok := value.(string); !ok {
 			return fmt.Errorf("preference %q must be a string", key)
@@ -222,7 +234,7 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 			return errors.New("sounds.effects has an unsupported value")
 		}
 	case "appearance.theme":
-		if !oneOf(value, "System default", "Light", "Dark", "VS Code", "OLED black", "Bosco", "Rosa", "Dracula", "Midnight", "Slate", "Solarized", "Sepia") {
+		if !oneOf(value, "System default", "Light", "Dark", "VS Code", "OLED black", "Bosco", "Rosa", "Dracula", "Midnight", "Slate", "Solarized", "Sepia", "Neon") {
 			return errors.New("appearance.theme has an unsupported value")
 		}
 	case "appearance.accent_color":

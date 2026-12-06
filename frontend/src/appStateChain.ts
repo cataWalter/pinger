@@ -25,11 +25,13 @@ import { useShellState } from './useShellState'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useTimelineScroll } from './useTimelineScroll'
 import { useVolatileAIDraftState } from './volatileAIDrafts'
+import { useVolatileSuggestedRepliesState } from './volatileSuggestedReplies'
 import { useWorkspaceEffects } from './useWorkspaceEffects'
 
 // Shell, auth form, timeline, inbox, media, search, and local AI chat state.
 export function useAppBaseState() {
-  const draftState = useVolatileAIDraftState(useShellState())
+  const replyState = useVolatileSuggestedRepliesState(useShellState())
+  const draftState = useVolatileAIDraftState(replyState)
   const authState = useAuthFormState(draftState)
   const historyState = useTimelineHistory(authState)
   const inboxState = useInboxState(historyState)
