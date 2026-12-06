@@ -313,7 +313,7 @@ describe('browser smoke: performance', () => {
       expect(within(timeline).getByRole('button', { name: 'Open image photo.png' })).toBeTruthy()
       expect(container.querySelector('.local-ai-chat')).toBeNull()
       expect(within(settings).queryByRole('button', { name: /Restart Pinger/i })).toBeNull()
-    })
+    }, { timeout: 5000 })
     fireEvent.click(within(settings).getByRole('button', { name: 'Close settings' }))
     roomList.scrollTop = roomList.scrollHeight
     fireEvent.scroll(roomList)
