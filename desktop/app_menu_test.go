@@ -135,15 +135,20 @@ func TestApplicationMenuAcceleratorsAreUniqueAndModified(t *testing.T) {
 		if accelerator == "" {
 			continue
 		}
-		// The standard Delete role uses a bare Backspace accelerator by OS convention.
-		if item.Label() != "Delete" && !strings.Contains(accelerator, "+") {
-			t.Errorf("accelerator %q on %q has no modifier", accelerator, item.Label())
+		label := item.Label()
+		// Framework roles follow OS conventions: Delete uses a bare Backspace, and outside macOS
+		// Toggle Full Screen uses F11.
+		bare := label == "Delete" || (label == "Toggle Full Screen" && accelerator == "F11")
+		if !bare && !strings.Contains(accelerator, "+") {
+			t.Errorf("accelerator %q on %q has no modifier", accelerator, label)
 		}
 		key := strings.ToLower(accelerator)
-		if previous, ok := seen[key]; ok {
-			t.Errorf("accelerator %q is used by both %q and %q", accelerator, previous, item.Label())
+		// Outside macOS the File and Window menus both get a Close role on Ctrl+W. Both close the same window.
+		previous, ok := seen[key]
+		if ok && !(previous == "Close" && label == "Close") {
+			t.Errorf("accelerator %q is used by both %q and %q", accelerator, previous, label)
 		}
-		seen[key] = item.Label()
+		seen[key] = label
 	}
 }
 
