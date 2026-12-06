@@ -112,7 +112,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
 }) {
   const app = useSessionRooms()
   const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
-  const { aiEnabled, aiReplyDraftBatch, busy, cancelAIDraftBatch, hasEditTarget, generateNeedsReplyDrafts, volatileAIDrafts } = app
+  const { aiEnabled, aiReplyDraftBatch, aiSuggestionBatch, busy, cancelAIDraftBatch, cancelAISuggestionBatch, hasEditTarget, generateNeedsReplyDrafts, generateUnansweredSuggestions, volatileAIDrafts } = app
   const draftBatchTitle = aiReplyDraftBatch.status === 'running'
     ? `Generating AI drafts: ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}`
     : aiReplyDraftBatch.failures.length > 0
@@ -121,6 +121,22 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   const draftProgressText = `Drafting ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}${aiReplyDraftBatch.failures.length > 0 ? ` · ${aiReplyDraftBatch.failures.length} failed` : ''}`
   const draftProgressPercent = aiReplyDraftBatch.total > 0 ? Math.round((aiReplyDraftBatch.completed / aiReplyDraftBatch.total) * 100) : 0
   const draftProgressValueText = `${draftProgressText} (${draftProgressPercent}%)`
+  const suggestionBatchTitle = aiSuggestionBatch.status === 'running'
+    ? `Generating AI suggestions: ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total}`
+    : aiSuggestionBatch.failures.length > 0
+      ? aiSuggestionBatch.failures.join('\n')
+      : 'Generate ten suggested replies for each unanswered chat'
+  const suggestionProgressText = `Drafting ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total}${aiSuggestionBatch.failures.length > 0 ? ` · ${aiSuggestionBatch.failures.length} failed` : ''}`
+  const suggestionProgressPercent = aiSuggestionBatch.total > 0 ? Math.round((aiSuggestionBatch.completed / aiSuggestionBatch.total) * 100) : 0
+  const suggestionProgressValueText = `${suggestionProgressText} (${suggestionProgressPercent}%)`
+  const activeDraftBatch = aiReplyDraftBatch.status === 'running' ? 'draft' : aiSuggestionBatch.status === 'running' ? 'suggestion' : null
+  const activeBatchTotal = activeDraftBatch === 'draft' ? aiReplyDraftBatch.total : aiSuggestionBatch.total
+  const activeBatchCompleted = activeDraftBatch === 'draft' ? aiReplyDraftBatch.completed : aiSuggestionBatch.completed
+  const activeBatchPercent = activeBatchTotal > 0 ? Math.round((activeBatchCompleted / activeBatchTotal) * 100) : 0
+  const activeBatchText = activeDraftBatch === 'draft' ? draftProgressText : suggestionProgressText
+  const activeBatchValueText = activeDraftBatch === 'draft' ? draftProgressValueText : suggestionProgressValueText
+  const activeBatchLabel = activeDraftBatch === 'draft' ? 'AI reply drafts' : 'AI suggested replies'
+  const activeBatchCancelLabel = activeDraftBatch === 'draft' ? 'Cancel AI reply draft generation' : 'Cancel AI suggested replies generation'
   const aiDraftPreview = (room: Room) => {
     if (!isNeedsReplyRoom(room)) return undefined
     return getVolatileAIDraft(volatileAIDrafts, activeAccountID, room.id)?.text.replace(/\s+/g, ' ').trim() || undefined
@@ -197,14 +213,14 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             <kbd aria-hidden="true">{primaryModifierLabel()}⇧M</kbd>
           </button>
         )}
-        <div className="room-section-label"><span>{roomScope === 'archived' ? 'ARCHIVED' : roomScope === 'local-ai' ? 'AI CHATS' : 'ROOMS'}</span><span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}<span className="room-section-count">{filteredRooms.length.toString().padStart(2, '0')}</span></span></div>
-        {aiReplyDraftBatch.status === 'running' && (
+        <div className="room-section-label"><span>{roomScope === 'archived' ? 'ARCHIVED' : roomScope === 'local-ai' ? 'AI CHATS' : 'ROOMS'}</span><span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{aiSuggestionBatch.notice && <span className="room-section-notice" role="status">{aiSuggestionBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running' || aiSuggestionBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}{roomScope === 'all' && roomRefinements.unanswered && <button className="room-archive-all" type="button" aria-label={aiSuggestionBatch.status === 'running' ? `Generating AI suggested replies, ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total} complete` : 'Generate AI suggested replies'} title={suggestionBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiSuggestionBatch.status === 'running' || aiReplyDraftBatch.status === 'running'} onClick={() => void generateUnansweredSuggestions()}><Sparkles size={13} /></button>}<span className="room-section-count">{filteredRooms.length.toString().padStart(2, '0')}</span></span></div>
+        {activeDraftBatch && (
           <div className="draft-progress">
-            <div className="draft-progress-track" role="progressbar" aria-label="AI reply drafts" aria-valuemin={0} aria-valuemax={aiReplyDraftBatch.total} aria-valuenow={aiReplyDraftBatch.completed} aria-valuetext={draftProgressValueText}>
-              <span className="draft-progress-fill" style={{ width: `${draftProgressPercent}%` }} />
+            <div className="draft-progress-track" role="progressbar" aria-label={activeBatchLabel} aria-valuemin={0} aria-valuemax={activeBatchTotal} aria-valuenow={activeBatchCompleted} aria-valuetext={activeBatchValueText}>
+              <span className="draft-progress-fill" style={{ width: `${activeBatchPercent}%` }} />
             </div>
-            <span className="draft-progress-text">{draftProgressText}</span>
-            <button className="room-archive-all" type="button" aria-label="Cancel AI reply draft generation" title="Cancel AI reply draft generation" onClick={cancelAIDraftBatch}><X size={13} /></button>
+            <span className="draft-progress-text">{activeBatchText}</span>
+            <button className="room-archive-all" type="button" aria-label={activeBatchCancelLabel} title={activeBatchCancelLabel} onClick={() => activeDraftBatch === 'draft' ? cancelAIDraftBatch() : cancelAISuggestionBatch()}><X size={13} /></button>
           </div>
         )}
         <VirtualRoomList

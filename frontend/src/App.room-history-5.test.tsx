@@ -247,7 +247,7 @@ describe('room history updates', () => {
     expect(harness.service.SendReply).not.toHaveBeenCalled()
   })
 
-  it('confirms the destination before drafting an online reply and omits other messages', async () => {
+  it('drafts an online reply without a confirmation prompt and omits other messages', async () => {
     const user = userEvent.setup()
     const endpoint = 'https://example.org/v1'
     harness.service.AIComplete.mockResolvedValue('A suggested reply')
@@ -259,26 +259,17 @@ describe('room history updates', () => {
     await screen.findByText('selected message')
     openMessageMenu(container)
     await user.click(await screen.findByRole('menuitem', { name: 'Draft reply with AI' }))
-    const firstConfirm = await screen.findByRole('alertdialog', { name: 'Send Draft reply to online AI?' })
-    expect(firstConfirm.textContent).toContain(endpoint)
-    await user.click(within(firstConfirm).getByRole('button', { name: 'Cancel' }))
-    expect(harness.service.AIComplete).not.toHaveBeenCalled()
 
-    openMessageMenu(container)
-    await user.click(await screen.findByRole('menuitem', { name: 'Draft reply with AI' }))
-    const secondConfirm = await screen.findByRole('alertdialog', { name: 'Send Draft reply to online AI?' })
-    await user.click(within(secondConfirm).getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(harness.service.AIComplete).toHaveBeenCalledTimes(1))
     const request = harness.service.AIComplete.mock.calls[0]?.[0]
     expect(request?.[1].content).toContain('selected message')
     expect(request?.[1].content).not.toContain('earlier context')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
 
     const dialog = await screen.findByRole('dialog', { name: 'Draft reply' })
     await user.click(await within(dialog).findByRole('button', { name: 'Regenerate' }))
-    const thirdConfirm = await screen.findByRole('alertdialog', { name: 'Send Draft reply to online AI?' })
-    expect(thirdConfirm.textContent).toContain(`Draft reply will send the selected message and your instructions to ${endpoint}.`)
-    await user.click(within(thirdConfirm).getByRole('button', { name: 'Cancel' }))
-    expect(harness.service.AIComplete).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(harness.service.AIComplete).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('does not request automatic AI text suggestions while typing', async () => {

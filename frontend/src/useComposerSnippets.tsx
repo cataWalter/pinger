@@ -5,10 +5,11 @@ import { saveSnippets, type Snippet } from './snippets'
 import { useSnippetExpander } from './useSnippetExpander'
 import { describeError } from './appShared'
 import { getVolatileAIDraft, updateVolatileAIDraft } from './volatileAIDrafts'
+import { deleteStoredSuggestedReplies } from './volatileSuggestedReplies'
 import type { useMessageAIActions } from './useMessageAIActions'
 
 export function useComposerSnippets(app: ReturnType<typeof useMessageAIActions>) {
-  const { activeAccountID, aiPanel, closeLanguageTutor, composeDraftStore, composeTextRef, composerEmojiSelectionRef, composerInputRef, editTarget, emojiMatch, emojiOptions, focusTimelineMessage, handleMessageDoubleClick, handleTimelineAudioEnded, inviteBusyRoomID, languageTutorState, mentionEnd, mentionOptions, mentionStart, openMessageContextMenu, openThreadPanel, removeReaction, roomDrafts, selectedRoomID, selectedRoomRef, sendReaction, setAIPanel, setComposeText, setEditTarget, setEmojiMatch, setEmojiPickerOpen, setError, setInviteBusyRoomID, setMentionBindings, setMentionQuery, setMentionStart, setReplyTarget, setSnapshot, setSnippets, setSuggestedReplies, setVolatileAIDrafts, showRoom, snippets, startDirectChat, startReaction, timelineMessageActionsRef, updateEmojiQuery, updateMentionQuery, volatileAIDrafts } = app
+  const { activeAccountID, aiPanel, closeLanguageTutor, composeDraftStore, composeTextRef, composerEmojiSelectionRef, composerInputRef, editTarget, emojiMatch, emojiOptions, focusTimelineMessage, handleMessageDoubleClick, handleTimelineAudioEnded, inviteBusyRoomID, languageTutorState, mentionEnd, mentionOptions, mentionStart, openMessageContextMenu, openThreadPanel, removeReaction, roomDrafts, selectedRoomID, selectedRoomRef, sendReaction, setAIPanel, setComposeText, setEditTarget, setEmojiMatch, setEmojiPickerOpen, setError, setInviteBusyRoomID, setMentionBindings, setMentionQuery, setMentionStart, setReplyTarget, setSnapshot, setSnippets, setSuggestedReplies, setVolatileAIDrafts, setVolatileSuggestedReplies, showRoom, snippets, startDirectChat, startReaction, timelineMessageActionsRef, updateEmojiQuery, updateMentionQuery, volatileAIDrafts } = app
 
   function setComposeDraft(text: string) {
     composeTextRef.current = text
@@ -100,6 +101,7 @@ export function useComposerSnippets(app: ReturnType<typeof useMessageAIActions>)
   // useSuggestedReply fills the composer with the chosen option. It does not send the message or change the reply target.
   function useSuggestedReply(text: string) {
     setSuggestedReplies(null)
+    if (selectedRoomID) setVolatileSuggestedReplies((current) => deleteStoredSuggestedReplies(current, activeAccountID, selectedRoomID))
     setComposeDraft(text)
     requestAnimationFrame(() => composerInputRef.current?.focus())
   }

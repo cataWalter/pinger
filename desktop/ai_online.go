@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -19,20 +20,24 @@ const (
 	aiOnlineEndpointPreference = "ai.online.endpoint"
 	aiOnlineModelPreference    = "ai.online.model"
 	aiOnlineConsentPreference  = "ai.online.consent_endpoint"
-	aiOnlineDefaultEndpoint    = "https://openrouter.ai/api/v1"
-	aiOpenRouterHost           = "openrouter.ai"
-	aiOpenRouterDefaultModel   = "openrouter/auto"
-	aiOpenRouterReferer        = "https://github.com/cataWalter/pinger"
-	aiOpenRouterTitle          = "Pinger"
-	aiGroqDefaultEndpoint      = "https://api.groq.com/openai/v1"
-	aiGroqHost                 = "api.groq.com"
-	aiGroqDefaultModel         = "llama-3.3-70b-versatile"
-	aiClineDefaultEndpoint     = "https://api.cline.bot/api/v1"
-	aiClineHost                = "api.cline.bot"
-	aiClineDefaultModel        = "openrouter/auto"
-	aiOnlineUserAgent          = "Pinger"
-	aiOnlineKeychainService    = "pinger"
-	aiOnlineKeychainAccount    = "online-ai:"
+	// aiOnlineFallbackServicesPreference holds a JSON array of backup online services, each with its own endpoint,
+	// model, consent flag, and keychain-saved API key. They are tried in order when the primary service fails.
+	aiOnlineFallbackServicesPreference = "ai.online.fallback_services"
+	aiOnlineMaxFallbackServices        = 5
+	aiOnlineDefaultEndpoint            = "https://openrouter.ai/api/v1"
+	aiOpenRouterHost                   = "openrouter.ai"
+	aiOpenRouterDefaultModel           = "openrouter/auto"
+	aiOpenRouterReferer                = "https://github.com/cataWalter/pinger"
+	aiOpenRouterTitle                  = "Pinger"
+	aiGroqDefaultEndpoint              = "https://api.groq.com/openai/v1"
+	aiGroqHost                         = "api.groq.com"
+	aiGroqDefaultModel                 = "llama-3.3-70b-versatile"
+	aiClineDefaultEndpoint             = "https://api.cline.bot/api/v1"
+	aiClineHost                        = "api.cline.bot"
+	aiClineDefaultModel                = "openrouter/auto"
+	aiOnlineUserAgent                  = "Pinger"
+	aiOnlineKeychainService            = "pinger"
+	aiOnlineKeychainAccount            = "online-ai:"
 )
 
 // normalizeOnlineAIEndpoint validates an online endpoint and returns it in the form used for consent,
@@ -76,6 +81,47 @@ func aiOnlineModelSetting(preferences map[string]any, host string) string {
 func aiOnlineConsented(preferences map[string]any, endpoint string) bool {
 	consented, _, err := normalizeOnlineAIEndpoint(stringPreference(preferences, aiOnlineConsentPreference, ""))
 	return err == nil && consented == endpoint
+}
+
+// aiOnlineFallbackService is one backup online service saved in ai.online.fallback_services.
+// Consent is stored per service so each backup can be allowed independently of the primary.
+type aiOnlineFallbackService struct {
+	Endpoint string `json:"endpoint"`
+	Model    string `json:"model"`
+	Consent  bool   `json:"consent"`
+}
+
+// aiOnlineFallbackServicesSetting parses and validates the backup service list. Entries with an invalid
+// endpoint are rejected, duplicates and the primary endpoint are dropped, and the list is capped.
+func aiOnlineFallbackServicesSetting(preferences map[string]any, primaryEndpoint string) ([]aiOnlineFallbackService, error) {
+	serialized := strings.TrimSpace(stringPreference(preferences, aiOnlineFallbackServicesPreference, ""))
+	if serialized == "" {
+		return nil, nil
+	}
+	var services []aiOnlineFallbackService
+	if err := json.Unmarshal([]byte(serialized), &services); err != nil {
+		return nil, errors.New("the online AI backup services setting is not a valid JSON list")
+	}
+	if len(services) > aiOnlineMaxFallbackServices {
+		return nil, fmt.Errorf("add at most %d online AI backup services", aiOnlineMaxFallbackServices)
+	}
+	seen := map[string]bool{}
+	result := make([]aiOnlineFallbackService, 0, len(services))
+	for _, service := range services {
+		endpoint, _, err := normalizeOnlineAIEndpoint(service.Endpoint)
+		if err != nil {
+			return nil, err
+		}
+		if endpoint == primaryEndpoint || seen[endpoint] {
+			continue
+		}
+		seen[endpoint] = true
+		result = append(result, aiOnlineFallbackService{Endpoint: endpoint, Model: strings.TrimSpace(service.Model), Consent: service.Consent})
+		if len(result) == aiOnlineMaxFallbackServices {
+			break
+		}
+	}
+	return result, nil
 }
 
 func aiOnlineKeyAccount(host string) string {
@@ -126,6 +172,52 @@ func (s *AppService) ClearOnlineAIKey() error {
 // OnlineAIKeyStored reports whether an API key is saved for the online AI endpoint.
 func (s *AppService) OnlineAIKeyStored() (bool, error) {
 	_, host, err := aiOnlineEndpointSetting(s.preferenceValues())
+	if err != nil {
+		return false, err
+	}
+	_, err = keyring.Get(aiOnlineKeychainService, aiOnlineKeyAccount(host))
+	if errors.Is(err, keyring.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read online AI key from the keychain: %w", err)
+	}
+	return true, nil
+}
+
+// SetOnlineAIKeyForEndpoint saves the API key for the given online endpoint in the OS keychain,
+// which lets each backup service keep its own key. The key is never returned to the UI.
+func (s *AppService) SetOnlineAIKeyForEndpoint(endpoint string, key string) error {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return errors.New("enter an API key")
+	}
+	_, host, err := normalizeOnlineAIEndpoint(endpoint)
+	if err != nil {
+		return err
+	}
+	if err := keyring.Set(aiOnlineKeychainService, aiOnlineKeyAccount(host), key); err != nil {
+		return fmt.Errorf("save online AI key to the keychain: %w", err)
+	}
+	return nil
+}
+
+// ClearOnlineAIKeyForEndpoint removes the API key saved for the given online endpoint.
+func (s *AppService) ClearOnlineAIKeyForEndpoint(endpoint string) error {
+	_, host, err := normalizeOnlineAIEndpoint(endpoint)
+	if err != nil {
+		return err
+	}
+	err = keyring.Delete(aiOnlineKeychainService, aiOnlineKeyAccount(host))
+	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
+		return fmt.Errorf("remove online AI key from the keychain: %w", err)
+	}
+	return nil
+}
+
+// OnlineAIKeyStoredForEndpoint reports whether an API key is saved for the given online endpoint.
+func (s *AppService) OnlineAIKeyStoredForEndpoint(endpoint string) (bool, error) {
+	_, host, err := normalizeOnlineAIEndpoint(endpoint)
 	if err != nil {
 		return false, err
 	}

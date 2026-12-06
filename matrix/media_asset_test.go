@@ -248,3 +248,96 @@ func TestOpenMediaFileFallsBackToThumbnailAndRetriesTransientFailures(t *testing
 		t.Fatalf("OpenMediaFileForURI data = %q, want decrypted-on-disk", data)
 	}
 }
+
+func TestEditedImageServesReplacementMedia(t *testing.T) {
+	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	if err != nil {
+		t.Fatalf("create client: %v", err)
+	}
+	defer client.Close()
+	client.SetMediaCacheDir(t.TempDir())
+
+	homeserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"errcode":"M_NOT_FOUND","error":"missing"}`, http.StatusNotFound)
+	}))
+	t.Cleanup(homeserver.Close)
+	client.engine.Client.HomeserverURL, _ = url.Parse(homeserver.URL)
+
+	const roomID = "!room:example.org"
+	const eventID = "$forwarded-image"
+	const originalMXC = "mxc://example.org/forwarded-original"
+	const replacementMXC = "mxc://example.org/forwarded-replacement"
+	ctx := context.Background()
+	if err = client.engine.DB.Room.CreateRow(ctx, id.RoomID(roomID)); err != nil {
+		t.Fatalf("create room row: %v", err)
+	}
+	client.engine.Account = &database.Account{UserID: "@me:example.org"}
+	imageFile := func(mxc string) map[string]any {
+		return map[string]any{"url": mxc, "key": map[string]string{}, "iv": "", "hashes": map[string]string{}, "v": "v2"}
+	}
+	originalContent, _ := json.Marshal(map[string]any{
+		"msgtype": "m.image",
+		"body":    "↷ Forwarded",
+		"file":    imageFile(originalMXC),
+		"info":    map[string]any{"mimetype": "image/jpeg"},
+	})
+	editContent, _ := json.Marshal(map[string]any{
+		"msgtype": "m.image",
+		"body":    "* ↷ Forwarded",
+		"m.new_content": map[string]any{
+			"msgtype": "m.image",
+			"body":    "↷ Forwarded",
+			"file":    imageFile(replacementMXC),
+			"info":    map[string]any{"mimetype": "image/webp"},
+		},
+		"m.relates_to": map[string]any{"rel_type": "m.replace", "event_id": eventID},
+	})
+	originalRowID, err := client.engine.DB.Event.Insert(ctx, &database.Event{
+		RoomID:    id.RoomID(roomID),
+		ID:        id.EventID(eventID),
+		Sender:    id.UserID("@alice:example.org"),
+		Type:      event.EventMessage.Type,
+		Timestamp: jsontime.UM(time.Now()),
+		Content:   originalContent,
+		Unsigned:  json.RawMessage(`{}`),
+	})
+	if err != nil {
+		t.Fatalf("insert original image: %v", err)
+	}
+	editRowID, err := client.engine.DB.Event.Insert(ctx, &database.Event{
+		RoomID:       id.RoomID(roomID),
+		ID:           "$forwarded-image-edit",
+		Sender:       id.UserID("@alice:example.org"),
+		Type:         event.EventMessage.Type,
+		Timestamp:    jsontime.UM(time.Now().Add(time.Second)),
+		Content:      editContent,
+		Unsigned:     json.RawMessage(`{}`),
+		RelatesTo:    id.EventID(eventID),
+		RelationType: event.RelReplace,
+	})
+	if err != nil {
+		t.Fatalf("insert image edit: %v", err)
+	}
+	if _, err = client.engine.DB.Timeline.Append(ctx, id.RoomID(roomID), []database.EventRowID{originalRowID, editRowID}); err != nil {
+		t.Fatalf("append timeline: %v", err)
+	}
+	writeCacheFile(t, client, replacementMXC, true, "replacement-webp")
+
+	page, err := client.HistoryPageWithLimit(ctx, roomID, 0, 10)
+	if err != nil {
+		t.Fatalf("load history page: %v", err)
+	}
+	if len(page.Messages) != 1 || page.Messages[0].MediaURI != replacementMXC || page.Messages[0].MediaMIME != "image/webp" {
+		t.Fatalf("history media = %+v, want replacement %q with image/webp", page.Messages, replacementMXC)
+	}
+
+	file, mimeType, err := client.OpenMediaFileForEvent(ctx, roomID, eventID)
+	if err != nil {
+		t.Fatalf("open edited image: %v", err)
+	}
+	data, _ := io.ReadAll(file)
+	_ = file.Close()
+	if string(data) != "replacement-webp" || mimeType != "image/webp" {
+		t.Fatalf("opened media = %q (%q), want replacement data and image/webp", data, mimeType)
+	}
+}

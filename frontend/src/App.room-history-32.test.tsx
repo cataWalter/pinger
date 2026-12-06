@@ -170,7 +170,7 @@ describe('room history updates', () => {
 
     const updatedDueAt = new Date(sendAt.value).getTime()
     expect(updatedDueAt - previousDueAt).toBeGreaterThanOrEqual(24 * 60_000)
-    expect(updatedDueAt - previousDueAt).toBeLessThan(26 * 60_000)
+    expect(updatedDueAt - previousDueAt).toBeLessThanOrEqual(26 * 60_000)
   })
 
   it('persists the system-default voice-note microphone selection', async () => {

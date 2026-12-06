@@ -5,16 +5,17 @@ import { type Room, type Snapshot } from '../bindings/mychat/desktop/models.js'
 import { isLocalAIRoomID, localAIChatIDFromRoomID } from './localAIChats'
 import { clearParkedChatTranslations } from './chatTranslationStash'
 import { describeError, isNeedsReplyRoom, preferenceBoolean } from './appShared'
-import { roomActivityAt } from './rooms'
+import { isUnansweredRoom, roomActivityAt } from './rooms'
 import { appendAIDraft, dropArchivedVolatileAIDrafts, getVolatileAIDraft, setVolatileAIDraft } from './volatileAIDrafts'
+import { deleteStoredSuggestedReplies, dropArchivedSuggestedReplies, getStoredSuggestedReplies, setStoredSuggestedReplies } from './volatileSuggestedReplies'
 import type { useAIRequests } from './useAIRequests'
 
 // AI_DRAFT_REQUEST_TIMEOUT_MS is slightly above the backend's 10 minute completion limit.
 const AI_DRAFT_REQUEST_TIMEOUT_MS = 11 * 60 * 1000
 
 export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
-  const { archivedPreferenceKey, composeTextRef, preferences, roomDrafts, roomRefinements, roomScope, rooms, setVolatileAIDrafts, volatileAIDrafts } = app
-  const { activeAIRequestRef, activeAccountID, aiEnabled, busy, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, clearRoomSelection, closeLanguageTutor, editTarget, filteredRooms, handleRoomKeyDown, historyRoomIDRef, imageSendRun, languageTutorRequestRef, lastReadEventByRoom, loadingOlderRef, newAIRequestID, openRoomContextMenu, pendingHistoryRefreshRoomIDRef, pendingSearchJumpRef, refreshScheduledJobs, roomButtonActionsRef, roomSelectionAnchorRef, selectLocalAIChat, selectedRoomID, selectedRoomRef, setAIPanel, setChatTranslation, setComposeText, setEditTarget, setForwardingMessage, setGeneratedImageReview, setImageSendRun, setLanguageTutorState, setLeaveConfirmOpen, setLoadingOlder, setLocalAIChatOpen, setMediaApproval, setMentionBindings, setMessageContextMenu, setMessages, setMobilePane, setRedactTarget, setReplyTarget, setRoomContextMenu, setRoomInfoOpen, setRoomMembers, setScheduledDraft, setScheduledJobs, setScheduledJobsOpen, setScheduledTimes, setSearchNextBatch, setSearchOpen, setSearchResults, setSelectedRoomID, setSelectedRoomIDs, setSnapshot, setSuggestedReplies, setSummaryStatus, setTypingUsers, setUndoRoomID, showRoom, suggestedRepliesRequestRef, summaryLoadingRef, undoToastTimerRef, workspaceGenerationRef } = app
+  const { archivedPreferenceKey, composeTextRef, preferences, roomDrafts, roomRefinements, roomScope, rooms, setVolatileAIDrafts, setVolatileSuggestedReplies, volatileAIDrafts, volatileSuggestedReplies } = app
+  const { activeAIRequestRef, activeAccountID, aiEnabled, busy, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, clearRoomSelection, closeLanguageTutor, editTarget, filteredRooms, handleRoomKeyDown, historyRoomIDRef, imageSendRun, languageTutorRequestRef, lastReadEventByRoom, loadingOlderRef, newAIRequestID, openRoomContextMenu, pendingHistoryRefreshRoomIDRef, pendingSearchJumpRef, refreshScheduledJobs, roomButtonActionsRef, roomSelectionAnchorRef, selectLocalAIChat, selectedRoomID, selectedRoomRef, setAIPanel, setChatTranslation, setComposeText, setEditTarget, setForwardingMessage, setGeneratedImageReview, setImageSendRun, setLanguageTutorState, setLeaveConfirmOpen, setLoadingOlder, setLocalAIChatOpen, setMediaApproval, setMentionBindings, setMessageContextMenu, setMessages, setMobilePane, setRedactTarget, setReplyTarget, setRoomContextMenu, setRoomInfoOpen, setRoomMembers, setScheduledDraft, setScheduledJobs, setScheduledJobsOpen, setScheduledTimes, setSearchNextBatch, setSearchOpen, setSearchResults, setSelectedRoomID, setSelectedRoomIDs, setSnapshot, setSuggestedReplies, setSummaryStatus, setTypingUsers, setUndoRoomID, showRoom, suggestedReplies, suggestedRepliesRequestRef, summaryLoadingRef, undoToastTimerRef, workspaceGenerationRef } = app
   const [aiReplyDraftBatch, setAIReplyDraftBatch] = useState({
     status: 'idle' as 'idle' | 'running' | 'complete' | 'cancelled',
     completed: 0,
@@ -23,16 +24,24 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     notice: '',
   })
   const replyDraftBatchRef = useRef<{ accountID: string; requestIDs: Set<string>; cancelled: boolean } | null>(null)
+  const [aiSuggestionBatch, setAISuggestionBatch] = useState({
+    status: 'idle' as 'idle' | 'running' | 'complete' | 'cancelled',
+    completed: 0,
+    total: 0,
+    failures: [] as string[],
+    notice: '',
+  })
+  const suggestionBatchRef = useRef<{ accountID: string; requestIDs: Set<string>; cancelled: boolean } | null>(null)
 
   // A notice describes the chats in the view that produced it, so it clears when the filter changes.
   useEffect(() => {
     setAIReplyDraftBatch((current) => current.notice && current.status !== 'running' ? { ...current, notice: '' } : current)
+    setAISuggestionBatch((current) => current.notice && current.status !== 'running' ? { ...current, notice: '' } : current)
   }, [roomScope, roomRefinements.unanswered, roomRefinements.needsReply])
 
   // suggestRepliesForRoom asks Local AI for ten reply options, each in a different style, based on the latest messages in roomID.
   async function suggestRepliesForRoom(roomID: string) {
     if (!roomID || !aiEnabled || editTarget) return
-    if (!(await app.confirmOnlineAIRequest('Suggest replies', 'recent messages, the saved chat goal, and reply instructions'))) return
     if (selectedRoomRef.current !== roomID) return
     cancelAIRequest(suggestedRepliesRequestRef.current)
     const requestID = newAIRequestID()
@@ -42,6 +51,7 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
       const result = await AppService.AISuggestReplies(roomID, requestID)
       if (suggestedRepliesRequestRef.current !== requestID) return
       setSuggestedReplies({ roomId: roomID, requestId: requestID, status: 'ready', language: result.language ?? '', inferredGoal: result.inferredGoal ?? '', suggestions: result.suggestions ?? [], error: '' })
+      setVolatileSuggestedReplies((current) => setStoredSuggestedReplies(current, activeAccountID, roomID, { language: result.language ?? '', inferredGoal: result.inferredGoal ?? '', suggestions: result.suggestions ?? [] }))
     } catch (suggestError) {
       if (suggestedRepliesRequestRef.current !== requestID) return
       setSuggestedReplies({ roomId: roomID, requestId: requestID, status: 'error', language: '', inferredGoal: '', suggestions: [], error: describeError(suggestError) })
@@ -53,8 +63,10 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
   // cancelSuggestedReplies stops a pending request and closes the picker.
   function cancelSuggestedReplies() {
     const requestID = suggestedRepliesRequestRef.current
+    const roomID = suggestedReplies?.roomId ?? ''
     suggestedRepliesRequestRef.current = ''
     setSuggestedReplies(null)
+    if (roomID) setVolatileSuggestedReplies((current) => deleteStoredSuggestedReplies(current, activeAccountID, roomID))
     cancelAIRequest(requestID)
   }
 
@@ -66,6 +78,16 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     run.requestIDs.clear()
     replyDraftBatchRef.current = null
     setAIReplyDraftBatch((current) => current.status === 'running' ? { ...current, status: 'cancelled' } : current)
+  }
+
+  function cancelAISuggestionBatch() {
+    const run = suggestionBatchRef.current
+    if (!run) return
+    run.cancelled = true
+    for (const requestID of run.requestIDs) cancelAIRequest(requestID)
+    run.requestIDs.clear()
+    suggestionBatchRef.current = null
+    setAISuggestionBatch((current) => current.status === 'running' ? { ...current, status: 'cancelled' } : current)
   }
 
   // withDraftTimeout stops a draft request that never settles, so one hung call cannot keep the batch running.
@@ -99,7 +121,6 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
       return
     }
 
-    if (!(await app.confirmOnlineAIRequest('Draft replies', `recent messages and reply instructions from ${candidates.length} ${candidates.length === 1 ? 'chat' : 'chats'}`))) return
     const run = { accountID: activeAccountID, requestIDs: new Set<string>(), cancelled: false }
     replyDraftBatchRef.current = run
     setAIReplyDraftBatch({ status: 'running', completed: 0, total: candidates.length, failures: [], notice: '' })
@@ -144,28 +165,94 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     }
   }
 
+  // generateUnansweredSuggestions asks Local AI for ten suggested replies for every chat in the Unanswered view,
+  // stores them per room, and leaves the existing picker to show them when a chat is opened.
+  async function generateUnansweredSuggestions() {
+    if (!aiEnabled || busy || editTarget || suggestionBatchRef.current) return
+    const candidates = rooms.filter((room) => isUnansweredRoom(room)
+      && !isArchivedRoom(room.accountId, room.id)
+      && !getStoredSuggestedReplies(volatileSuggestedReplies, activeAccountID, room.id))
+      .sort((left, right) => roomActivityAt(left) - roomActivityAt(right))
+    if (candidates.length === 0) {
+      const alreadySuggested = rooms.some((room) => isUnansweredRoom(room) && !isArchivedRoom(room.accountId, room.id))
+      setAISuggestionBatch({ status: 'complete', completed: 0, total: 0, failures: [], notice: alreadySuggested ? 'All chats have suggestions' : 'No unanswered chats' })
+      return
+    }
+
+    const run = { accountID: activeAccountID, requestIDs: new Set<string>(), cancelled: false }
+    suggestionBatchRef.current = run
+    setAISuggestionBatch({ status: 'running', completed: 0, total: candidates.length, failures: [], notice: '' })
+    let nextIndex = 0
+    let completed = 0
+    const failures: string[] = []
+
+    const worker = async () => {
+      while (!run.cancelled) {
+        const room = candidates[nextIndex++]
+        if (!room) return
+        const requestID = newAIRequestID()
+        run.requestIDs.add(requestID)
+        try {
+          const result = await withDraftTimeout(AppService.AISuggestReplies(room.id, requestID), requestID)
+          if (run.cancelled || suggestionBatchRef.current !== run) return
+          if (isArchivedRoom(room.accountId, room.id)) continue
+          const replies = { language: result.language ?? '', inferredGoal: result.inferredGoal ?? '', suggestions: result.suggestions ?? [] }
+          setVolatileSuggestedReplies((current) => setStoredSuggestedReplies(current, activeAccountID, room.id, replies))
+          if (selectedRoomRef.current === room.id && suggestedRepliesRequestRef.current === '') {
+            setSuggestedReplies({ roomId: room.id, requestId: '', status: 'ready', language: replies.language, inferredGoal: replies.inferredGoal, suggestions: replies.suggestions, error: '' })
+          }
+        } catch (generationError) {
+          if (run.cancelled) return
+          failures.push(`${room.name || room.id}: ${describeError(generationError)}`)
+        } finally {
+          run.requestIDs.delete(requestID)
+          if (!run.cancelled && suggestionBatchRef.current === run) {
+            completed++
+            setAISuggestionBatch({ status: 'running', completed, total: candidates.length, failures: [...failures], notice: '' })
+          }
+        }
+      }
+    }
+
+    await Promise.all(Array.from({ length: Math.min(2, candidates.length) }, () => worker()))
+    if (suggestionBatchRef.current === run) {
+      suggestionBatchRef.current = null
+      setAISuggestionBatch({ status: 'complete', completed, total: candidates.length, failures, notice: failures.length > 0 ? `${failures.length} of ${candidates.length} failed` : '' })
+    }
+  }
+
   useEffect(() => {
     if (replyDraftBatchRef.current && replyDraftBatchRef.current.accountID !== activeAccountID) cancelAIDraftBatch()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cancelAIDraftBatch is recreated each render; the effect follows only the account
+    if (suggestionBatchRef.current && suggestionBatchRef.current.accountID !== activeAccountID) cancelAISuggestionBatch()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cancel functions are recreated each render; the effect follows only the account
   }, [activeAccountID])
 
   useEffect(() => {
-    if (app.snapshot && !app.snapshot.loggedIn) setVolatileAIDrafts(new Map())
+    if (app.snapshot && !app.snapshot.loggedIn) {
+      setVolatileAIDrafts(new Map())
+      setVolatileSuggestedReplies(new Map())
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only loggedIn is read; re-running on every snapshot change is not wanted
-  }, [app.snapshot?.loggedIn, setVolatileAIDrafts])
+  }, [app.snapshot?.loggedIn, setVolatileAIDrafts, setVolatileSuggestedReplies])
 
-  // Discard unsent AI drafts for rooms that are archived, including rooms archived while a draft was waiting.
+  // Discard unsent AI drafts and stored suggestions for rooms that are archived, including rooms archived while a request was waiting.
   useEffect(() => {
     setVolatileAIDrafts((current) => dropArchivedVolatileAIDrafts(current, isArchivedRoom))
+    setVolatileSuggestedReplies((current) => dropArchivedSuggestedReplies(current, isArchivedRoom))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- isArchivedRoom is recreated each render; the prune follows preferences and rooms
-  }, [preferences, rooms, setVolatileAIDrafts])
+  }, [preferences, rooms, setVolatileAIDrafts, setVolatileSuggestedReplies])
 
-  // Close the picker when the open room changes so its options never apply to another room.
+  // Open the picker with a room's stored batch suggestions when the open room changes, or close it when none are stored.
   useEffect(() => {
     const requestID = suggestedRepliesRequestRef.current
     suggestedRepliesRequestRef.current = ''
-    setSuggestedReplies(null)
     cancelAIRequest(requestID)
+    const stored = getStoredSuggestedReplies(volatileSuggestedReplies, activeAccountID, selectedRoomID)
+    if (stored) {
+      setSuggestedReplies({ roomId: selectedRoomID, requestId: '', status: 'ready', language: stored.language, inferredGoal: stored.inferredGoal, suggestions: stored.suggestions, error: '' })
+    } else {
+      setSuggestedReplies(null)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cancelAIRequest only calls AppService; it is recreated each render
   }, [selectedRoomID, activeAccountID, setSuggestedReplies, suggestedRepliesRequestRef])
 
@@ -185,7 +272,6 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
 
   function resetAccountWorkspace(state: Snapshot) {
     workspaceGenerationRef.current++
-    app.resolveOnlineAIConfirmation(false)
     cancelSuggestedReplies()
     closeLanguageTutor()
     closeAIResult()
@@ -281,5 +367,5 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     openInboxRoom(availableRooms[nextIndex])
   }
 
-  return { ...app, openInboxRoom, selectRoomByOffset, resetAccountWorkspace, aiReplyDraftBatch, generateNeedsReplyDrafts, cancelAIDraftBatch, suggestRepliesForRoom, cancelSuggestedReplies, closeAIResult }
+  return { ...app, openInboxRoom, selectRoomByOffset, resetAccountWorkspace, aiReplyDraftBatch, generateNeedsReplyDrafts, cancelAIDraftBatch, aiSuggestionBatch, generateUnansweredSuggestions, cancelAISuggestionBatch, suggestRepliesForRoom, cancelSuggestedReplies, closeAIResult }
 }

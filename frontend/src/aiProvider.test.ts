@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLINE_DEFAULT_ENDPOINT, CLINE_DEFAULT_MODEL, GROQ_DEFAULT_ENDPOINT, GROQ_DEFAULT_MODEL, ONLINE_AI_DEFAULT_ENDPOINT, OPENROUTER_DEFAULT_MODEL, detectOnlineEndpointFromKey, localAIEndpointConfigured, onlineAIModelOf, textAIConfigured, validOnlineAIEndpoint } from './aiProvider'
+import { CLINE_DEFAULT_ENDPOINT, CLINE_DEFAULT_MODEL, GROQ_DEFAULT_ENDPOINT, GROQ_DEFAULT_MODEL, MAX_FALLBACK_SERVICES, MAX_LOCAL_FALLBACK_ENDPOINTS, ONLINE_AI_DEFAULT_ENDPOINT, OPENROUTER_DEFAULT_MODEL, detectOnlineEndpointFromKey, localAIEndpointConfigured, onlineAIModelOf, parseLocalFallbackEndpoints, parseOnlineFallbackServices, serializeLocalFallbackEndpoints, serializeOnlineFallbackServices, textAIConfigured, validLocalAIEndpoint, validOnlineAIEndpoint } from './aiProvider'
 
 const onlineReady = {
   'ai.provider': 'online',
@@ -78,5 +78,99 @@ describe('online endpoint validation', () => {
     expect(validOnlineAIEndpoint('https://openrouter.ai/api/v1?key=1')).toBe(false)
     expect(validOnlineAIEndpoint('https://openrouter.ai/api/v1#top')).toBe(false)
     expect(validOnlineAIEndpoint('not a url')).toBe(false)
+  })
+})
+
+describe('online fallback services', () => {
+  it('returns an empty list for empty, invalid, or non-array settings', () => {
+    expect(parseOnlineFallbackServices('')).toEqual([])
+    expect(parseOnlineFallbackServices('   ')).toEqual([])
+    expect(parseOnlineFallbackServices('not json')).toEqual([])
+    expect(parseOnlineFallbackServices('{"endpoint":"https://a.example/v1"}')).toEqual([])
+  })
+
+  it('drops invalid, duplicate, and non-object entries and trims fields', () => {
+    const raw = JSON.stringify([
+      { endpoint: 'https://api.groq.com/openai/v1', model: '  llama  ', consent: true },
+      { endpoint: 'http://insecure.example/v1', model: 'm', consent: true },
+      { endpoint: 'https://api.groq.com/openai/v1', model: 'duplicate', consent: true },
+      'not an object',
+      { endpoint: '  ', model: 'm', consent: true },
+      { endpoint: 'https://api.cline.bot/api/v1', model: '', consent: 'yes' },
+    ])
+    expect(parseOnlineFallbackServices(raw)).toEqual([
+      { endpoint: 'https://api.groq.com/openai/v1', model: 'llama', consent: true },
+      { endpoint: 'https://api.cline.bot/api/v1', model: '', consent: false },
+    ])
+  })
+
+  it('caps the list at the maximum number of backup services', () => {
+    const raw = JSON.stringify(Array.from({ length: MAX_FALLBACK_SERVICES + 3 }, (_, index) => ({
+      endpoint: `https://s${index}.example/v1`,
+      model: 'm',
+      consent: true,
+    })))
+    expect(parseOnlineFallbackServices(raw)).toHaveLength(MAX_FALLBACK_SERVICES)
+  })
+
+  it('round-trips through serialization', () => {
+    const services = [
+      { endpoint: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', consent: true },
+      { endpoint: 'https://api.cline.bot/api/v1', model: '', consent: false },
+    ]
+    expect(parseOnlineFallbackServices(serializeOnlineFallbackServices(services))).toEqual(services)
+  })
+})
+
+describe('local AI endpoint validation', () => {
+  it('accepts only HTTP loopback endpoints without a path, query, fragment, or user info', () => {
+    expect(validLocalAIEndpoint('http://localhost:8081')).toBe(true)
+    expect(validLocalAIEndpoint('http://127.0.0.1:8080')).toBe(true)
+    expect(validLocalAIEndpoint('https://localhost:8081')).toBe(false)
+    expect(validLocalAIEndpoint('http://192.168.1.10:8080')).toBe(false)
+    expect(validLocalAIEndpoint('http://example.com:8080')).toBe(false)
+    expect(validLocalAIEndpoint('http://localhost:8081/v1')).toBe(false)
+    expect(validLocalAIEndpoint('http://localhost:8081?x=1')).toBe(false)
+    expect(validLocalAIEndpoint('http://user:pass@localhost:8081')).toBe(false)
+    expect(validLocalAIEndpoint('not a url')).toBe(false)
+  })
+})
+
+describe('local fallback endpoints', () => {
+  it('returns an empty list for empty, invalid, or non-array settings', () => {
+    expect(parseLocalFallbackEndpoints('')).toEqual([])
+    expect(parseLocalFallbackEndpoints('not json')).toEqual([])
+    expect(parseLocalFallbackEndpoints('{"endpoint":"http://localhost:8081"}')).toEqual([])
+  })
+
+  it('drops invalid, duplicate, and non-object entries and trims fields', () => {
+    const raw = JSON.stringify([
+      { endpoint: '  http://localhost:8081  ', model: '  small  ' },
+      { endpoint: 'http://localhost:8081', model: 'duplicate' },
+      { endpoint: 'http://example.com:8080', model: 'm' },
+      'not an object',
+      { endpoint: '  ', model: 'm' },
+      { endpoint: 'http://127.0.0.1:8082', model: 1 },
+    ])
+    expect(parseLocalFallbackEndpoints(raw)).toEqual([
+      { endpoint: 'http://localhost:8081', model: 'small' },
+      { endpoint: 'http://127.0.0.1:8082', model: '' },
+    ])
+  })
+
+  it('caps the list at the maximum number of backup servers', () => {
+    const raw = JSON.stringify(Array.from({ length: MAX_LOCAL_FALLBACK_ENDPOINTS + 3 }, (_, index) => ({
+      endpoint: `http://localhost:${8100 + index}`,
+      model: '',
+    })))
+    expect(parseLocalFallbackEndpoints(raw)).toHaveLength(MAX_LOCAL_FALLBACK_ENDPOINTS)
+  })
+
+  it('round-trips through serialization', () => {
+    const endpoints = [
+      { endpoint: 'http://localhost:8081', model: 'small' },
+      { endpoint: 'http://127.0.0.1:8082', model: '' },
+    ]
+    expect(parseLocalFallbackEndpoints(serializeLocalFallbackEndpoints(endpoints))).toEqual(endpoints)
   })
 })

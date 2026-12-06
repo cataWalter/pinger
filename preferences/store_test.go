@@ -160,7 +160,7 @@ func TestValidateLocalAIChatFavoritePreference(t *testing.T) {
 }
 
 func TestValidateAppearanceThemePreference(t *testing.T) {
-	validThemes := []string{"System default", "Light", "Dark", "VS Code", "OLED black", "Bosco", "Rosa", "Dracula", "Midnight", "Slate", "Solarized", "Sepia"}
+	validThemes := []string{"System default", "Light", "Dark", "VS Code", "OLED black", "Bosco", "Rosa", "Dracula", "Midnight", "Slate", "Solarized", "Sepia", "Neon"}
 	for _, theme := range validThemes {
 		if err := Validate("appearance.theme", theme); err != nil {
 			t.Errorf("Validate(appearance.theme, %q) error = %v", theme, err)

@@ -22,7 +22,7 @@ export interface ImprovedDraftRestore {
 }
 
 type ImproveDraftInput = Pick<ReturnType<typeof useComposerSnippets>,
-  'aiEnabled' | 'busy' | 'cancelAIRequest' | 'composeTextRef' | 'composerInputRef' | 'confirmOnlineAIRequest' |
+  'aiEnabled' | 'busy' | 'cancelAIRequest' | 'composeTextRef' | 'composerInputRef' |
   'editTarget' | 'newAIRequestID' | 'selectedRoomID' | 'selectedRoomRef' | 'setComposeDraft'>
 
 // useImproveDraft owns the draft review: it infers the draft goal, runs the review, and places a chosen version in the composer. Nothing is sent.
@@ -38,7 +38,6 @@ export function useImproveDraft(app: ImproveDraftInput) {
     const roomID = selectedRoomID
     const original = composeTextRef.current
     if (!roomID || !aiEnabled || busy || editTarget || !original.trim()) return
-    if (!(await app.confirmOnlineAIRequest('Improve draft', 'your draft, recent messages, and the draft goal'))) return
     if (selectedRoomRef.current !== roomID) return
     cancelAIRequest(goalRequestRef.current)
     cancelAIRequest(reviewRequestRef.current)
@@ -95,7 +94,6 @@ export function useImproveDraft(app: ImproveDraftInput) {
 
   async function runImproveDraft() {
     if (!session || session.reviewing || session.goalLoading) return
-    if (!(await app.confirmOnlineAIRequest('Improve draft', 'your draft, recent messages, and the draft goal'))) return
     void runReview(session.roomId, session.original, session.goal.trim())
   }
 

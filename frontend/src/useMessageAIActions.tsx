@@ -70,10 +70,6 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
 
       const targetMessages = sinceOwnMessage().incoming
       if (targetMessages.length === 0) throw new Error('There are no incoming text messages since your last message in this chat.')
-      if (!(await app.confirmOnlineAIRequest('Translate chat', `${targetMessages.length} incoming ${targetMessages.length === 1 ? 'message' : 'messages'} and your language settings`))) {
-        setChatTranslation((current) => current?.requestID === requestID ? null : current)
-        return
-      }
       if (chatTranslationRequestRef.current !== requestID || selectedRoomRef.current !== roomID) return
       const targetMessageIDs = targetMessages.map(timelineMessageID)
       setChatTranslation((current) => current?.requestID === requestID
@@ -240,7 +236,6 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
   // inferChatGoal asks Local AI to describe the chat's long-term goal from its latest messages. The caller shows the result for review before saving it.
   async function inferChatGoal() {
     if (!selectedRoomID) throw new Error('Choose a chat first.')
-    if (!(await app.confirmOnlineAIRequest('Infer chat goal', 'recent messages and goal instructions'))) return ''
     cancelAIRequest(chatGoalRequestRef.current)
     const requestID = newAIRequestID()
     chatGoalRequestRef.current = requestID

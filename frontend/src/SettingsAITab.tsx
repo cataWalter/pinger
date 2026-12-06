@@ -3,7 +3,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { describeError, preferenceBoolean, preferenceString, type PreferenceValues } from './appShared'
 import { EMPTY_CHAT_AGENTS, parseChatAgents, serializeChatAgents, type ChatAgentCollection } from './aiPrompts'
-import { CLINE_DEFAULT_ENDPOINT, GROQ_DEFAULT_ENDPOINT, GROQ_DEFAULT_MODEL, ONLINE_AI_DEFAULT_ENDPOINT, OPENROUTER_DEFAULT_MODEL, defaultOnlineModelForEndpoint, detectOnlineEndpointFromKey, isClineEndpoint, isGroqEndpoint, isOpenRouterEndpoint, onlineAIConsented, onlineAIEndpointOf, onlineServiceLabelForEndpoint, resolveLanguageRoles, textAIConfigured, textAIProviderOf, validOnlineAIEndpoint } from './aiSettings'
+import { CLINE_DEFAULT_ENDPOINT, GROQ_DEFAULT_ENDPOINT, GROQ_DEFAULT_MODEL, MAX_FALLBACK_SERVICES, MAX_LOCAL_FALLBACK_ENDPOINTS, ONLINE_AI_DEFAULT_ENDPOINT, OPENROUTER_DEFAULT_MODEL, defaultOnlineModelForEndpoint, detectOnlineEndpointFromKey, isClineEndpoint, isGroqEndpoint, isOpenRouterEndpoint, onlineAIConsented, onlineAIEndpointOf, onlineServiceLabelForEndpoint, parseLocalFallbackEndpoints, parseOnlineFallbackServices, resolveLanguageRoles, serializeLocalFallbackEndpoints, serializeOnlineFallbackServices, textAIConfigured, textAIProviderOf, validLocalAIEndpoint, validOnlineAIEndpoint } from './aiSettings'
 import { LanguageSettings } from './LanguageSettings'
 import { AIPromptSettings } from './AIPromptSettings'
 import LocalAIAgentSettings from './LocalAIAgentSettings'
@@ -42,11 +42,21 @@ export function AISettingsTab({ preferences, rooms, onPreferenceChange, onPrefer
         thinkingLevel={preferenceString(preferences, 'ai.thinking_level', 'none')}
         onSave={onPreferenceChange}
       />
+      <LocalFallbackSettings
+        primaryEndpoint={preferenceString(preferences, 'ai.endpoint', '')}
+        serialized={preferenceString(preferences, 'ai.local.fallback_endpoints', '')}
+        onSave={onPreferenceChange}
+      />
       <OnlineAISettings
         active={textProvider === 'online'}
         endpoint={onlineAIEndpointOf(preferences)}
         model={preferenceString(preferences, 'ai.online.model', '')}
         consented={onlineAIConsented(preferences)}
+        onSave={onPreferenceChange}
+      />
+      <OnlineFallbackSettings
+        primaryEndpoint={onlineAIEndpointOf(preferences)}
+        serialized={preferenceString(preferences, 'ai.online.fallback_services', '')}
         onSave={onPreferenceChange}
       />
       <SettingsAdvanced description="Local image generation: model paths, size, and sampling.">
@@ -136,6 +146,159 @@ function LocalAISettings({ active, endpoint, model, transcriptionModel, thinking
             onClick={() => void testEndpoint()}
           >Test endpoint</button>
         )}
+      </div>
+      {status && <p className="settings-note" role="status">{status}</p>}
+    </form>
+  )
+}
+
+type LocalEndpointHealth = {
+  status: string
+  failureCount: number
+}
+
+const localHealthLabels: Record<string, string> = {
+  healthy: 'Healthy',
+  degraded: 'Recent failures',
+  cooldown: 'Paused after repeated failures',
+  unknown: 'Not checked yet',
+  invalid: 'Invalid endpoint',
+}
+
+function localHealthText(entry: LocalEndpointHealth | undefined) {
+  if (!entry) return 'Checking…'
+  const label = localHealthLabels[entry.status] ?? entry.status
+  return entry.status === 'degraded' || entry.status === 'cooldown' ? `${label} (${entry.failureCount} failures)` : label
+}
+
+// loadLocalEndpointHealth returns health keyed by the raw endpoint string, mapped by index from the backend response.
+async function loadLocalEndpointHealth(endpoints: string[]): Promise<Record<string, LocalEndpointHealth>> {
+  if (endpoints.length === 0) return {}
+  try {
+    const statuses = await AppService.LocalAIEndpointHealth(endpoints)
+    const next: Record<string, LocalEndpointHealth> = {}
+    endpoints.forEach((endpoint, index) => {
+      const entry = statuses[index]
+      if (entry) next[endpoint] = { status: entry.status, failureCount: entry.failureCount }
+    })
+    return next
+  } catch {
+    return {}
+  }
+}
+
+// Backup local servers are localhost-only, so this editor never sends content online.
+function LocalFallbackSettings({ primaryEndpoint, serialized, onSave }: {
+  primaryEndpoint: string
+  serialized: string
+  onSave: (key: string, value: string) => Promise<boolean>
+}) {
+  const endpoints = useMemo(() => parseLocalFallbackEndpoints(serialized), [serialized])
+  const primary = primaryEndpoint.trim()
+  const rows = primary === '' ? endpoints.map((entry) => entry.endpoint) : [primary, ...endpoints.map((entry) => entry.endpoint)]
+  const rowsKey = rows.join('\n')
+  const [endpointDraft, setEndpointDraft] = useState('')
+  const [modelDraft, setModelDraft] = useState('')
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [health, setHealth] = useState<Record<string, LocalEndpointHealth>>({})
+
+  useEffect(() => {
+    let current = true
+    void loadLocalEndpointHealth(rowsKey === '' ? [] : rowsKey.split('\n')).then((next) => {
+      if (current) setHealth(next)
+    })
+    return () => {
+      current = false
+    }
+    // Re-check only when the configured servers change; drafts and status must not trigger it.
+  }, [rowsKey])
+
+  async function addEndpoint(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setStatus('')
+    const trimmedEndpoint = endpointDraft.trim()
+    if (!validLocalAIEndpoint(trimmedEndpoint)) {
+      setStatus('Not saved. Use a localhost HTTP URL without a path, such as http://localhost:8081.')
+      return
+    }
+    if (trimmedEndpoint === primary) {
+      setStatus('Not saved. This server is already the primary local model.')
+      return
+    }
+    if (endpoints.some((entry) => entry.endpoint === trimmedEndpoint)) {
+      setStatus('Not saved. This endpoint is already a backup server.')
+      return
+    }
+    if (endpoints.length >= MAX_LOCAL_FALLBACK_ENDPOINTS) {
+      setStatus(`Not saved. At most ${MAX_LOCAL_FALLBACK_ENDPOINTS} backup servers are allowed.`)
+      return
+    }
+    setBusy(true)
+    const saved = await onSave('ai.local.fallback_endpoints', serializeLocalFallbackEndpoints([
+      ...endpoints,
+      { endpoint: trimmedEndpoint, model: modelDraft.trim() },
+    ]))
+    if (saved) {
+      setEndpointDraft('')
+      setModelDraft('')
+      setStatus(`${trimmedEndpoint} added as a backup server. Use Test server to check it.`)
+    } else {
+      setStatus('Not saved. Try again.')
+    }
+    setBusy(false)
+  }
+
+  async function removeEndpoint(endpoint: string) {
+    setBusy(true)
+    setStatus('')
+    const saved = await onSave('ai.local.fallback_endpoints', serializeLocalFallbackEndpoints(
+      endpoints.filter((entry) => entry.endpoint !== endpoint),
+    ))
+    if (!saved) setStatus('Not saved. Try again.')
+    setBusy(false)
+  }
+
+  async function testEndpoint(endpoint: string) {
+    setBusy(true)
+    setStatus(`Checking ${endpoint}…`)
+    try {
+      await AppService.TestLocalAIEndpoint(endpoint)
+      setStatus(`${endpoint} is loaded and ready.`)
+    } catch (testError) {
+      setStatus(describeError(testError))
+    } finally {
+      setHealth(await loadLocalEndpointHealth(rows))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="ai-settings-form ai-local-fallback" aria-label="Backup local AI servers" onSubmit={(event) => void addEndpoint(event)}>
+      <h4>Local servers (failover)</h4>
+      <p className="settings-note">When the local model fails, Pinger tries these servers in order. Each one must run on this computer (localhost or a loopback address). Pinger never sends local AI content to an online service.</p>
+      <ul className="settings-list" aria-label="Local AI servers">
+        {primary !== '' && (
+          <li className="settings-list-item">
+            <div className="account-details"><span>Primary</span><strong>{primary}</strong></div>
+            <span className="settings-note">{localHealthText(health[primary])}</span>
+            <button className="settings-command" type="button" disabled={busy} onClick={() => void testEndpoint(primary)}>Test server</button>
+          </li>
+        )}
+        {endpoints.map((entry) => (
+          <li key={entry.endpoint} className="settings-list-item">
+            <div className="account-details"><span>Backup</span><strong>{entry.model || 'Uses the primary model name'}</strong></div>
+            <span className="settings-note">{entry.endpoint} · {localHealthText(health[entry.endpoint])}</span>
+            <button className="settings-command" type="button" disabled={busy} onClick={() => void testEndpoint(entry.endpoint)}>Test server</button>
+            <button className="settings-command" type="button" disabled={busy} onClick={() => void removeEndpoint(entry.endpoint)}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      {endpoints.length === 0 && <p className="settings-note">No backup servers configured.</p>}
+      <label><span>Backup endpoint</span><input type="url" value={endpointDraft} placeholder="http://localhost:8081" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
+      <label><span>Model name (optional)</span><input type="text" value={modelDraft} placeholder="Uses the primary model name" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
+      <div className="ai-settings-actions">
+        <button className="settings-command" type="submit" disabled={busy || endpointDraft.trim() === '' || endpoints.length >= MAX_LOCAL_FALLBACK_ENDPOINTS}>Add backup server</button>
       </div>
       {status && <p className="settings-note" role="status">{status}</p>}
     </form>
@@ -344,7 +507,6 @@ function OnlineAISettings({ active, endpoint, model, consented, onSave }: {
       </form>
       <div className="ai-settings-form ai-online-consent">
         <h4>Sending chat content</h4>
-        <p className="settings-note">When this is on, Pinger sends content to the online service for suggested replies, Language Tutor requests, chat goals, and private AI chats. Language detection always runs on your local model and never sends chat content online. Pinger never falls back to a local model when the online service fails. Voice transcription and image generation stay on this computer. The API key stays in the OS keychain and is sent only to the endpoint host over HTTPS.</p>
         <label className="ai-consent-option">
           <input type="checkbox" checked={consented} disabled={consentLocked} onChange={(event) => void changeConsent(event.target.checked)} />
           <span>Allow Pinger to send chat content to this online service</span>
@@ -356,6 +518,178 @@ function OnlineAISettings({ active, endpoint, model, consented, onSave }: {
         {testStatus && <p className="settings-note" role="status">{testStatus}</p>}
       </div>
     </section>
+  )
+}
+
+type FallbackKeyState = 'checking' | 'saved' | 'none'
+
+function OnlineFallbackSettings({ primaryEndpoint, serialized, onSave }: {
+  primaryEndpoint: string
+  serialized: string
+  onSave: (key: string, value: string) => Promise<boolean>
+}) {
+  const services = useMemo(() => parseOnlineFallbackServices(serialized), [serialized])
+  const [endpointDraft, setEndpointDraft] = useState('')
+  const [modelDraft, setModelDraft] = useState('')
+  const [keyDraft, setKeyDraft] = useState('')
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [keyChecks, setKeyChecks] = useState<Record<string, FallbackKeyState>>({})
+
+  useEffect(() => {
+    let current = true
+    void (async () => {
+      const next: Record<string, FallbackKeyState> = {}
+      for (const service of services) {
+        let stored: boolean
+        try {
+          stored = Boolean(await AppService.OnlineAIKeyStoredForEndpoint(service.endpoint))
+        } catch {
+          stored = false
+        }
+        next[service.endpoint] = stored ? 'saved' : 'none'
+      }
+      if (current) setKeyChecks(next)
+    })()
+    return () => {
+      current = false
+    }
+    // Only re-check when the saved endpoint list changes; drafts and status must not trigger it.
+  }, [serialized, services])
+
+  async function addService(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setStatus('')
+    const trimmedEndpoint = endpointDraft.trim()
+    if (!validOnlineAIEndpoint(trimmedEndpoint)) {
+      setStatus('Not saved. Use an HTTPS endpoint without a username, password, query, or fragment.')
+      return
+    }
+    if (trimmedEndpoint === primaryEndpoint) {
+      setStatus('Not saved. This service is already the primary online service.')
+      return
+    }
+    if (services.some((service) => service.endpoint === trimmedEndpoint)) {
+      setStatus('Not saved. This endpoint is already a backup service.')
+      return
+    }
+    if (services.length >= MAX_FALLBACK_SERVICES) {
+      setStatus(`Not saved. At most ${MAX_FALLBACK_SERVICES} backup services are allowed.`)
+      return
+    }
+    setBusy(true)
+    try {
+      const trimmedKey = keyDraft.trim()
+      if (trimmedKey !== '') {
+        await AppService.SetOnlineAIKeyForEndpoint(trimmedEndpoint, trimmedKey)
+      }
+      const saved = await onSave('ai.online.fallback_services', serializeOnlineFallbackServices([
+        ...services,
+        { endpoint: trimmedEndpoint, model: modelDraft.trim(), consent: true },
+      ]))
+      if (saved) {
+        setKeyChecks({ ...keyChecks, [trimmedEndpoint]: trimmedKey !== '' ? 'saved' : 'none' })
+        setEndpointDraft('')
+        setModelDraft('')
+        setKeyDraft('')
+        setStatus(trimmedKey !== ''
+          ? `${onlineServiceLabelForEndpoint(trimmedEndpoint)} added as a backup with its key saved in the OS keychain.`
+          : `${onlineServiceLabelForEndpoint(trimmedEndpoint)} added. Save an API key for it so Pinger can use it when the primary service fails.`)
+      } else {
+        setStatus('Not saved. Try again.')
+      }
+    } catch (keyError) {
+      setStatus(`Not saved. ${describeError(keyError)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function toggleConsent(endpoint: string, granted: boolean) {
+    setBusy(true)
+    setStatus('')
+    const saved = await onSave('ai.online.fallback_services', serializeOnlineFallbackServices(
+      services.map((service) => service.endpoint === endpoint ? { ...service, consent: granted } : service),
+    ))
+    if (!saved) setStatus('Not saved. Try again.')
+    setBusy(false)
+  }
+
+  async function removeService(endpoint: string) {
+    setBusy(true)
+    setStatus('')
+    const saved = await onSave('ai.online.fallback_services', serializeOnlineFallbackServices(
+      services.filter((service) => service.endpoint !== endpoint),
+    ))
+    if (!saved) setStatus('Not saved. Try again.')
+    setBusy(false)
+  }
+
+  async function saveServiceKey(endpoint: string, key: string) {
+    setBusy(true)
+    setStatus('')
+    try {
+      await AppService.SetOnlineAIKeyForEndpoint(endpoint, key)
+      setKeyChecks({ ...keyChecks, [endpoint]: 'saved' })
+      setStatus(`Key saved in the OS keychain for ${onlineServiceLabelForEndpoint(endpoint)}.`)
+    } catch (keyError) {
+      setStatus(`Not saved. ${describeError(keyError)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="ai-settings-form ai-online-fallback" aria-label="Backup AI services" onSubmit={(event) => void addService(event)}>
+      <h4>Backup services (failover)</h4>
+      <p className="settings-note">When the primary online service fails (network error, rate limit, or server error), Pinger tries these backup services in order. Each backup needs its own API key and its own consent. Pinger never falls back to a local model.</p>
+      {services.length === 0
+        ? <p className="settings-note">No backup services configured.</p>
+        : (
+          <ul className="settings-list">
+            {services.map((service) => {
+              const keyState = keyChecks[service.endpoint] ?? 'checking'
+              return (
+                <li key={service.endpoint} className="settings-list-item">
+                  <div className="account-details">
+                    <span>{onlineServiceLabelForEndpoint(service.endpoint)}</span>
+                    <strong>{service.model.trim() || defaultOnlineModelForEndpoint(service.endpoint) || 'No model set'}</strong>
+                  </div>
+                  <span className="settings-note">{service.endpoint} · key: {keyState === 'checking' ? 'checking…' : keyState === 'saved' ? 'saved' : 'none saved'}</span>
+                  <label className="ai-consent-option">
+                    <input
+                      type="checkbox"
+                      checked={service.consent}
+                      disabled={busy}
+                      onChange={(event) => void toggleConsent(service.endpoint, event.target.checked)}
+                    />
+                    <span>Allow failover to this service</span>
+                  </label>
+                  {keyState === 'none' && (
+                    <button
+                      className="settings-command"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        const key = window.prompt(`API key for ${onlineServiceLabelForEndpoint(service.endpoint)}`)
+                        if (key !== null && key.trim() !== '') void saveServiceKey(service.endpoint, key.trim())
+                      }}
+                    >Save key</button>
+                  )}
+                  <button className="settings-command" type="button" disabled={busy} onClick={() => void removeService(service.endpoint)}>Remove</button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      <label><span>Backup endpoint</span><input type="url" value={endpointDraft} placeholder={GROQ_DEFAULT_ENDPOINT} spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
+      <label><span>Model (optional)</span><input type="text" value={modelDraft} placeholder="Uses the service default, if known" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
+      <label><span>API key (optional)</span><input type="password" value={keyDraft} placeholder="Key for this service, stored in the OS keychain" autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setKeyDraft(event.target.value)} /></label>
+      <div className="ai-settings-actions">
+        <button className="settings-command" type="submit" disabled={busy || endpointDraft.trim() === '' || services.length >= MAX_FALLBACK_SERVICES}>Add backup service</button>
+      </div>
+      {status && <p className="settings-note" role="status">{status}</p>}
+    </form>
   )
 }
 
