@@ -88,3 +88,17 @@ export function rankQuickSwitcherRooms(rooms: Room[], query: string) {
   })
   return ranked.sort((left, right) => right.score - left.score || left.index - right.index).map(({ room }) => room)
 }
+
+export const ROOM_SEARCH_CONTENT_RANK = 3
+
+export type RoomSearchSummary = { active: boolean; nameMatches: number; contentMatches: number; pending: boolean }
+
+// Ranks: 0 exact name, 1 name prefix, 2 name contains, 3 message, preview, or ID match. Null is no match.
+export function roomSearchRank(room: Room, query: string, messageRoomIDs: ReadonlySet<string>): number | null {
+  const name = room.name.toLowerCase()
+  if (name === query) return 0
+  if (name.startsWith(query)) return 1
+  if (name.includes(query)) return 2
+  if (messageRoomIDs.has(room.id) || room.preview.toLowerCase().includes(query) || room.id.toLowerCase().includes(query)) return ROOM_SEARCH_CONTENT_RANK
+  return null
+}

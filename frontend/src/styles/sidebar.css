@@ -733,6 +733,23 @@
   background: var(--sidebar-active);
 }
 
+.room-search-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0 10px 6px;
+  color: var(--sidebar-muted);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+}
+
+.room-search-pending {
+  margin-left: auto;
+  color: var(--sidebar-accent);
+  font-weight: 600;
+}
+
 .sidebar-icon {
   display: grid;
   flex: 0 0 26px;
@@ -818,17 +835,6 @@
 
 .needs-reply-dot {
   background: var(--sidebar-attention);
-}
-
-.room-section-count {
-  min-width: 22px;
-  padding: 1px 6px;
-  color: var(--sidebar-muted);
-  background: var(--sidebar-panel);
-  border-radius: var(--radius-pill);
-  font-size: 0.625rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
 .room-button.is-active {
