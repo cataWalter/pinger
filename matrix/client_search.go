@@ -11,10 +11,15 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"maunium.net/go/mautrix"
+	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+	"sort"
 	"strings"
 	"time"
 )
+
+const homeserverSearchContextLimit = 5
 
 func localSearchParams(request SearchRequest) (*jsoncmd.SearchParams, error) {
 	query := strings.TrimSpace(request.Query)
@@ -51,11 +56,21 @@ func (c *Client) SearchMessages(ctx context.Context, request SearchRequest) (Sea
 	if err != nil {
 		return SearchPage{}, err
 	}
+	source := request.Source
+	if source == "" {
+		source = SearchSourceLocal
+	}
+	if source != SearchSourceLocal && source != SearchSourceHomeserver {
+		return SearchPage{}, fmt.Errorf("unsupported Matrix search source %q", source)
+	}
 	ctx, finish, err := c.beginOperation(ctx)
 	if err != nil {
 		return SearchPage{}, err
 	}
 	defer finish()
+	if source == SearchSourceHomeserver {
+		return c.searchHomeserverMessages(ctx, request, params)
+	}
 	response, err := c.engine.SearchLocal(ctx, params)
 	if err != nil {
 		return SearchPage{}, fmt.Errorf("search local Matrix history: %w", err)
@@ -87,6 +102,116 @@ func (c *Client) SearchMessages(ctx context.Context, request SearchRequest) (Sea
 		}
 	}
 	return SearchPage{Results: results, NextBatch: response.NextBatch}, nil
+}
+
+func homeserverSearchParams(request SearchRequest, local *jsoncmd.SearchParams) *mautrix.ReqSearch {
+	return &mautrix.ReqSearch{
+		NextBatch:  request.NextBatch,
+		SearchTerm: local.SearchTerm,
+		Filter: &mautrix.FilterPart{
+			Limit:   local.Limit,
+			Rooms:   local.RoomIDs,
+			Senders: local.Senders,
+		},
+		OrderBy: "recent",
+		EventContext: mautrix.SearchEventContext{
+			BeforeLimit:    homeserverSearchContextLimit,
+			AfterLimit:     homeserverSearchContextLimit,
+			IncludeProfile: true,
+		},
+	}
+}
+
+type searchProfileLocation struct {
+	resultIndex  int
+	contextIndex int
+}
+
+func (c *Client) searchHomeserverMessages(ctx context.Context, request SearchRequest, params *jsoncmd.SearchParams) (SearchPage, error) {
+	if c.engine == nil || c.engine.Client == nil {
+		return SearchPage{}, errors.New("Matrix homeserver client is unavailable")
+	}
+	response, err := c.engine.Client.Search(ctx, homeserverSearchParams(request, params))
+	if err != nil {
+		return SearchPage{}, fmt.Errorf("search Matrix homeserver history: %w", err)
+	}
+	page := SearchPage{}
+	if response == nil {
+		return page, nil
+	}
+	page.NextBatch = response.NextBatch
+	profileMessages := make(map[string][]Message)
+	profileLocations := make(map[string][]searchProfileLocation)
+	appendProfileMessage := func(roomID string, resultIndex, contextIndex int, message Message) {
+		profileMessages[roomID] = append(profileMessages[roomID], message)
+		profileLocations[roomID] = append(profileLocations[roomID], searchProfileLocation{resultIndex: resultIndex, contextIndex: contextIndex})
+	}
+
+	for _, hit := range response.Results {
+		if hit == nil || hit.Event == nil {
+			continue
+		}
+		message, ok := messageFromSearchEvent(hit.Event)
+		if !ok || message.Timestamp.UnixMilli() < request.MinTimestamp && request.MinTimestamp > 0 || message.Timestamp.UnixMilli() > request.MaxTimestamp && request.MaxTimestamp > 0 {
+			continue
+		}
+		message.Own = c.isOwnMessage(message)
+		roomID := hit.Event.RoomID.String()
+		if roomID == "" {
+			continue
+		}
+		contextMessages := make([]Message, 0, homeserverSearchContextLimit*2+1)
+		if hit.Context != nil {
+			for _, event := range hit.Context.EventsBefore {
+				if contextMessage, valid := messageFromSearchEvent(event); valid {
+					contextMessage.Own = c.isOwnMessage(contextMessage)
+					contextMessages = append(contextMessages, contextMessage)
+				}
+			}
+		}
+		contextMessages = append(contextMessages, message)
+		if hit.Context != nil {
+			for _, event := range hit.Context.EventsAfter {
+				if contextMessage, valid := messageFromSearchEvent(event); valid {
+					contextMessage.Own = c.isOwnMessage(contextMessage)
+					contextMessages = append(contextMessages, contextMessage)
+				}
+			}
+		}
+		sort.SliceStable(contextMessages, func(left, right int) bool {
+			if contextMessages[left].Timestamp.Equal(contextMessages[right].Timestamp) {
+				return contextMessages[left].ID < contextMessages[right].ID
+			}
+			return contextMessages[left].Timestamp.Before(contextMessages[right].Timestamp)
+		})
+		resultIndex := len(page.Results)
+		page.Results = append(page.Results, SearchResult{RoomID: roomID, Message: message, Context: contextMessages})
+		appendProfileMessage(roomID, resultIndex, -1, message)
+		for contextIndex, contextMessage := range contextMessages {
+			appendProfileMessage(roomID, resultIndex, contextIndex, contextMessage)
+		}
+	}
+
+	for roomID, messages := range profileMessages {
+		c.populateMessageProfiles(ctx, roomID, messages)
+		for index, message := range messages {
+			location := profileLocations[roomID][index]
+			if location.contextIndex < 0 {
+				page.Results[location.resultIndex].Message = message
+			} else {
+				page.Results[location.resultIndex].Context[location.contextIndex] = message
+			}
+		}
+	}
+	return page, nil
+}
+
+func messageFromSearchEvent(evt *event.Event) (Message, bool) {
+	if evt == nil {
+		return Message{}, false
+	}
+	message, ok := messageFromEvent(database.MautrixToEvent(evt))
+	return message, ok
 }
 
 type searchEventKey struct {

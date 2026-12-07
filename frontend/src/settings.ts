@@ -34,9 +34,6 @@ export const settingsEntries: SettingsEntry[] = [
   { id: 'general.archive-inactive-rooms', tab: 'General', title: 'Archive inactive rooms', description: 'Archive every room that has been inactive for the chosen number of days.', keywords: 'archive cleanup rooms inactive' },
   { id: 'general.voice-note-microphone', tab: 'General', title: 'Voice-note microphone', description: 'Choose the input used for recording.', keywords: 'audio mic voice record input device' },
   { id: 'general.auto-play-next-voice-note', tab: 'General', title: 'Auto-play next voice note', description: 'Play the following voice note automatically.', keywords: 'audio voice autoplay' },
-  { id: 'general.default-send-later-delay', tab: 'General', title: 'Default Send Later delay', description: 'Initial scheduled-send time, in minutes (1–10080).', keywords: 'schedule send later delay minutes' },
-  { id: 'general.default-remind-later-delay', tab: 'General', title: 'Default Remind Later delay', description: 'Initial reminder time, in minutes (1–10080).', keywords: 'schedule remind later delay minutes reminder' },
-  { id: 'general.schedule-time-suggestions', tab: 'General', title: 'Schedule time suggestions', description: 'Enter 1–6 comma-separated delays in minutes.', keywords: 'schedule suggestions delay minutes' },
 
   { id: 'account.details', tab: 'Account', title: 'Account details', description: 'Your user ID, homeserver, device and verification status.', keywords: 'profile user id homeserver device verified', anchor: '.account-details' },
   { id: 'account.send-typing', tab: 'Account', title: 'Send typing indicators', description: 'Let others see when you are typing.', keywords: 'typing privacy indicator' },

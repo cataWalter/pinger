@@ -1,34 +1,11 @@
 import { useCallback, useEffect } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
-import { type Message } from '../bindings/mychat/desktop/models.js'
 import { preferredScrollBehavior } from './appShared'
-import { localDateTimeInputValue, preferenceBoolean, timelineMessageID, isNeedsReplyRoom } from './appShared'
+import { preferenceBoolean, timelineMessageID, isNeedsReplyRoom } from './appShared'
 import type { useInboxState } from './useInboxState'
 
 export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
-  const { activeThread, answeredShortcut, composeDraftStore, defaultScheduleDelayMinutes, editTarget, leaveConfirmOpen, markRoomAnsweredRef, messagesRef, pinnedScrollTopRef, preferencesRef, reactingMessageID, redactTarget, replyTarget, roomInfoOpen, roomsByID, selectedRoomID, selectedRoomRef, setMessageContextMenu, setOpenThread, setPreferenceRef, setReactingMessageID, setRoomContextMenu, setScheduledDialogError, setScheduledDraft, setScheduledDueAt, settingsStore, singleKeyShortcuts, stickToBottomRef, timelineListRef, timelineRef, uiOverlayStore, visibleMessages } = app
-
-  function openScheduleMessage() {
-    const draftText = composeDraftStore.getText().trim()
-    if (!selectedRoomID || !draftText || editTarget) return
-    setScheduledDraft({
-      kind: 'message',
-      roomID: selectedRoomID,
-      text: draftText,
-      replyToEventID: replyTarget?.id,
-      replyToSender: replyTarget?.senderName || replyTarget?.sender,
-      replyToPreview: replyTarget?.body,
-    })
-    setScheduledDueAt(localDateTimeInputValue(Date.now() + defaultScheduleDelayMinutes('schedule.default_send_minutes', 5) * 60_000))
-    setScheduledDialogError('')
-  }
-
-  function openReminder(message: Message) {
-    if (!selectedRoomID || !message.id || message.id.startsWith('~') || message.redacted) return
-    setScheduledDraft({ kind: 'reminder', roomID: selectedRoomID, eventID: message.id, text: '', archiveAfter: false })
-    setScheduledDueAt(localDateTimeInputValue(Date.now() + defaultScheduleDelayMinutes('schedule.default_reminder_minutes', 60) * 60_000))
-    setScheduledDialogError('')
-  }
+  const { activeThread, answeredShortcut, leaveConfirmOpen, markRoomAnsweredRef, messagesRef, pinnedScrollTopRef, preferencesRef, reactingMessageID, redactTarget, roomInfoOpen, roomsByID, selectedRoomID, selectedRoomRef, setMessageContextMenu, setOpenThread, setPreferenceRef, setReactingMessageID, setRoomContextMenu, settingsStore, singleKeyShortcuts, stickToBottomRef, timelineListRef, timelineRef, uiOverlayStore, visibleMessages } = app
 
   useEffect(() => {
     selectedRoomRef.current = selectedRoomID
@@ -214,5 +191,5 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
       : currentIndex + direction
     if (nextIndex >= 0 && nextIndex < items.length) focusTimelineItem(nextIndex)
   }
-  return { ...app, openScheduleMessage, openReminder, isNearBottom, isNearTop, pinTimelineToBottom, scrollTimelineToBottom, jumpToLatest, openThreadPanel, focusTimelineMessage, focusTimelineItem, moveTimelineFocus }
+  return { ...app, isNearBottom, isNearTop, pinTimelineToBottom, scrollTimelineToBottom, jumpToLatest, openThreadPanel, focusTimelineMessage, focusTimelineItem, moveTimelineFocus }
 }

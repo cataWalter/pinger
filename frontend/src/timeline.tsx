@@ -1,4 +1,5 @@
 import { Fragment, lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Virtuoso, type ListItem, type VirtuosoHandle } from 'react-virtuoso'
 import { CheckCheck, MessagesSquare, MoreHorizontal, Reply, Smile } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
@@ -87,6 +88,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   onAnalysesUnloaded?: (messageIDs: string[]) => void
   onOpenMediaViewer?: (message: Message, startTime?: number) => void
 }) {
+  const { t } = useTranslation()
   const visibleMessages = hideDeleted ? messages.filter((message) => !message.redacted) : messages
   const scope = `${accountID}:${selectedRoomID}`
   const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
@@ -286,7 +288,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
     return (
       <Fragment key={message.id || message.transactionId}>
         {showDayDivider && message.timestamp > 0 && <div className="day-divider" aria-label={formatDayLabel(message.timestamp)}><span>{formatDayLabel(message.timestamp)}</span></div>}
-        {unreadMarkerID && messageID === unreadMarkerID && <div ref={unreadDividerRef} className="unread-divider" role="separator" aria-label="New messages"><span>New messages</span></div>}
+        {unreadMarkerID && messageID === unreadMarkerID && <div ref={unreadDividerRef} className="unread-divider" role="separator" aria-label={t('workspaceStatus.newMessages')}><span>{t('workspaceStatus.newMessages')}</span></div>}
         <article ref={index === 0 ? firstRowRef : undefined} className={`message-row ${ownMessage ? 'is-own' : ''} ${grouped ? 'is-grouped' : 'is-first'} ${lastInGroup ? 'is-last' : ''} ${ownMessage && lastInGroup ? 'is-tail' : ''} ${showTranslation ? 'has-translation' : ''} ${isContextTarget ? 'is-context-target' : ''} ${groupChat && !ownMessage ? 'is-group-incoming' : ''}`} data-event-id={messageID} tabIndex={messageID ? -1 : undefined} onAnimationEnd={(event) => { if (event.target === event.currentTarget) delete event.currentTarget.dataset.liveMessage }} onDoubleClick={() => actionsRef.current.onDoubleClick(message)} onContextMenu={(event) => {
           if (!selectedRoomID) return
           event.preventDefault()
@@ -300,24 +302,24 @@ export const TimelineMessageList = memo(function TimelineMessageList({
           {showSender && <Avatar uri={message.avatar} label={senderName} className="message-sender-avatar" deferLoad />}
           <div className="message-body-wrap">
             {messageID && !message.redacted && (
-              <div className="message-hover-actions" role="group" aria-label="Quick message actions">
-                <button type="button" aria-label="React to message" title="React" disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReact(message)}><Smile size={13} /></button>
-                <button type="button" aria-label="Reply to message" title="Reply" disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReply(message)}><Reply size={13} /></button>
-                <button type="button" aria-label="Reply in thread" title="Reply in thread" disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onOpenThread(message.threadRootId || message.id)}><MessagesSquare size={13} /></button>
-                <button type="button" aria-label="More message actions" title="More actions" onClick={(event) => {
+              <div className="message-hover-actions" role="group" aria-label={t('workspace.timeline.quickActions')}>
+                <button type="button" aria-label={t('workspace.timeline.react')} title={t('workspace.messageMenu.react')} disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReact(message)}><Smile size={13} /></button>
+                <button type="button" aria-label={t('workspace.timeline.reply')} title={t('workspace.messageMenu.reply')} disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReply(message)}><Reply size={13} /></button>
+                <button type="button" aria-label={t('workspace.timeline.replyThread')} title={t('workspace.messageMenu.thread')} disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onOpenThread(message.threadRootId || message.id)}><MessagesSquare size={13} /></button>
+                <button type="button" aria-label={t('workspace.timeline.moreActions')} title={t('workspaceAccessible.moreActionsTitle')} onClick={(event) => {
                   const bounds = event.currentTarget.getBoundingClientRect()
                   actionsRef.current.onOpenContextMenu(message, bounds.left, bounds.bottom + 4)
                 }}><MoreHorizontal size={13} /></button>
               </div>
             )}
             {!grouped && <div className="message-meta">
-              {showSender && <button className="message-sender-name" type="button" title={`Start a direct chat with ${senderName}`} aria-label={`Start a direct chat with ${senderName}`} onClick={() => actionsRef.current.onStartDirectChat(message)}>{senderName}</button>}
+              {showSender && <button className="message-sender-name" type="button" title={t('workspace.timeline.startDirectChat', { sender: senderName })} aria-label={t('workspace.timeline.startDirectChat', { sender: senderName })} onClick={() => actionsRef.current.onStartDirectChat(message)}>{senderName}</button>}
               {message.timestamp > 0 && preferenceBoolean(preferences, 'appearance.show_timestamps', true) && <time>{formatTimestamp(message.timestamp)}</time>}
-              {message.edited && <span className="edited-mark" title={message.editHistory?.length ? message.editHistory.join('\n') : 'Edited message'}>edited{(message.editHistory?.length ?? 0) > 0 && ` (${message.editHistory?.length} prior)`}</span>}
+              {message.edited && <span className="edited-mark" title={message.editHistory?.length ? message.editHistory.join('\n') : t('workspace.timeline.edited')}>{(message.editHistory?.length ?? 0) > 0 ? t('workspace.timeline.editedPrior', { count: message.editHistory?.length }) : t('workspace.timeline.edited')}</span>}
             </div>}
-            {message.replyToEventId && <button className="reply-preview" type="button" title="Jump to quoted message" onClick={() => actionsRef.current.onFocusMessage(message.replyToEventId)}>
-              <span className="reply-preview-sender">{message.replyToSender || 'Reply'}</span>
-              <span className="reply-preview-text">{message.replyToPreview || 'Original message unavailable'}</span>
+            {message.replyToEventId && <button className="reply-preview" type="button" title={t('workspace.timeline.jumpQuoted')} onClick={() => actionsRef.current.onFocusMessage(message.replyToEventId)}>
+              <span className="reply-preview-sender">{message.replyToSender || t('workspace.messageMenu.reply')}</span>
+              <span className="reply-preview-text">{message.replyToPreview || t('workspace.timeline.originalUnavailable')}</span>
             </button>}
             {!isAudioAttachment && !isFileAttachment && !hideFileNameBody && (
               lowSpec && isPlainTextMessage(displayBody)
@@ -343,29 +345,29 @@ export const TimelineMessageList = memo(function TimelineMessageList({
             )}
             {ownMessage && message.seenAt > 0 && <time className="message-seen-status" dateTime={new Date(message.seenAt).toISOString()}>
               <CheckCheck size={12} aria-hidden="true" />
-              Seen at {formatTime(message.seenAt, preferenceBoolean(preferences, 'appearance.time_24_hour'))}
+              {t('workspace.timeline.seenAt', { time: formatTime(message.seenAt, preferenceBoolean(preferences, 'appearance.time_24_hour')) })}
             </time>}
             {Object.keys(message.reactions ?? {}).length > 0 && <div className="message-reactions">
               {Object.entries(message.reactions ?? {}).map(([emoji, count]) => (
-                <button key={emoji} type="button" className={`reaction-chip ${message.reacted?.[emoji] ? 'is-reacted' : ''}`} aria-label={`${message.reacted?.[emoji] ? 'Remove' : 'Add'} ${emoji} reaction`} title={`${message.reacted?.[emoji] ? 'Remove' : 'Add'} ${emoji} reaction`} aria-pressed={message.reacted?.[emoji] ?? false} onClick={() => message.reacted?.[emoji] ? actionsRef.current.onRemoveReaction(message, emoji) : actionsRef.current.onSendReaction(message, emoji)}>{emoji} {typeof count === 'number' ? count : 0}</button>
+                <button key={emoji} type="button" className={`reaction-chip ${message.reacted?.[emoji] ? 'is-reacted' : ''}`} aria-label={t(message.reacted?.[emoji] ? 'workspaceAccessible.removeReaction' : 'workspaceAccessible.addReaction', { emoji })} title={t(message.reacted?.[emoji] ? 'workspaceAccessible.removeReaction' : 'workspaceAccessible.addReaction', { emoji })} aria-pressed={message.reacted?.[emoji] ?? false} onClick={() => message.reacted?.[emoji] ? actionsRef.current.onRemoveReaction(message, emoji) : actionsRef.current.onSendReaction(message, emoji)}>{emoji} {typeof count === 'number' ? count : 0}</button>
               ))}
             </div>}
-            {thread && <button className="thread-summary" type="button" aria-label={`Open thread, ${thread.count === 1 ? '1 reply' : `${thread.count} replies`}`} onClick={() => actionsRef.current.onOpenThread(message.id)}>
+            {thread && <button className="thread-summary" type="button" aria-label={t('workspaceAccessible.threadOpenCount', { count: thread.count })} onClick={() => actionsRef.current.onOpenThread(message.id)}>
               <MessagesSquare size={13} aria-hidden="true" />
-              <span className="thread-summary-count">{thread.count === 1 ? '1 reply' : `${thread.count} replies`}</span>
+              <span className="thread-summary-count">{t('thread.replyCount', { count: thread.count })}</span>
               <span className="thread-summary-latest">{thread.latest.senderName || thread.latest.sender}: {displayMessageBody(thread.latest)}</span>
             </button>}
             {message.threadRootId && <button className="thread-summary is-reply" type="button" onClick={() => actionsRef.current.onOpenThread(message.threadRootId)}>
               <MessagesSquare size={13} aria-hidden="true" />
-              <span className="thread-summary-count">View thread</span>
+              <span className="thread-summary-count">{t('workspaceStatus.viewThread')}</span>
             </button>}
             {message.sendError && message.sendError !== 'not sent' && <span className="message-error">{message.sendError}</span>}
-            {message.sending && !message.sendError && <span className="message-pending">Sending…</span>}
+            {message.sending && !message.sendError && <span className="message-pending">{t('workspace.timeline.sending')}</span>}
             {Boolean(reactingMessageID && message.id && !message.id.startsWith('~') && !message.sending && !message.redacted && reactingMessageID === message.id) && <MessageReactionPicker preferences={preferences} colorScheme={reactionColorScheme} onSendReaction={(emoji) => actionsRef.current.onSendReaction(message, emoji)} />}
           </div>
-          {showTranslation && <aside className="message-translation" role="note" aria-label={`${chatTranslation?.targetLanguage || 'Translation'} translation`} aria-live="polite">
+          {showTranslation && <aside className="message-translation" role="note" aria-label={t('workspace.timeline.translation', { language: chatTranslation?.targetLanguage || 'Translation' })} aria-live="polite">
             <span className="message-translation-label">{chatTranslation?.targetLanguage || 'Translation'}</span>
-            {translatedAnalysis ? <p>{translatedAnalysis.translation}</p> : <p>Translating…</p>}
+            {translatedAnalysis ? <p>{translatedAnalysis.translation}</p> : <p>{t('workspace.timeline.translating')}</p>}
           </aside>}
         </article>
       </Fragment>

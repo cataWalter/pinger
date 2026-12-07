@@ -308,6 +308,7 @@ func (s *AppService) SetTyping(roomID string, timeoutMilliseconds int64) error {
 }
 
 type MessageSearchRequest struct {
+	Source       string `json:"source"`
 	Query        string `json:"query"`
 	RoomID       string `json:"roomID"`
 	Sender       string `json:"sender"`
@@ -318,8 +319,9 @@ type MessageSearchRequest struct {
 }
 
 type MessageSearchResult struct {
-	RoomID  string  `json:"roomID"`
-	Message Message `json:"message"`
+	RoomID  string    `json:"roomID"`
+	Message Message   `json:"message"`
+	Context []Message `json:"context,omitempty"`
 }
 
 type MessageSearchPage struct {

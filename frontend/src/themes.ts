@@ -89,13 +89,22 @@ const themePalettes: Record<string, ThemePalette> = {
     sidebar: '#443429', sidebarText: '#fff5e6', sidebarMuted: '#d6c5ad', danger: '#a93531',
   },
   neon: {
-    canvas: '#121212', surface: '#1a1a1a', panel: '#252525', text: '#ffffff', muted: '#555555', border: '#333333',
-    sidebar: '#252525', sidebarText: '#ffffff', sidebarMuted: '#555555', danger: '#ff0066',
+    canvas: '#121212', surface: '#1a1a1a', panel: '#252525', text: '#ffffff', muted: '#9c9c9c', border: '#333333',
+    sidebar: '#252525', sidebarText: '#ffffff', sidebarMuted: '#9c9c9c', danger: '#ff0066',
   },
 }
 
 export function themePaletteFor(themeID: string): ThemePalette {
   return themePalettes[themeID] ?? themePalettes.light
+}
+
+function withAlpha(hex: string, alpha: number): string {
+  const [red, green, blue] = [
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
+  ]
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`
 }
 
 export function themeCssVariables(themeID: string, accent: AccentPalette, bubbleColor: string): Record<string, string> {
@@ -105,6 +114,12 @@ export function themeCssVariables(themeID: string, accent: AccentPalette, bubble
   const sidebarMuted = accessibleColor(palette.sidebarMuted, sidebarActive)
   const signal = accessibleColor('#b17b12', palette.surface)
   const selected = mixHex(palette.surface, accent.base, 0.12)
+  const isDark = themes.find((theme) => theme.id === themeID)?.mode === 'dark'
+  // Scrims dim whatever sits behind a dialog. Light themes use a deep green-black so the
+  // wash still reads as part of the palette; dark themes use pure black so nothing turns
+  // into a muddy tint over already-dark surfaces.
+  const scrim = isDark ? '#000000' : '#0b1812'
+  const scrimAlpha = isDark ? 0.62 : 0.42
   return {
     '--canvas': palette.canvas,
     '--paper': palette.surface,
@@ -143,6 +158,12 @@ export function themeCssVariables(themeID: string, accent: AccentPalette, bubble
     '--sidebar-accent': accessibleColor(accent.base, palette.sidebar),
     '--scrollbar-thumb': mixHex(palette.surface, palette.text, 0.3),
     '--scrollbar-hover': mixHex(palette.surface, palette.text, 0.45),
+    '--scrim': withAlpha(scrim, scrimAlpha),
+    '--scrim-soft': withAlpha(scrim, scrimAlpha * 0.57),
+    '--scrim-strong': withAlpha(scrim, Math.min(scrimAlpha + 0.2, 0.86)),
+    '--selection': withAlpha(accent.base, isDark ? 0.38 : 0.22),
+    '--sidebar-scrollbar-thumb': withAlpha(palette.sidebarText, 0.18),
+    '--sidebar-scrollbar-hover': withAlpha(palette.sidebarText, 0.32),
   }
 }
 

@@ -2,13 +2,13 @@ import { useEffect } from 'react'
 import { Events } from '@wailsio/runtime'
 import { sameInviteList } from './RoomMembership'
 import { AppService } from '../bindings/mychat/desktop'
-import { type ScheduledJob, type Snapshot } from '../bindings/mychat/desktop/models.js'
+import { type Snapshot } from '../bindings/mychat/desktop/models.js'
 import { type MatrixUpdate, type PreferenceDelta, newestPersistentMessage, describeError, preferenceBoolean, preferenceString, preferenceNumber, reconcileRoomSnapshots, playNotificationSound } from './appShared'
 import type { useNotificationDelivery } from './useNotificationDelivery'
 import { sameVerificationState, base64ToBytes } from './appHelpers'
 
 export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelivery>) {
-  const { historyRoomIDRef, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, nativeNotificationsRef, preferencesRef, refreshScheduledJobs, roomsRef, selectedRoomRef, setError, setHistoryRevision, setPreferenceRef, setScheduledJobsError, setScheduledJobsOpen, setSearchOpen, setSelectedRoomID, setSettingsOpen, setSettingsTab, setSnapshot, setTypingUsers, showScheduledNotice, stageDroppedFilesRef } = app
+  const { historyRoomIDRef, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setHistoryRevision, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSettingsOpen, setSettingsTab, setSnapshot, setTypingUsers, stageDroppedFilesRef } = app
 
   useEffect(() => {
     let active = true
@@ -163,30 +163,6 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
         stageDroppedFilesRef.current(dropped.map((item) => new File([base64ToBytes(item.data)], item.name, { type: item.type })))
       }
     })
-    const unsubscribeScheduledReminder = Events.On('scheduler:reminder', (event: { data: unknown }) => {
-      if (!active) return
-      const reminder = event.data as ScheduledJob
-      const roomName = roomsRef.current.find((room) => room.id === reminder.roomId)?.name || reminder.roomId
-      const body = reminder.text.trim() || `You set a reminder for ${roomName}.`
-      showScheduledNotice(`${roomName}: ${body}`)
-      void refreshScheduledJobs()
-      if (nativeNotificationsRef.current) {
-        void AppService.SendNotification({ title: `Reminder · ${roomName}`, subtitle: '', body, roomId: reminder.roomId, accountId: reminder.accountId, senderAvatar: '' }).catch((notificationError: unknown) => setScheduledJobsError(describeError(notificationError)))
-      } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          const notification = new Notification(`Reminder · ${roomName}`, { body })
-          notification.onclick = () => {
-            window.focus()
-            matrixUpdateHandlersRef.current.showRoom(reminder.roomId)
-            setScheduledJobsOpen(true)
-          }
-        } catch (notificationError) {
-          setScheduledJobsError(describeError(notificationError))
-        }
-      }
-    })
-
-    void refreshScheduledJobs()
     AppService.Snapshot()
       .then((state) => {
         if (!active) return
@@ -209,9 +185,7 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
       unsubscribeMenuAction()
       unsubscribeNotificationOpenRoom()
       unsubscribeFilesDropped()
-      unsubscribeScheduledReminder()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- showScheduledNotice is recreated each render; this subscription should not re-register on each render
-  }, [historyRoomIDRef, refreshScheduledJobs, setHistoryRevision, setScheduledJobsError, setScheduledJobsOpen, setSettingsOpen, setSettingsTab, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, nativeNotificationsRef, preferencesRef, roomsRef, selectedRoomRef, setError, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSnapshot, setTypingUsers, stageDroppedFilesRef])
+  }, [historyRoomIDRef, setHistoryRevision, setSettingsOpen, setSettingsTab, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSnapshot, setTypingUsers, stageDroppedFilesRef])
   return { ...app }
 }

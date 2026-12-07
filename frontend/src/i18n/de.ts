@@ -40,7 +40,7 @@ const de = {
     languageSpanish: 'Español',
     languageGerman: 'Deutsch',
     languageFrench: 'Français',
-    translationNotice: 'Die Lokalisierung deckt derzeit Einstellungen, Sitzungsverifizierung, Threads und native Menüs ab. Weitere Arbeitsbereiche bleiben auf Englisch.',
+    translationNotice: 'Die Hauptunterhaltung, Nachrichtenaktionen und Dialoge verwenden die ausgewählte Sprache. Einige Details vom Homeserver können in ihrer Originalsprache angezeigt werden.',
   },
   verification: {
     eyebrow: 'SITZUNG VERIFIZIEREN',
@@ -69,6 +69,17 @@ const de = {
   thread: {
     replyCount_one: '{{count}} Antwort',
     replyCount_other: '{{count}} Antworten',
+    eyebrow: 'THREAD',
+    close: 'Thread schließen',
+    messages: 'Thread-Nachrichten',
+    you: 'Du',
+    originalUnavailable: 'Originalnachricht nicht verfügbar',
+    loading: 'Thread wird geladen…',
+    couldNotLoad: 'Thread konnte nicht geladen werden',
+    noReplies: 'Noch keine Antworten',
+    replyPlaceholder: 'Im Thread antworten',
+    sendReply: 'Thread-Antwort senden',
+    couldNotSend: 'Antwort konnte nicht gesendet werden',
   },
   time: {
     today: 'Heute',
@@ -225,6 +236,134 @@ const de = {
     selectRoomBeforeUpload: 'Wähle einen Raum vor dem Hochladen aus.',
     attachmentTooLarge: '{{name}} darf 50 MiB nicht überschreiten.',
   },
+  workspace: {
+    connection: {
+      browserOffline: 'Keine Internetverbindung. Pinger verbindet sich automatisch erneut.',
+      serverUnreachable: 'Der Matrix-Server ist nicht erreichbar. Neuer Versuch…',
+    },
+    notices: {
+      notifications: 'Benachrichtigungen', cancelExport: 'Export abbrechen', exportedMessages: '{{count}} Nachrichten exportiert.', showExport: 'Im Dateimanager anzeigen', dismissExport: 'Exporthinweis schließen', dismissExportError: 'Exportfehler schließen', markedAnswered: '{{room}} als beantwortet markiert', undo: 'Rückgängig', dismiss: 'Benachrichtigung schließen',
+    },
+    search: {
+      panelLabel: 'Nachrichten in Räumen suchen', title: 'Nachrichten suchen', close: 'Nachrichtensuche schließen', closeTitle: 'Suche schließen', source: 'Suchquelle', thisDevice: 'Dieses Gerät', homeserver: 'Homeserver', privacy: 'Suchbegriffe und Filter werden an deinen Homeserver gesendet.', localPlaceholder: 'Heruntergeladenen Verlauf durchsuchen', homeserverPlaceholder: 'Homeserver-Nachrichten durchsuchen', localLabel: 'Lokalen Nachrichtenverlauf durchsuchen', homeserverLabel: 'Homeserver-Nachrichten durchsuchen', submit: 'Suchen', filters: 'Filter', chat: 'Chat', allChats: 'Alle Chats', sender: 'Absender', senderPlaceholder: '@nutzer:server', from: 'Von', to: 'Bis', fromDate: 'Ab Datum suchen', toDate: 'Bis Datum suchen', searchingLocal: 'Lokaler Verlauf wird durchsucht', searchingHomeserver: 'Homeserver wird durchsucht', noLocalMatches: 'Keine passenden Nachrichten im lokalen Verlauf.', noHomeserverMatches: 'Keine passenden Nachrichten auf diesem Homeserver.', noMatchesOnPage: 'Auf dieser Seite gibt es keine Treffer. Lade weitere Ergebnisse, um fortzufahren.', resultsShown_one: '{{count}} Ergebnis angezeigt', resultsShown_other: '{{count}} Ergebnisse angezeigt', openInRoom: 'Nachricht in {{room}} öffnen', loadMore: 'Weitere Ergebnisse laden', invalidDateRange: 'Das Startdatum muss vor dem Enddatum liegen.',
+    },
+    timeline: {
+      regionLabel: 'Nachrichtenverlauf', selectRoom: 'Raum auswählen', selectRoomHelp: 'Wähle eine Unterhaltung in der Seitenleiste oder suche eine Nachricht im heruntergeladenen Verlauf.', loading: 'Nachrichten werden geladen', deletedHidden: 'Gelöschte Nachrichten sind ausgeblendet', noRecentMessages: 'Keine Nachrichten in den letzten 24 Stunden', noMessagesYet: 'Noch keine Nachrichten', incomingWillAppear: 'Neue Nachrichten erscheinen hier.', loadOlderToSeeMore: 'Lade ältere Nachrichten, um mehr von dieser Unterhaltung zu sehen.', sendToStart: 'Sende eine Nachricht, um die Unterhaltung zu beginnen.', loadOlder: 'Ältere Nachrichten laden', loadingOlder: 'Ältere Nachrichten werden geladen', jumpToLatest: 'Zu den neuesten Nachrichten springen', newMessage_one: '{{count}} neue Nachricht', newMessage_other: '{{count}} neue Nachrichten', quickActions: 'Schnellaktionen für Nachrichten', react: 'Auf Nachricht reagieren', reply: 'Auf Nachricht antworten', replyThread: 'Im Thread antworten', moreActions: 'Weitere Nachrichtenaktionen', startDirectChat: 'Direkten Chat mit {{sender}} starten', edited: 'Nachricht bearbeitet', editedPrior_one: 'bearbeitet ({{count}} vorherige Version)', editedPrior_other: 'bearbeitet ({{count}} vorherige Versionen)', jumpQuoted: 'Zur zitierten Nachricht springen', originalUnavailable: 'Originalnachricht nicht verfügbar', seenAt: 'Gesehen um {{time}}', sending: 'Wird gesendet…', translation: 'Übersetzung auf {{language}}', translating: 'Wird übersetzt…', dismissError: 'Fehler schließen',
+    },
+    messageMenu: {
+      label: 'Nachrichtenaktionen', reply: 'Antworten', replyTo: 'Auf {{sender}} antworten', thread: 'Im Thread antworten', react: 'Reagieren', addReaction: 'Reaktion hinzufügen', removeBookmark: 'Lesezeichen entfernen', bookmark: 'Lesezeichen setzen', markUnread: 'Als ungelesen markieren', copy: 'Nachricht kopieren', copyTimestamp: 'Mit Zeitstempel kopieren', forward: 'Weiterleiten…', unknownTime: 'unbekannte Zeit', receivedAt: 'Empfangen um {{time}}', analyze: 'Mit Language Tutor analysieren', draftReply: 'Antwort mit KI entwerfen', suggestReplies: 'Antworten mit KI vorschlagen', explain: 'Nachricht erklären', edit: 'Bearbeiten', delete: 'Löschen', retry: 'Senden erneut versuchen',
+    },
+    dialogs: {
+      mediaApprovalTitle: 'Medien an diesen Raum senden?', mediaApprovalNote: 'Prüfe jedes Element. Der Upload beginnt erst nach deiner Freigabe.', mediaList: 'Zu sendende Medien', mediaImage: 'Bild', mediaVideo: 'Video', mediaAudio: 'Audio', mediaFile: 'Datei', approveSend: 'Freigeben und senden', generatedImageTitle: 'Generiertes Bild an diesen Raum senden?', generatedImageNote: 'Beim Verwerfen bleibt dein Entwurf erhalten. Vor deiner Freigabe wird nichts gesendet.', generatedImageAlt: 'Vorschau des generierten Bildes', discard: 'Verwerfen', leaveTitle: 'Diesen Raum verlassen?', leaveDescription: 'Du verlässt {{room}} und erhältst keine Nachrichten mehr daraus.', leaving: 'Wird verlassen…', leave: 'Raum verlassen', redactTitle: 'Nachricht löschen?', redactDescription: 'Die Nachricht wird für alle im Raum entfernt.', deleting: 'Wird gelöscht…', delete: 'Löschen', forwardEyebrow: 'NACHRICHT WEITERLEITEN', forwardTitle: 'Nachricht weiterleiten', closeForward: 'Weiterleitung schließen', sendTo: 'Senden an', forwardDestination: 'Weiterleitungsziel', forwarding: 'Wird weitergeleitet…', forward: 'Weiterleiten', mediaEyebrow: 'RAUMMEDIEN', mediaTitle: 'Medien in {{room}}', closeMedia: 'Mediathek schließen', filterMedia: 'Medien filtern', scanningHistory: 'Raumverlauf wird durchsucht, {{count}} Nachrichten geprüft.', retry: 'Erneut versuchen', noMediaYet: 'Noch keine Medien gefunden.', noMedia: 'Keine {{type}} in diesem Raum.', unknownSender: 'Unbekannter Absender', allMedia: 'Alle', images: 'Bilder', videos: 'Videos', audio: 'Audio', files: 'Dateien',
+    },
+    ai: {
+      resultEyebrow: 'KI-ERGEBNIS', closeResult: 'KI-Ergebnis schließen', draftingNext: 'Nächste Nachricht wird entworfen…', waitingModel: 'Warten auf das Modell…', nextMessageDraft: 'Entwurf für deine nächste Nachricht', generationStopped: 'Generierung gestoppt. Der Text oben ist möglicherweise unvollständig.', followUpQuestion: 'Rückfrage', refineDraftPlaceholder: 'Diesen Entwurf verfeinern, zum Beispiel: kürzer formulieren', followUpPlaceholder: 'Stelle eine Rückfrage zu diesem Ergebnis', sendFollowUp: 'Rückfrage senden', disclaimer: 'Es wird keine Matrix-Nachricht automatisch gesendet. Der ausgewählte Text, der einbezogene Chatkontext und bei benutzerdefinierten Agenten die Profilanweisungen werden an den KI-Anbieter aus Einstellungen > KI gesendet, der ein Onlinedienst sein kann.', useReplyDraft: 'Ergebnis als Antwortentwurf verwenden', replaceComposerDraft: 'Nachrichtenentwurf durch dieses Ergebnis ersetzen', useDraft: 'Ergebnis als Entwurf verwenden', useAsReply: 'Als Antwortentwurf verwenden', replaceDraft: 'Entwurf ersetzen', useAsDraft: 'Als Entwurf verwenden', stop: 'Stopp', regenerate: 'Neu generieren', tutorEyebrow: 'LANGUAGE TUTOR', tutorDraft: 'Entwurf überprüfen', analyzeMessage: 'Nachricht analysieren', closeTutor: 'Language Tutor schließen', yourText: 'Dein Text', changedSinceCheck: 'Seit der letzten Prüfung geändert. Wähle Prüfen, um zu aktualisieren.', check: 'Prüfen', explainedIn: 'Erklärt auf {{language}}', analyzing: 'KI-Analyse läuft…', keepDraft: 'Meinen Entwurf behalten', replaceWithCorrection: 'Entwurf durch {{language}}-Korrektur ersetzen', insertEditedText: 'Bearbeiteten Text in den Composer übernehmen', insertCorrection: '{{language}}-Korrektur in den Composer übernehmen',
+    },
+    improveDraft: {
+      eyebrow: 'ENTWURF VERBESSERN', title: 'Entwurf verbessern', close: 'Entwurfsverbesserung schließen', yourDraft: 'DEIN ENTWURF', goal: 'ZIEL DES ENTWURFS', goalPlaceholder: 'Was soll diese Nachricht erreichen? Leer lassen, damit die KI entscheidet.', inferringGoal: 'Ziel wird ermittelt…', reviewing: 'Entwurf wird geprüft…', openQuestions: 'OFFENE FRAGEN', versions: 'VERSIONEN', useVersion: 'Diese Version verwenden', disclaimer: 'Es wird keine Matrix-Nachricht automatisch gesendet. Entwurf, einbezogener Chatkontext und Ziel werden an den KI-Anbieter aus Einstellungen > KI gesendet, der ein Onlinedienst sein kann.', improveAgain: 'Erneut verbessern', improve: 'Entwurf verbessern',
+    },
+    errors: {
+      sendFailed: 'Nachricht konnte nicht gesendet werden. Details: {{details}}', recordingUnsupported: 'Aufnahme von {{kind}} wird in dieser Umgebung nicht unterstützt.', noMicrophoneAudio: 'Es wurde kein Mikrofonton aufgenommen.', cameraRecordingFailed: 'Videoaufnahme fehlgeschlagen.', voiceRecordingUnsupported: 'Sprachaufnahmen werden in dieser Umgebung nicht unterstützt.', videoRecordingUnsupported: 'Videoaufnahmen werden in dieser Umgebung nicht unterstützt.', uploadFailed: 'Anhang konnte nicht hochgeladen werden. Details: {{details}}', couldNotLoadSearchResult: 'Nachricht konnte nicht aus dem lokalen Verlauf geladen werden.',
+    },
+  },
 } as const
 
-export default de
+export const workspaceStatus = {
+  writingTextFile: 'Textdatei wird geschrieben',
+  readingRoomHistory: 'Raumverlauf wird gelesen',
+  startingExport: 'Export wird gestartet',
+  someone: 'Jemand',
+  typingOne: '{{name}} schreibt',
+  typingMany: '{{names}} schreiben',
+  conjunction: 'und',
+  newMessages: 'Neue Nachrichten',
+  viewThread: 'Thread ansehen',
+  messageRemoved: 'Nachricht entfernt',
+  messageUnavailable: 'Diese Nachricht konnte nicht geöffnet werden. Bitte den Absender, sie erneut zu senden.',
+  addReaction: 'Reaktion hinzufügen',
+  removeReaction: 'Reaktion entfernen',
+} as const
+
+export const workspaceHeader = {
+  backToRooms: 'Zurück zu den Räumen',
+  contentBlurOn: 'Inhaltsunschärfe ist aktiviert',
+  aiChat: 'KI-Chat',
+  notSharedWithRooms: 'Wird nicht mit Matrix-Räumen geteilt',
+  onlineAI: 'Online-KI',
+  online: 'Online',
+  onlineRouteTitle: 'KI-Antworten verwenden einen Online-Anbieter',
+  localRouteTitle: 'KI-Antworten verwenden den konfigurierten lokalen Endpunkt',
+  localModel: 'Lokales Modell',
+  openProfilePhoto: 'Profilbild öffnen',
+  profilePhotoFor: 'Profilbild von {{room}} öffnen',
+  favoriteRoom: 'Favoritenraum',
+  notificationsMuted: 'Benachrichtigungen stummgeschaltet',
+  utilities: 'Unterhaltungswerkzeuge',
+  roomControls: 'Raumsteuerung',
+  roomLanguage: 'Chatsprachen',
+  roomDetails: 'Raumdetails',
+  roomActions: 'Raumaktionen',
+  markAnswered: 'Raum als beantwortet markieren',
+  mediaGallery: 'Mediathek',
+  exportChat: 'Chat exportieren',
+  removeFavorite: 'Aus Favoriten entfernen',
+  addFavorite: 'Zu Favoriten hinzufügen',
+  unmuteRoom: 'Stummschaltung aufheben',
+  muteRoom: 'Raum stummschalten',
+  chooseRoom: 'Wähle einen Raum, um zu chatten',
+} as const
+
+export const workspaceDialogTools = {
+  quickSwitcherTitle: 'Schnellwechsler',
+  searchRooms: 'Räume suchen',
+  closeQuickSwitcher: 'Schnellwechsler schließen',
+  matchingRooms: 'Passende Räume',
+  noMatchingRooms: 'Keine passenden Räume',
+  image: 'Bild',
+  video: 'Video',
+  previewFilename: 'Vorschau: {{filename}}',
+  zoomOut: 'Verkleinern',
+  resetZoom: 'Zoom zurücksetzen',
+  zoomIn: 'Vergrößern',
+  copyImage: 'Bild kopieren',
+  download: 'Herunterladen',
+  closePreview: '{{media}}-Vorschau schließen',
+  savedTo: 'Gespeichert unter',
+  showInFileManager: 'Im Dateimanager anzeigen',
+  imageCopied: 'Bild kopiert',
+  imageCopyUnsupported: 'Das Kopieren von Bildern wird in dieser Webansicht nicht unterstützt.',
+  prepareImageCopy: 'Bild konnte nicht zum Kopieren vorbereitet werden.',
+  encodeImageCopy: 'Bild konnte nicht codiert werden.',
+  imageCouldNotLoad: 'Dieses Bild konnte nicht geladen werden.',
+  videoCouldNotPlay: 'Dieses Video konnte nicht wiedergegeben werden.',
+  retryMedia: '{{media}} erneut versuchen',
+  closeProfilePhoto: 'Profilbild schließen',
+  profilePhoto: 'Profilbild von {{label}}',
+  aiDraftReplyTitle: 'Antwort entwerfen',
+  aiExplainTitle: 'Nachricht erklären',
+  aiContinueTitle: 'Unterhaltung fortsetzen',
+  aiStoppingStatus: 'Wird angehalten…',
+} as const
+
+export const workspaceAccessible = {
+  filterByRoom: 'Nach Raum filtern',
+  filterBySender: 'Nach Absender filtern',
+  threadOpenCount_one: 'Thread öffnen, {{count}} Antwort',
+  threadOpenCount_other: 'Thread öffnen, {{count}} Antworten',
+  bookmarkMessage: 'Nachricht als Lesezeichen speichern',
+  removeBookmarkMessage: 'Lesezeichen der Nachricht entfernen',
+  markRoomUnread: 'Raum als ungelesen markieren',
+  copyMessageWithTimestamp: 'Nachricht mit Zeitstempel kopieren',
+  forwardMessage: 'Nachricht weiterleiten',
+  analyzeMessageWithLanguageTutor: 'Nachricht mit Language Tutor analysieren',
+  suggestTenRepliesWithAI: 'Zehn Antworten mit KI vorschlagen',
+  explainMessageWithAI: 'Nachricht mit KI erklären',
+  draftGoal: 'Entwurfsziel',
+  editMessage: 'Nachricht bearbeiten',
+  chatTitle: 'Chattitel',
+  moreActionsTitle: 'Weitere Aktionen',
+  addReaction: 'Mit {{emoji}} reagieren',
+  removeReaction: 'Reaktion {{emoji}} entfernen',
+} as const
+
+export default { ...de, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const

@@ -260,6 +260,41 @@
   font-weight: 600;
 }
 
+.message-search-scope {
+  display: flex;
+  gap: 4px;
+  margin: 4px 12px 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.message-search-scope button {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 8px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: inherit;
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+.message-search-scope button[aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  border-color: var(--accent);
+}
+
+.message-search-privacy-note {
+  margin: 6px 16px 0;
+  color: var(--muted);
+  font-size: 0.625rem;
+}
+
 .message-search-form {
   display: flex;
   align-items: center;

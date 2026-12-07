@@ -123,7 +123,7 @@ describe('room history updates', () => {
     })
   })
 
-  it('labels each room filter and keeps icons on the category chips', async () => {
+  it('labels each room filter and keeps an icon on every chip', async () => {
     render(<App />)
     await screen.findByText('latest message')
 
@@ -134,10 +134,7 @@ describe('room history updates', () => {
     expect(within(filters).getByText('Favorites')).toBeTruthy()
     expect(within(filters).getByText('Unanswered')).toBeTruthy()
     expect(within(filters).getByRole('button', { name: 'AI chats' })).toBeTruthy()
-    const categories = within(filters).getByRole('group', { name: 'Room categories' })
-    expect(categories.querySelectorAll('button svg')).toHaveLength(2)
-    const visibility = within(filters).getByRole('group', { name: 'Room visibility' })
-    expect(visibility.querySelectorAll('button svg')).toHaveLength(4)
+    expect(filters.querySelectorAll('button svg')).toHaveLength(6)
   })
 
   it('adds a chat to Favorites from the room menu', async () => {

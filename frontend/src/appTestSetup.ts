@@ -185,7 +185,7 @@ export function openMessageMenu(container: HTMLElement, eventID = '$latest') {
 export function menuCommand(label: string) {
   const direct = screen.queryByRole('button', { name: label })
   if (direct) return direct
-  const roomCommands = ['Media gallery', 'Export chat', 'Scheduled messages and reminders', 'Add to Favorites', 'Remove from Favorites', 'Mute room', 'Unmute room']
+  const roomCommands = ['Media gallery', 'Export chat', 'Add to Favorites', 'Remove from Favorites', 'Mute room', 'Unmute room']
   const menuName = roomCommands.includes(label) ? 'Room actions' : null
   if (!menuName) return screen.getByRole('button', { name: label })
   if (!screen.queryByRole('menu', { name: menuName })) fireEvent.click(screen.getByRole('button', { name: menuName }))

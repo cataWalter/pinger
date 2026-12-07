@@ -96,7 +96,6 @@ func (c *Client) handleBackendEvent(raw any) {
 				}
 				finalized = &message
 			}
-			c.completeScheduledSendLocked(evt)
 			c.sendMu.Unlock()
 			errorMessage := ""
 			if evt.Error != nil {

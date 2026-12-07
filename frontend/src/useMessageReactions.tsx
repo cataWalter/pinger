@@ -1,6 +1,7 @@
 import { useEffect, type ClipboardEvent } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type MenuState, type Message } from '../bindings/mychat/desktop/models.js'
+import { describeSendError } from './messages'
 import { emojiQueryAt, suggestEmoji } from './composerText'
 import { isLocalAIRoomID, localAIIncludeInAllPreference } from './localAIChats'
 import { describeError, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, isUnreadRoom } from './appShared'
@@ -117,7 +118,7 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
       await AppService.RetryMessage(message.transactionId)
       setHistoryRevision((revision) => revision + 1)
     } catch (retryError) {
-      setError(describeError(retryError))
+      setError(describeSendError(retryError))
     }
   }
 

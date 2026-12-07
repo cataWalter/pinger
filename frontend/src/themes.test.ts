@@ -63,4 +63,11 @@ describe('themes', () => {
     expect(defaultBubbleColorForTheme('neon')).toBe('#ff00ff')
     expect(defaultBubbleColorForTheme('vs-code')).toBe('#264f78')
   })
+
+  it('derives dialog scrims from the theme mode', () => {
+    for (const theme of themes) {
+      const scrim = themeCssVariables(theme.id, accentPaletteFor('#236b52'), '#236b52')['--scrim']
+      expect(scrim.startsWith(theme.mode === 'dark' ? 'rgba(0, 0, 0,' : 'rgba(11, 24, 18,'), theme.name).toBe(true)
+    }
+  })
 })

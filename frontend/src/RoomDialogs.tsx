@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, RotateCcw, X } from 'lucide-react'
 import type { Message, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
@@ -31,23 +32,24 @@ export function ForwardMessageDialog({ message, destinations, targetRoomID, busy
   onClose: () => void
   onConfirm: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <DialogScrim variant="modal" onDismiss={onClose}>
       <DialogSurface className="dialog-modal-card forward-message-dialog" labelledBy="forward-message-title" onClose={onClose}>
         <header className="room-info-header">
-          <div><span className="eyebrow">FORWARD MESSAGE</span><h2 id="forward-message-title">Forward message</h2></div>
-          <button className="icon-button" type="button" aria-label="Close forward message" title="Close forward message" onClick={onClose}><X size={16} /></button>
+          <div><span className="eyebrow">{t('workspace.dialogs.forwardEyebrow')}</span><h2 id="forward-message-title">{t('workspace.dialogs.forwardTitle')}</h2></div>
+          <button className="icon-button" type="button" aria-label={t('workspace.dialogs.closeForward')} title={t('workspace.dialogs.closeForward')} onClick={onClose}><X size={16} /></button>
         </header>
         <div className="room-info-content forward-message-content">
           <div className="forward-message-preview">{displayMessageBody(message)}</div>
-          <label className="forward-message-destination"><span>Send to</span><select aria-label="Forward destination" value={targetRoomID} onChange={(event) => onTargetChange(event.target.value)}>
+          <label className="forward-message-destination"><span>{t('workspace.dialogs.sendTo')}</span><select aria-label={t('workspace.dialogs.forwardDestination')} value={targetRoomID} onChange={(event) => onTargetChange(event.target.value)}>
             {destinations.map((room) => <option key={room.id} value={room.id}>{room.name || room.id}</option>)}
           </select></label>
           {error && <p className="settings-error" role="alert">{error}</p>}
         </div>
         <div className="forward-message-actions">
-          <button type="button" onClick={onClose} disabled={busy}>Cancel</button>
-          <button className="is-primary" type="button" onClick={onConfirm} disabled={busy || !targetRoomID}><ArrowUpRight size={15} />{busy ? 'Forwarding...' : 'Forward'}</button>
+          <button type="button" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
+          <button className="is-primary" type="button" onClick={onConfirm} disabled={busy || !targetRoomID}><ArrowUpRight size={15} />{busy ? t('workspace.dialogs.forwarding') : t('workspace.dialogs.forward')}</button>
         </div>
       </DialogSurface>
     </DialogScrim>
@@ -67,7 +69,9 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
   onClose: () => void
   onRetry: () => void
 }) {
+  const { t } = useTranslation()
   const visible = filterMediaGalleryItems(items, filter)
+  const filterLabels = { all: 'allMedia', images: 'images', videos: 'videos', audio: 'audio', files: 'files' } as const
   const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
   const [viewer, setViewer] = useState<{ key: string; startTime: number } | null>(null)
   // The viewer shows images and videos, so arrow keys step through both and skip files.
@@ -90,28 +94,28 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
     <DialogScrim variant="modal" className="media-gallery-scrim" onDismiss={onClose}>
       <DialogSurface className="media-gallery-dialog" labelledBy="media-gallery-title" onClose={onClose}>
         <header className="room-info-header media-gallery-header">
-          <div><span className="eyebrow">ROOM MEDIA</span><h2 id="media-gallery-title">Media in {roomName}</h2></div>
-          <button className="icon-button" type="button" aria-label="Close media gallery" title="Close media gallery" onClick={onClose}><X size={16} /></button>
+          <div><span className="eyebrow">{t('workspace.dialogs.mediaEyebrow')}</span><h2 id="media-gallery-title">{t('workspace.dialogs.mediaTitle', { room: roomName })}</h2></div>
+          <button className="icon-button" type="button" aria-label={t('workspace.dialogs.closeMedia')} title={t('workspace.dialogs.closeMedia')} onClick={onClose}><X size={16} /></button>
         </header>
         <div className="media-gallery-toolbar">
-          <div className="media-gallery-filters" role="group" aria-label="Filter media">
+          <div className="media-gallery-filters" role="group" aria-label={t('workspace.dialogs.filterMedia')}>
             {MEDIA_GALLERY_FILTERS.map((option) => (
-              <button key={option.value} className="media-gallery-filter" type="button" aria-label={`${option.label}, ${filterMediaGalleryItems(items, option.value).length}`} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>
-                {option.label}<span>{filterMediaGalleryItems(items, option.value).length}</span>
+              <button key={option.value} className="media-gallery-filter" type="button" aria-label={`${t(`workspace.dialogs.${filterLabels[option.value]}`)}, ${filterMediaGalleryItems(items, option.value).length}`} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>
+                {t(`workspace.dialogs.${filterLabels[option.value]}`)}<span>{filterMediaGalleryItems(items, option.value).length}</span>
               </button>
             ))}
           </div>
         </div>
         <div className="media-gallery-content">
-          {loading && <p className="media-gallery-status" role="status">Scanning room history, {scanned} messages checked.</p>}
-          {error && <div className="media-gallery-error" role="alert"><span>{error}</span><button className="media-gallery-retry" type="button" onClick={onRetry}><RotateCcw size={14} />Retry</button></div>}
+          {loading && <p className="media-gallery-status" role="status">{t('workspace.dialogs.scanningHistory', { count: scanned })}</p>}
+          {error && <div className="media-gallery-error" role="alert"><span>{error}</span><button className="media-gallery-retry" type="button" onClick={onRetry}><RotateCcw size={14} />{t('workspace.dialogs.retry')}</button></div>}
           {visible.length === 0
-            ? <p className="media-gallery-empty">{loading ? 'No media found yet.' : `No ${filter === 'all' ? 'media' : filter} in this room.`}</p>
+            ? <p className="media-gallery-empty">{loading ? t('workspace.dialogs.noMediaYet') : t('workspace.dialogs.noMedia', { type: t(`workspace.dialogs.${filterLabels[filter]}`) })}</p>
             : <div className="media-gallery-grid">
               {visible.map((message) => (
                 <article key={mediaGalleryMessageKey(message)} className="media-gallery-item" aria-label={`${mediaGalleryCategory(message)} attachment ${message.body || 'attachment'} from ${message.senderName || message.sender}`}>
                   <div className="media-gallery-item-meta">
-                    <span title={message.senderName || message.sender}>{message.senderName || message.sender || 'Unknown sender'}</span>
+                    <span title={message.senderName || message.sender}>{message.senderName || message.sender || t('workspace.dialogs.unknownSender')}</span>
                     {message.timestamp > 0 && <time dateTime={new Date(message.timestamp).toISOString()}>{formatMediaGalleryDateTime(message.timestamp, preferences)}</time>}
                   </div>
                   <MessageMedia roomID={roomID} message={message} loadImageOnDemand={lowSpec} aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())} chatLanguage={roomDetectedChatLanguage(preferences, roomID)} canUseDraft={false} onUseDraft={() => { }} onOpenViewer={(opened, startTime = 0) => setViewer({ key: mediaGalleryMessageKey(opened), startTime })} />

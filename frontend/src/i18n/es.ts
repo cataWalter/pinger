@@ -40,7 +40,7 @@ const es = {
     languageSpanish: 'Español',
     languageGerman: 'Deutsch',
     languageFrench: 'Français',
-    translationNotice: 'La localización cubre actualmente Configuración, verificación de sesión, hilos y menús nativos. El resto del espacio de trabajo permanece en inglés.',
+    translationNotice: 'La conversación principal, las acciones de mensajes y los diálogos usan el idioma seleccionado. Algunos detalles devueltos por tu homeserver pueden aparecer en su idioma original.',
   },
   verification: {
     eyebrow: 'VERIFICACIÓN DE SESIÓN',
@@ -69,6 +69,17 @@ const es = {
   thread: {
     replyCount_one: '{{count}} respuesta',
     replyCount_other: '{{count}} respuestas',
+    eyebrow: 'HILO',
+    close: 'Cerrar hilo',
+    messages: 'Mensajes del hilo',
+    you: 'Tú',
+    originalUnavailable: 'El mensaje original no está disponible',
+    loading: 'Cargando hilo…',
+    couldNotLoad: 'No se pudo cargar el hilo',
+    noReplies: 'Todavía no hay respuestas',
+    replyPlaceholder: 'Responder en el hilo',
+    sendReply: 'Enviar respuesta al hilo',
+    couldNotSend: 'No se pudo enviar la respuesta',
   },
   time: {
     today: 'Hoy',
@@ -225,6 +236,134 @@ const es = {
     selectRoomBeforeUpload: 'Selecciona una sala antes de subir archivos.',
     attachmentTooLarge: '{{name}} no puede superar 50 MiB.',
   },
+  workspace: {
+    connection: {
+      browserOffline: 'No hay conexión a Internet. Pinger se reconectará automáticamente.',
+      serverUnreachable: 'No se puede conectar con el servidor Matrix. Reintentando…',
+    },
+    notices: {
+      notifications: 'Notificaciones', cancelExport: 'Cancelar exportación', exportedMessages: 'Se exportaron {{count}} mensajes.', showExport: 'Mostrar en el administrador de archivos', dismissExport: 'Descartar aviso de exportación', dismissExportError: 'Descartar error de exportación', markedAnswered: 'Sala marcada como respondida: {{room}}', undo: 'Deshacer', dismiss: 'Descartar notificación',
+    },
+    search: {
+      panelLabel: 'Buscar mensajes en las salas', title: 'Buscar mensajes', close: 'Cerrar búsqueda de mensajes', closeTitle: 'Cerrar búsqueda', source: 'Origen de búsqueda', thisDevice: 'Este dispositivo', homeserver: 'Homeserver', privacy: 'Los términos y filtros de búsqueda se envían a tu homeserver.', localPlaceholder: 'Buscar en el historial descargado', homeserverPlaceholder: 'Buscar mensajes en el homeserver', localLabel: 'Buscar en el historial local', homeserverLabel: 'Buscar mensajes en el homeserver', submit: 'Buscar', filters: 'Filtros', chat: 'Chat', allChats: 'Todos los chats', sender: 'Remitente', senderPlaceholder: '@usuario:servidor', from: 'Desde', to: 'Hasta', fromDate: 'Buscar desde la fecha', toDate: 'Buscar hasta la fecha', searchingLocal: 'Buscando en el historial local', searchingHomeserver: 'Buscando en el homeserver', noLocalMatches: 'No hay mensajes coincidentes en el historial local.', noHomeserverMatches: 'No hay mensajes coincidentes en este homeserver.', noMatchesOnPage: 'No hay coincidencias en esta página. Carga más resultados para continuar.', resultsShown_one: '{{count}} resultado mostrado', resultsShown_other: '{{count}} resultados mostrados', openInRoom: 'Abrir mensaje en {{room}}', loadMore: 'Cargar más resultados', invalidDateRange: 'La fecha inicial debe ser anterior a la fecha final.',
+    },
+    timeline: {
+      regionLabel: 'Cronología de mensajes', selectRoom: 'Selecciona una sala', selectRoomHelp: 'Elige una conversación en la barra lateral o busca un mensaje en el historial descargado.', loading: 'Cargando mensajes', deletedHidden: 'Los mensajes eliminados están ocultos', noRecentMessages: 'No hay mensajes en las últimas 24 horas', noMessagesYet: 'Todavía no hay mensajes', incomingWillAppear: 'Los mensajes nuevos aparecerán aquí.', loadOlderToSeeMore: 'Carga mensajes anteriores para ver más de esta conversación.', sendToStart: 'Envía un mensaje para iniciar la conversación.', loadOlder: 'Cargar mensajes anteriores', loadingOlder: 'Cargando mensajes anteriores', jumpToLatest: 'Ir a los mensajes más recientes', newMessage_one: '{{count}} mensaje nuevo', newMessage_other: '{{count}} mensajes nuevos', quickActions: 'Acciones rápidas del mensaje', react: 'Reaccionar al mensaje', reply: 'Responder al mensaje', replyThread: 'Responder en el hilo', moreActions: 'Más acciones del mensaje', startDirectChat: 'Iniciar un chat directo con {{sender}}', edited: 'Mensaje editado', editedPrior_one: 'editado ({{count}} versión anterior)', editedPrior_other: 'editado ({{count}} versiones anteriores)', jumpQuoted: 'Ir al mensaje citado', originalUnavailable: 'El mensaje original no está disponible', seenAt: 'Visto a las {{time}}', sending: 'Enviando…', translation: 'Traducción al {{language}}', translating: 'Traduciendo…', dismissError: 'Descartar error',
+    },
+    messageMenu: {
+      label: 'Acciones del mensaje', reply: 'Responder', replyTo: 'Responder a {{sender}}', thread: 'Responder en el hilo', react: 'Reaccionar', addReaction: 'Añadir reacción', removeBookmark: 'Quitar marcador', bookmark: 'Añadir marcador', markUnread: 'Marcar como no leído', copy: 'Copiar mensaje', copyTimestamp: 'Copiar con fecha y hora', forward: 'Reenviar…', unknownTime: 'hora desconocida', receivedAt: 'Recibido a las {{time}}', analyze: 'Analizar con Language Tutor', draftReply: 'Redactar respuesta con IA', suggestReplies: 'Sugerir respuestas con IA', explain: 'Explicar mensaje', edit: 'Editar', delete: 'Eliminar', retry: 'Reintentar envío',
+    },
+    dialogs: {
+      mediaApprovalTitle: '¿Enviar archivos multimedia a esta sala?', mediaApprovalNote: 'Revisa cada elemento. No se subirá nada hasta que lo apruebes.', mediaList: 'Archivos multimedia que se enviarán', mediaImage: 'Imagen', mediaVideo: 'Vídeo', mediaAudio: 'Audio', mediaFile: 'Archivo', approveSend: 'Aprobar y enviar', generatedImageTitle: '¿Enviar la imagen generada a esta sala?', generatedImageNote: 'Si la descartas, conservarás el borrador. No se enviará nada hasta que lo apruebes.', generatedImageAlt: 'Vista previa de la imagen generada', discard: 'Descartar', leaveTitle: '¿Abandonar esta sala?', leaveDescription: 'Abandonarás {{room}} y dejarás de recibir sus mensajes.', leaving: 'Abandonando…', leave: 'Abandonar sala', redactTitle: '¿Eliminar mensaje?', redactDescription: 'El mensaje se eliminará para todos en la sala.', deleting: 'Eliminando…', delete: 'Eliminar', forwardEyebrow: 'REENVIAR MENSAJE', forwardTitle: 'Reenviar mensaje', closeForward: 'Cerrar reenvío de mensaje', sendTo: 'Enviar a', forwardDestination: 'Destino del reenvío', forwarding: 'Reenviando…', forward: 'Reenviar', mediaEyebrow: 'MULTIMEDIA DE LA SALA', mediaTitle: 'Multimedia en {{room}}', closeMedia: 'Cerrar galería multimedia', filterMedia: 'Filtrar multimedia', scanningHistory: 'Analizando el historial de la sala: {{count}} mensajes revisados.', retry: 'Reintentar', noMediaYet: 'Todavía no se encontró contenido multimedia.', noMedia: 'No hay {{type}} en esta sala.', unknownSender: 'Remitente desconocido', allMedia: 'Todo', images: 'Imágenes', videos: 'Vídeos', audio: 'Audio', files: 'Archivos',
+    },
+    ai: {
+      resultEyebrow: 'RESULTADO DE IA', closeResult: 'Cerrar resultado de IA', draftingNext: 'Redactando el siguiente mensaje…', waitingModel: 'Esperando al modelo…', nextMessageDraft: 'Borrador para tu siguiente mensaje', generationStopped: 'Generación detenida. El texto anterior podría estar incompleto.', followUpQuestion: 'Pregunta de seguimiento', refineDraftPlaceholder: 'Perfecciona este borrador, por ejemplo: hazlo más breve', followUpPlaceholder: 'Haz una pregunta sobre este resultado', sendFollowUp: 'Enviar seguimiento', disclaimer: 'No se envía ningún mensaje de Matrix automáticamente. El texto seleccionado, el contexto incluido y, para los agentes personalizados, las instrucciones del perfil se envían al proveedor de IA elegido en Configuración > IA, que podría ser un servicio en línea.', useReplyDraft: 'Usar el resultado como borrador de respuesta', replaceComposerDraft: 'Reemplazar el borrador del compositor con este resultado', useDraft: 'Usar el resultado como borrador', useAsReply: 'Usar como borrador de respuesta', replaceDraft: 'Reemplazar borrador', useAsDraft: 'Usar como borrador', stop: 'Detener', regenerate: 'Regenerar', tutorEyebrow: 'LANGUAGE TUTOR', tutorDraft: 'Revisar este borrador', analyzeMessage: 'Analizar mensaje', closeTutor: 'Cerrar Language Tutor', yourText: 'Tu texto', changedSinceCheck: 'Ha cambiado desde la última revisión. Pulsa Revisar para actualizar.', check: 'Revisar', explainedIn: 'Explicado en {{language}}', analyzing: 'Analizando con IA…', keepDraft: 'Conservar mi borrador', replaceWithCorrection: 'Reemplazar borrador con {{language}}', insertEditedText: 'Poner tu texto editado en el compositor', insertCorrection: 'Poner la corrección en {{language}} en el compositor',
+    },
+    improveDraft: {
+      eyebrow: 'MEJORAR BORRADOR', title: 'Mejorar borrador', close: 'Cerrar Mejorar borrador', yourDraft: 'TU BORRADOR', goal: 'OBJETIVO DEL BORRADOR', goalPlaceholder: '¿Qué debería lograr este mensaje? Déjalo vacío para que la IA lo decida.', inferringGoal: 'Deduciendo el objetivo…', reviewing: 'Revisando el borrador…', openQuestions: 'PREGUNTAS ABIERTAS', versions: 'VERSIONES', useVersion: 'Usar esta versión', disclaimer: 'No se envía ningún mensaje de Matrix automáticamente. El borrador, el contexto incluido y el objetivo se envían al proveedor de IA elegido en Configuración > IA, que podría ser un servicio en línea.', improveAgain: 'Mejorar de nuevo', improve: 'Mejorar borrador',
+    },
+    errors: {
+      sendFailed: 'No se pudo enviar el mensaje. Detalles: {{details}}', recordingUnsupported: 'Este entorno no admite grabar {{kind}}.', noMicrophoneAudio: 'No se capturó audio del micrófono.', cameraRecordingFailed: 'No se pudo grabar el vídeo.', voiceRecordingUnsupported: 'Este entorno no admite grabar audio.', videoRecordingUnsupported: 'Este entorno no admite grabar vídeo.', uploadFailed: 'No se pudo subir el archivo adjunto. Detalles: {{details}}', couldNotLoadSearchResult: 'No se pudo cargar el mensaje del historial local.',
+    },
+  },
 } as const
 
-export default es
+export const workspaceStatus = {
+  writingTextFile: 'Escribiendo archivo de texto',
+  readingRoomHistory: 'Leyendo el historial de la sala',
+  startingExport: 'Iniciando exportación',
+  someone: 'Alguien',
+  typingOne: '{{name}} está escribiendo',
+  typingMany: '{{names}} están escribiendo',
+  conjunction: 'y',
+  newMessages: 'Mensajes nuevos',
+  viewThread: 'Ver hilo',
+  messageRemoved: 'Mensaje eliminado',
+  messageUnavailable: 'No se pudo abrir este mensaje. Pide al remitente que lo vuelva a enviar.',
+  addReaction: 'Añadir reacción',
+  removeReaction: 'Quitar reacción',
+} as const
+
+export const workspaceHeader = {
+  backToRooms: 'Volver a las salas',
+  contentBlurOn: 'Desenfoque del contenido activado',
+  aiChat: 'Chat de IA',
+  notSharedWithRooms: 'No se comparte con las salas de Matrix',
+  onlineAI: 'IA en línea',
+  online: 'En línea',
+  onlineRouteTitle: 'Las respuestas de IA usan un proveedor en línea',
+  localRouteTitle: 'Las respuestas de IA usan el punto de conexión local configurado',
+  localModel: 'Modelo local',
+  openProfilePhoto: 'Abrir foto de perfil',
+  profilePhotoFor: 'Abrir la foto de perfil de {{room}}',
+  favoriteRoom: 'Sala favorita',
+  notificationsMuted: 'Notificaciones silenciadas',
+  utilities: 'Utilidades de la conversación',
+  roomControls: 'Controles de la sala',
+  roomLanguage: 'Idiomas del chat',
+  roomDetails: 'Detalles de la sala',
+  roomActions: 'Acciones de la sala',
+  markAnswered: 'Marcar sala como respondida',
+  mediaGallery: 'Galería multimedia',
+  exportChat: 'Exportar chat',
+  removeFavorite: 'Quitar de Favoritos',
+  addFavorite: 'Añadir a Favoritos',
+  unmuteRoom: 'Activar notificaciones de la sala',
+  muteRoom: 'Silenciar sala',
+  chooseRoom: 'Elige una sala para empezar a chatear',
+} as const
+
+export const workspaceDialogTools = {
+  quickSwitcherTitle: 'Selector rápido',
+  searchRooms: 'Buscar salas',
+  closeQuickSwitcher: 'Cerrar selector rápido',
+  matchingRooms: 'Salas coincidentes',
+  noMatchingRooms: 'No hay salas coincidentes',
+  image: 'imagen',
+  video: 'vídeo',
+  previewFilename: 'Vista previa de {{filename}}',
+  zoomOut: 'Alejar',
+  resetZoom: 'Restablecer zoom',
+  zoomIn: 'Acercar',
+  copyImage: 'Copiar imagen',
+  download: 'Descargar',
+  closePreview: 'Cerrar vista previa de {{media}}',
+  savedTo: 'Guardado en',
+  showInFileManager: 'Mostrar en el administrador de archivos',
+  imageCopied: 'Imagen copiada',
+  imageCopyUnsupported: 'Esta vista web no admite copiar imágenes.',
+  prepareImageCopy: 'No se pudo preparar la imagen para copiarla.',
+  encodeImageCopy: 'No se pudo codificar la imagen.',
+  imageCouldNotLoad: 'No se pudo cargar esta imagen.',
+  videoCouldNotPlay: 'No se pudo reproducir este vídeo.',
+  retryMedia: 'Reintentar {{media}}',
+  closeProfilePhoto: 'Cerrar foto de perfil',
+  profilePhoto: 'Foto de perfil de {{label}}',
+  aiDraftReplyTitle: 'Redactar respuesta',
+  aiExplainTitle: 'Explicar mensaje',
+  aiContinueTitle: 'Continuar conversación',
+  aiStoppingStatus: 'Deteniendo…',
+} as const
+
+export const workspaceAccessible = {
+  filterByRoom: 'Filtrar por sala',
+  filterBySender: 'Filtrar por remitente',
+  threadOpenCount_one: 'Abrir hilo, {{count}} respuesta',
+  threadOpenCount_other: 'Abrir hilo, {{count}} respuestas',
+  bookmarkMessage: 'Añadir marcador al mensaje',
+  removeBookmarkMessage: 'Quitar marcador del mensaje',
+  markRoomUnread: 'Marcar sala como no leída',
+  copyMessageWithTimestamp: 'Copiar mensaje con fecha y hora',
+  forwardMessage: 'Reenviar mensaje',
+  analyzeMessageWithLanguageTutor: 'Analizar mensaje con Language Tutor',
+  suggestTenRepliesWithAI: 'Sugerir diez respuestas con IA',
+  explainMessageWithAI: 'Explicar mensaje con IA',
+  draftGoal: 'Objetivo del borrador',
+  editMessage: 'Editar mensaje',
+  chatTitle: 'Título del chat',
+  moreActionsTitle: 'Más acciones',
+  addReaction: 'Añadir reacción {{emoji}}',
+  removeReaction: 'Quitar reacción {{emoji}}',
+} as const
+
+export default { ...es, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const

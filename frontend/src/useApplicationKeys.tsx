@@ -1,11 +1,13 @@
 import { type KeyboardEvent } from 'react'
 import { hasOpenDialog } from './DialogSurface'
 import { localAIIncludeInAllPreference } from './localAIChats'
-import { isTextEntryTarget, preferenceBoolean } from './appShared'
+import { isTextEntryTarget, preferenceBoolean, preferenceString } from './appShared'
+import { ROOM_FILTER_ORDER_PREFERENCE } from './preferences'
+import { activateRoomFilterSection, orderRoomFilterSections } from './roomFilterSections'
 import type { useRoomChatExport } from './useRoomChatExport'
 
 export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
-  const { appZoom, closeMessageSearch, filteredRooms, getRoomContextMenuState, handleAIShortcut, handleRoomActionShortcut, jumpToLatest, localAIChatId, localAIChatOpen, openInboxRoom, preferences, roomSearchInputRef, rooms, roomsRef, selectRoomByOffset, selectedRoomID, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRoomRefinements, setRoomScope, setSearchOpen, setSettingsOpen, setSettingsTab, startLocalAIChat, uiOverlayStore, undoAnswered, undoRoomID } = app
+  const { appZoom, applyMenuFilter, closeMessageSearch, filteredRooms, getRoomContextMenuState, handleAIShortcut, handleRoomActionShortcut, jumpToLatest, localAIChatId, localAIChatOpen, openInboxRoom, preferences, roomSearchInputRef, rooms, roomsRef, selectRoomByOffset, selectedRoomID, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRoomRefinements, setRoomScope, setSearchOpen, setSettingsOpen, setSettingsTab, startLocalAIChat, suggestedReplies, toggleRoomRefinement, uiOverlayStore, undoAnswered, undoRoomID } = app
 
   function handleApplicationKeyDown(event: KeyboardEvent<HTMLElement>) {
     const { messageContextMenu, quickSwitcherOpen, roomContextMenu, searchOpen } = uiOverlayStore.getSnapshot()
@@ -36,6 +38,7 @@ export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
 
     const key = event.key.toLowerCase()
     const hasPrimaryModifier = event.metaKey || event.ctrlKey
+    const roomFilterOrder = orderRoomFilterSections(preferenceString(preferences, ROOM_FILTER_ORDER_PREFERENCE, ''))
     if (!hasPrimaryModifier && !event.altKey && event.key === '?') {
       event.preventDefault()
       setSettingsTab('Keyboard')
@@ -132,12 +135,10 @@ export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
         jumpToLatest()
         return
       }
-      if (/^[1-9]$/.test(event.key)) {
-        const room = filteredRooms[Number(event.key) - 1]
-        if (room) {
-          event.preventDefault()
-          openInboxRoom(room)
-        }
+      if (/^[1-6]$/.test(event.key)) {
+        event.preventDefault()
+        const sectionID = roomFilterOrder[Number(event.key) - 1]
+        activateRoomFilterSection(sectionID, { applyMenuFilter, toggleRoomRefinement })
         return
       }
       if (key === 'z' && undoRoomID) {
@@ -145,6 +146,17 @@ export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
         void undoAnswered()
         return
       }
+    }
+    // The reply picker listens on window for the same chord, so it keeps those presses.
+    const digitRoom = /^Digit([1-9])$/.exec(event.code)
+    if (hasPrimaryModifier && event.altKey && !event.shiftKey && digitRoom && !event.getModifierState('AltGraph')) {
+      if (suggestedReplies && suggestedReplies.roomId === selectedRoomID) return
+      const room = filteredRooms[Number(digitRoom[1]) - 1]
+      if (room) {
+        event.preventDefault()
+        openInboxRoom(room)
+      }
+      return
     }
     if (event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault()

@@ -1,13 +1,14 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { Archive, ArchiveRestore, Bell, BellOff, Check, CircleDot, MessageCircleMore, Pencil, Reply, Search, Settings, Sparkles, Star, Trash2, X, Plus } from 'lucide-react'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { InviteList } from './RoomMembership'
 import { ConnectionStatusBanner } from './ConnectionStatusBanner'
 import { AIStatusBanner } from './AIStatusBanner'
 import { localAIFavoritePreference, localAIIncludeInAllPreference } from './localAIChats'
-import { preferenceBoolean, isNeedsReplyRoom, primaryModifierLabel, RoomButton, reportRoomListVisibleRange, VirtualRoomList } from './appShared'
+import { preferenceBoolean, preferenceString, isNeedsReplyRoom, primaryModifierLabel, RoomButton, reportRoomListVisibleRange, VirtualRoomList } from './appShared'
 import { ROOM_ROW_HEIGHT, ROOM_ROW_HEIGHT_COMPACT } from './appConstants'
-import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
+import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, ROOM_FILTER_ORDER_PREFERENCE } from './preferences'
+import { activateRoomFilterSection, moveRoomFilterSection, orderRoomFilterSections, type RoomFilterSectionID } from './roomFilterSections'
 import { SidebarResizeHandle } from './SidebarResizeHandle'
 import { useSessionRooms } from './AppDomainContexts'
 import { useRoomContextMenu } from './uiOverlayStore'
@@ -111,7 +112,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   onSidebarWidthChange: (width: number) => void
 }) {
   const app = useSessionRooms()
-  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, roomSearchSummary, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
+  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, roomSearchSummary, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setPreference, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
   const { aiEnabled, aiReplyDraftBatch, aiSuggestionBatch, busy, cancelAIDraftBatch, cancelAISuggestionBatch, hasEditTarget, generateNeedsReplyDrafts, generateUnansweredSuggestions, volatileAIDrafts } = app
   const draftBatchTitle = aiReplyDraftBatch.status === 'running'
     ? `Generating AI drafts: ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}`
@@ -141,12 +142,42 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
     if (!isNeedsReplyRoom(room)) return undefined
     return getVolatileAIDraft(volatileAIDrafts, activeAccountID, room.id)?.text.replace(/\s+/g, ' ').trim() || undefined
   }
+  const roomFilterOrder = orderRoomFilterSections(preferenceString(preferences, ROOM_FILTER_ORDER_PREFERENCE, ''))
+  const roomFilterActions = { applyMenuFilter, toggleRoomRefinement }
+  const [draggedRoomFilterID, setDraggedRoomFilterID] = useState<RoomFilterSectionID | null>(null)
+  const [roomFilterDropID, setRoomFilterDropID] = useState<RoomFilterSectionID | null>(null)
+  const moveRoomFilter = (fromID: RoomFilterSectionID, toID: RoomFilterSectionID) => {
+    setDraggedRoomFilterID(null)
+    setRoomFilterDropID(null)
+    if (fromID === toID) return
+    void setPreference(ROOM_FILTER_ORDER_PREFERENCE, moveRoomFilterSection(roomFilterOrder, fromID, toID).join(','))
+  }
   const isAllFilterActive = roomScope === 'all' && !roomRefinements.needsReply && !roomRefinements.unanswered && !roomRefinements.favorite
   const isNeedsReplyActive = roomScope === 'all' && roomRefinements.needsReply
   const isUnansweredActive = roomScope === 'all' && roomRefinements.unanswered
   const isFavoriteActive = roomScope === 'all' && roomRefinements.favorite
-  const scopeHasActive = isAllFilterActive || isNeedsReplyActive || roomScope === 'local-ai' || roomScope === 'archived'
-  const refinementHasActive = isUnansweredActive || isFavoriteActive
+  // Position is the section's number in the persisted order, matching the Ctrl / ⌘ + 1–6 shortcuts.
+  const renderRoomFilterSection = (id: RoomFilterSectionID, position: number) => {
+    const activate = () => activateRoomFilterSection(id, roomFilterActions)
+    switch (id) {
+      case 'all':
+        return <button type="button" className={isAllFilterActive ? 'is-active' : ''} aria-label="All" aria-pressed={isAllFilterActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+A Meta+Shift+A`} title={`All rooms (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + A)`} onClick={activate}><span className="filter-symbol"><MessageCircleMore size={14} /></span><span className="filter-label">All</span></button>
+      case 'needs-reply':
+        return (
+          <button type="button" className={isNeedsReplyActive ? 'is-active' : ''} aria-label="Needs reply" aria-pressed={isNeedsReplyActive} aria-keyshortcuts={`Control+${position} Meta+${position} ${answeredShortcut} Control+Shift+U Meta+Shift+U`} title={`Needs reply (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + U; ${answeredShortcut} marks answered)`} onClick={activate} onKeyDown={(event) => handleMarkAnsweredKeyDown(event, selectedRoomID)}>
+            <span className="filter-symbol"><CircleDot size={14} /></span><span className="filter-label">Needs reply</span>{needsReplyCount > 0 && <span className="filter-count">{needsReplyCount}</span>}
+          </button>
+        )
+      case 'ai':
+        return <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label="AI chats" aria-pressed={roomScope === 'local-ai'} aria-keyshortcuts={`Control+${position} Meta+${position}`} title={`Private AI chats (Ctrl / ⌘ + ${position})`} onClick={activate}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">AI</span></button>
+      case 'archive':
+        return <button type="button" className={roomScope === 'archived' ? 'is-active' : ''} aria-label="Archived rooms" aria-pressed={roomScope === 'archived'} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+H Meta+Shift+H`} title={`Archived rooms (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + H)`} onClick={activate}><span className="filter-symbol"><Archive size={14} /></span><span className="filter-label">Archive</span></button>
+      case 'unanswered':
+        return <button type="button" className={`room-refinement-chip${isUnansweredActive ? ' is-active' : ''}`} aria-label="Unanswered rooms" aria-pressed={isUnansweredActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+R Meta+Shift+R`} title={`Unanswered rooms (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + R)`} onClick={activate}><span className="filter-symbol"><Reply size={14} /></span><span className="filter-label">Unanswered</span></button>
+      case 'favorites':
+        return <button type="button" className={`room-refinement-chip${isFavoriteActive ? ' is-active' : ''}`} aria-label="Favorite rooms" aria-pressed={isFavoriteActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+F Meta+Shift+F`} title={`Favorites (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + F)`} onClick={activate}><span className="filter-symbol"><Star size={14} /></span><span className="filter-label">Favorites</span></button>
+    }
+  }
   const roomEmpty = search.trim()
     ? roomSearchSummary.pending
       ? { title: 'Searching messages…', detail: 'Rooms with matching messages will appear here.', icon: Search }
@@ -190,18 +221,38 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             {search && <button type="button" aria-label="Clear room search" title="Clear room search" onClick={() => { setSearch(''); roomSearchInputRef.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
           </label>
           <div className="room-filters" role="group" aria-label="Filter rooms">
-            <div className={`room-scope-filters${scopeHasActive ? ' has-active' : ''}`} role="group" aria-label="Room visibility">
-              <button type="button" className={isAllFilterActive ? 'is-active' : ''} aria-label="All" aria-pressed={isAllFilterActive} aria-keyshortcuts="Control+Shift+A Meta+Shift+A" title="All rooms (Ctrl / ⌘ + Shift + A)" onClick={() => applyMenuFilter('all')}><span className="filter-symbol"><MessageCircleMore size={14} /></span><span className="filter-label">All</span></button>
-              <button type="button" className={isNeedsReplyActive ? 'is-active' : ''} aria-label="Needs reply" aria-pressed={isNeedsReplyActive} aria-keyshortcuts={`${answeredShortcut} Control+Shift+U Meta+Shift+U`} title={`Needs reply (Ctrl / ⌘ + Shift + U; ${answeredShortcut} marks answered)`} onClick={() => toggleRoomRefinement('needsReply')} onKeyDown={(event) => handleMarkAnsweredKeyDown(event, selectedRoomID)}>
-                <span className="filter-symbol"><CircleDot size={14} /></span><span className="filter-label">Needs reply</span>{needsReplyCount > 0 && <span className="filter-count">{needsReplyCount}</span>}
-              </button>
-              <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label="AI chats" aria-pressed={roomScope === 'local-ai'} title="Private AI chats" onClick={() => applyMenuFilter('private')}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">AI</span></button>
-              <button type="button" className={roomScope === 'archived' ? 'is-active' : ''} aria-label="Archived rooms" aria-pressed={roomScope === 'archived'} aria-keyshortcuts="Control+Shift+H Meta+Shift+H" title="Archived rooms (Ctrl / ⌘ + Shift + H)" onClick={() => applyMenuFilter('archived')}><span className="filter-symbol"><Archive size={14} /></span><span className="filter-label">Archive</span></button>
-            </div>
-            <div className={`room-refinement-filters${refinementHasActive ? ' has-active' : ''}`} role="group" aria-label="Room categories">
-              <button type="button" className={`room-refinement-chip${isUnansweredActive ? ' is-active' : ''}`} aria-label="Unanswered rooms" aria-pressed={isUnansweredActive} aria-keyshortcuts="Control+Shift+R Meta+Shift+R" title="Unanswered rooms (Ctrl / ⌘ + Shift + R)" onClick={() => toggleRoomRefinement('unanswered')}><span className="filter-symbol"><Reply size={14} /></span><span className="filter-label">Unanswered</span></button>
-              <button type="button" className={`room-refinement-chip${isFavoriteActive ? ' is-active' : ''}`} aria-label="Favorite rooms" aria-pressed={isFavoriteActive} aria-keyshortcuts="Control+Shift+F Meta+Shift+F" title="Favorites (Ctrl / ⌘ + Shift + F)" onClick={() => toggleRoomRefinement('favorite')}><span className="filter-symbol"><Star size={14} /></span><span className="filter-label">Favorites</span></button>
-            </div>
+            {roomFilterOrder.map((id, index) => (
+              <span
+                key={id}
+                className={`room-filter-slot${draggedRoomFilterID === id ? ' is-dragging' : ''}${roomFilterDropID === id && draggedRoomFilterID !== id ? ' is-drop-target' : ''}`}
+                draggable
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = 'move'
+                  event.dataTransfer.setData('text/plain', id)
+                  setDraggedRoomFilterID(id)
+                }}
+                onDragOver={(event) => {
+                  if (!draggedRoomFilterID) return
+                  event.preventDefault()
+                  event.dataTransfer.dropEffect = 'move'
+                  if (roomFilterDropID !== id) setRoomFilterDropID(id)
+                }}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setRoomFilterDropID(null)
+                }}
+                onDrop={(event) => {
+                  if (!draggedRoomFilterID) return
+                  event.preventDefault()
+                  moveRoomFilter(draggedRoomFilterID, id)
+                }}
+                onDragEnd={() => {
+                  setDraggedRoomFilterID(null)
+                  setRoomFilterDropID(null)
+                }}
+              >
+                {renderRoomFilterSection(id, index + 1)}
+              </span>
+            ))}
           </div>
           <button className="sidebar-icon" type="button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
             <Settings size={14} />

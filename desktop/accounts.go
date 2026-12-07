@@ -70,30 +70,27 @@ func (r *accountRegistry) Upsert(account AccountSummary) error {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	previous := r.data
-	r.data.Accounts = append([]AccountSummary(nil), r.data.Accounts...)
 	for index := range r.data.Accounts {
 		if r.data.Accounts[index].ID == account.ID {
+			previous := r.data
+			r.data.Accounts = append([]AccountSummary(nil), r.data.Accounts...)
 			r.data.Accounts[index] = account
 			return r.saveOrRestore(previous)
 		}
 	}
-	r.data.Accounts = append(r.data.Accounts, account)
+	if len(r.data.Accounts) > 0 {
+		return errors.New("only one Matrix account is supported")
+	}
+	previous := r.data
+	r.data.Accounts = []AccountSummary{account}
 	return r.saveOrRestore(previous)
 }
 
 func (r *accountRegistry) SetActive(id string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	known := false
-	for _, account := range r.data.Accounts {
-		if account.ID == id {
-			known = true
-			break
-		}
-	}
-	if !known {
-		return fmt.Errorf("account %q is not registered", id)
+	if len(r.data.Accounts) != 1 || r.data.Accounts[0].ID != id {
+		return errors.New("only one registered Matrix account can be active")
 	}
 	previous := r.data
 	r.data.ActiveAccountID = id

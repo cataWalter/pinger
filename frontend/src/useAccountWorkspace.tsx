@@ -15,7 +15,7 @@ const AI_DRAFT_REQUEST_TIMEOUT_MS = 11 * 60 * 1000
 
 export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
   const { archivedPreferenceKey, composeTextRef, preferences, roomDrafts, roomRefinements, roomScope, rooms, setVolatileAIDrafts, setVolatileSuggestedReplies, volatileAIDrafts, volatileSuggestedReplies } = app
-  const { activeAIRequestRef, activeAccountID, aiEnabled, busy, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, clearRoomSelection, closeLanguageTutor, editTarget, filteredRooms, handleRoomKeyDown, historyRoomIDRef, imageSendRun, languageTutorRequestRef, lastReadEventByRoom, loadingOlderRef, newAIRequestID, openRoomContextMenu, pendingHistoryRefreshRoomIDRef, pendingSearchJumpRef, refreshScheduledJobs, roomButtonActionsRef, roomSelectionAnchorRef, selectLocalAIChat, selectedRoomID, selectedRoomRef, setAIPanel, setChatTranslation, setComposeText, setEditTarget, setForwardingMessage, setGeneratedImageReview, setImageSendRun, setLanguageTutorState, setLeaveConfirmOpen, setLoadingOlder, setLocalAIChatOpen, setMediaApproval, setMentionBindings, setMessageContextMenu, setMessages, setMobilePane, setRedactTarget, setReplyTarget, setRoomContextMenu, setRoomInfoOpen, setRoomMembers, setScheduledDraft, setScheduledJobs, setScheduledJobsOpen, setScheduledTimes, setSearchNextBatch, setSearchOpen, setSearchResults, setSelectedRoomID, setSelectedRoomIDs, setSnapshot, setSuggestedReplies, setSummaryStatus, setTypingUsers, setUndoRoomID, showRoom, suggestedReplies, suggestedRepliesRequestRef, summaryLoadingRef, undoToastTimerRef, workspaceGenerationRef } = app
+  const { activeAIRequestRef, activeAccountID, aiEnabled, busy, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, clearRoomSelection, closeLanguageTutor, editTarget, filteredRooms, handleRoomKeyDown, historyRoomIDRef, imageSendRun, languageTutorRequestRef, lastReadEventByRoom, loadingOlderRef, newAIRequestID, openRoomContextMenu, pendingHistoryRefreshRoomIDRef, pendingSearchJumpRef, roomButtonActionsRef, roomSelectionAnchorRef, selectLocalAIChat, selectedRoomID, selectedRoomRef, setAIPanel, setChatTranslation, setComposeText, setEditTarget, setForwardingMessage, setGeneratedImageReview, setImageSendRun, setLanguageTutorState, setLeaveConfirmOpen, setLoadingOlder, setLocalAIChatOpen, setMediaApproval, setMentionBindings, setMessageContextMenu, setMessages, setMobilePane, setRedactTarget, setReplyTarget, setRoomContextMenu, setRoomInfoOpen, setRoomMembers, setScheduledDraft, setScheduledJobs, setScheduledJobsOpen, setScheduledTimes, setSearchNextBatch, setSearchOpen, setSearchResults, setSelectedRoomID, setSelectedRoomIDs, setSnapshot, setSuggestedReplies, setSummaryStatus, setTypingUsers, setUndoRoomID, showRoom, suggestedReplies, suggestedRepliesRequestRef, summaryLoadingRef, undoToastTimerRef, workspaceGenerationRef } = app
   const [aiReplyDraftBatch, setAIReplyDraftBatch] = useState({
     status: 'idle' as 'idle' | 'running' | 'complete' | 'cancelled',
     completed: 0,
@@ -318,7 +318,6 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     lastReadEventByRoom.current.clear()
     historyRoomIDRef.current = ''
     pendingHistoryRefreshRoomIDRef.current = ''
-    void refreshScheduledJobs()
   }
 
   function openInboxRoom(room: Room) {

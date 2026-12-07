@@ -12,6 +12,8 @@ func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk 
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 4096), int(maxBytes+1))
 	var completion strings.Builder
+	var finishReason string
+	var sawReasoning bool
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if !strings.HasPrefix(line, "data:") {
@@ -30,8 +32,11 @@ func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk 
 			} `json:"error"`
 			Choices []struct {
 				Delta struct {
-					Content string `json:"content"`
+					Content          string `json:"content"`
+					ReasoningContent string `json:"reasoning_content"`
+					Reasoning        string `json:"reasoning"`
 				} `json:"delta"`
+				FinishReason string `json:"finish_reason"`
 			} `json:"choices"`
 		}
 		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
@@ -44,10 +49,20 @@ func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk 
 		if chunk.Error != nil {
 			return "", fmt.Errorf("AI endpoint error: %s", chunk.Error.Message)
 		}
-		if len(chunk.Choices) == 0 || chunk.Choices[0].Delta.Content == "" {
+		if len(chunk.Choices) == 0 {
 			continue
 		}
-		text := chunk.Choices[0].Delta.Content
+		choice := chunk.Choices[0]
+		if choice.FinishReason != "" {
+			finishReason = choice.FinishReason
+		}
+		if choice.Delta.ReasoningContent != "" || choice.Delta.Reasoning != "" {
+			sawReasoning = true
+		}
+		if choice.Delta.Content == "" {
+			continue
+		}
+		text := choice.Delta.Content
 		if int64(completion.Len()+len(text)) > maxBytes {
 			return "", errAIResponseTooLarge
 		}
@@ -59,7 +74,7 @@ func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk 
 	}
 	result := strings.TrimSpace(completion.String())
 	if result == "" {
-		return "", errAIEmptyResponse
+		return "", newAIEmptyResponseError(finishReason, sawReasoning)
 	}
 	return result, nil
 }

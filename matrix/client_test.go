@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"go.mau.fi/gomuks/pkg/hicli/database"
-	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
@@ -84,38 +83,6 @@ func TestMessageFromEvent(t *testing.T) {
 	}
 	if message.FormattedBody != "<strong>hello</strong>" {
 		t.Fatalf("formatted body = %q", message.FormattedBody)
-	}
-}
-
-func TestScheduledSendCompletionWaitsForServerResult(t *testing.T) {
-	for _, test := range []struct {
-		name       string
-		eventID    id.EventID
-		sendError  string
-		wantResult bool
-		wantError  bool
-	}{
-		{name: "pending is not delivered", eventID: "~pending"},
-		{name: "server confirmed", eventID: "$server", wantResult: true},
-		{name: "delivery failed", eventID: "~pending", sendError: "server rejected message", wantResult: true, wantError: true},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			completion := make(chan error, 1)
-			client := &Client{scheduledSends: map[string]chan error{"txn": completion}}
-			client.completeScheduledSendLocked(&jsoncmd.SendComplete{Event: &database.Event{
-				ID: test.eventID, TransactionID: "txn", SendError: test.sendError,
-			}})
-			select {
-			case err := <-completion:
-				if !test.wantResult || (err != nil) != test.wantError {
-					t.Fatalf("completion = %v, want result=%v error=%v", err, test.wantResult, test.wantError)
-				}
-			default:
-				if test.wantResult {
-					t.Fatal("delivery completion was not reported")
-				}
-			}
-		})
 	}
 }
 

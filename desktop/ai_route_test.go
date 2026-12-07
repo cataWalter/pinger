@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
@@ -204,6 +205,35 @@ func TestOnlineAITransportSendsKeyOnlyOverHTTPSToItsHost(t *testing.T) {
 	}
 }
 
+func TestOnlineAIClientUsesHTTP1(t *testing.T) {
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	server.EnableHTTP2 = true
+	server.StartTLS()
+	defer server.Close()
+
+	parsed, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatalf("parse test server URL: %v", err)
+	}
+	serverTransport := server.Client().Transport.(*http.Transport)
+	baseTransport := aiOnlineBaseTransport.(*http.Transport).Clone()
+	baseTransport.TLSClientConfig.RootCAs = serverTransport.TLSClientConfig.RootCAs
+	client := onlineAIClient(strings.ToLower(parsed.Host), "test-key")
+	client.Transport.(*onlineAITransport).base = baseTransport
+	response, err := client.Get(server.URL)
+	if err != nil {
+		t.Fatalf("GET using online AI client: %v", err)
+	}
+	if err := response.Body.Close(); err != nil {
+		t.Fatalf("close response body: %v", err)
+	}
+	if response.ProtoMajor != 1 {
+		t.Fatalf("online AI protocol = %q, want HTTP/1.1", response.Proto)
+	}
+}
+
 func TestOnlineRequestOmitsLocalOnlyOptions(t *testing.T) {
 	messages := []AIMessage{{Role: "user", Content: "Hi"}}
 	options := aiCompletionOptions{Chat: true, ChatTemplateKwargs: aiThinkingDisabled()}
@@ -228,6 +258,89 @@ func TestOnlineRequestOmitsLocalOnlyOptions(t *testing.T) {
 	if requestPath != "/v1/chat/completions" || !strings.Contains(string(body), `"top_k"`) || !strings.Contains(string(body), `"top_p"`) {
 		t.Fatalf("local request path = %q, body = %s", requestPath, body)
 	}
+}
+
+func TestOnlineRequestControlsReasoning(t *testing.T) {
+	messages := []AIMessage{{Role: "user", Content: "Hi"}}
+	tests := []struct {
+		name    string
+		options aiCompletionOptions
+		want    string
+	}{
+		{name: "default disables reasoning", options: aiCompletionOptions{}, want: `"reasoning":{"enabled":false}`},
+		{name: "thinking off disables reasoning", options: aiCompletionOptions{ChatTemplateKwargs: aiThinkingDisabled()}, want: `"reasoning":{"enabled":false}`},
+		{name: "explicit level sets effort", options: aiCompletionOptions{ChatTemplateKwargs: aiThinkingOptions("high")}, want: `"reasoning":{"effort":"high"}`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			body, _, err := encodeAICompletionRequest(AIProviderOnline, "openai/gpt-4o-mini", messages, test.options, false)
+			if err != nil {
+				t.Fatalf("encode online request: %v", err)
+			}
+			if !strings.Contains(string(body), test.want) {
+				t.Fatalf("online request body = %s, want it to contain %s", body, test.want)
+			}
+		})
+	}
+}
+
+func TestOpenRouterLiveFeatures(t *testing.T) {
+	if os.Getenv("PINGER_OPENROUTER_LIVE_TEST") != "1" {
+		t.Skip("set PINGER_OPENROUTER_LIVE_TEST=1 to call OpenRouter")
+	}
+	preferences := map[string]any{
+		aiProviderPreference:            aiProviderOnline,
+		aiOnlineEndpointPreference:      aiOnlineDefaultEndpoint,
+		aiOnlineConsentPreference:       aiOnlineDefaultEndpoint,
+		tutorLearningLanguagePreference: "en",
+		tutorDefaultLanguagePreference:  "es",
+	}
+	route, err := aiFeatureRoute(preferences)
+	if err != nil {
+		t.Fatalf("create OpenRouter route: %v", err)
+	}
+	request, err := newLanguageTutorRequest(
+		"I goed home yesterday.",
+		languageTutorModeMessage,
+		"en",
+		"es",
+		tutorLanguagesFromPreferences(preferences),
+	)
+	if err != nil {
+		t.Fatalf("create Language Tutor request: %v", err)
+	}
+	analysis, err := analyzeLanguageTutor(
+		context.Background(),
+		route,
+		aiFeatureTuningFor(preferences, aiFeatureLanguageTutor),
+		request,
+		func(string, bool) {},
+	)
+	if err != nil {
+		t.Fatalf("analyze synthetic text with OpenRouter: %v", err)
+	}
+	if analysis.CorrectedText == "" || analysis.Translation == "" {
+		t.Fatalf("OpenRouter returned incomplete Language Tutor analysis: %+v", analysis)
+	}
+	suggestedInput := suggestedRepliesInput{
+		Transcript:          "Alex: Are we still meeting for lunch?",
+		Latest:              "Alex: Are we still meeting for lunch?",
+		ExplanationLanguage: "en",
+		Languages:           tutorLanguagesFromPreferences(preferences),
+	}
+	suggestions, err := requestSuggestedReplies(
+		context.Background(),
+		route,
+		aiFeatureTuningFor(preferences, aiFeatureSuggestedReplies),
+		suggestedInput,
+	)
+	if err != nil {
+		t.Fatalf("generate synthetic suggested replies with OpenRouter: %v", err)
+	}
+	if len(suggestions.Suggestions) != suggestedRepliesCount {
+		t.Fatalf("OpenRouter returned %d suggested replies, want %d", len(suggestions.Suggestions), suggestedRepliesCount)
+	}
+	t.Logf("OpenRouter Language Tutor and suggested replies succeeded with model %s", route.model)
 }
 
 func TestOnlineCompletionRetriesWithoutResponseFormatOnBadRequest(t *testing.T) {

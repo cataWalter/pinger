@@ -201,11 +201,11 @@ describe('room history updates', () => {
     const favoriteButton = await screen.findByRole('button', { name: 'Favorite rooms' })
 
     expect(unansweredButton.getAttribute('title')).toContain('Shift + R')
-    expect(unansweredButton.getAttribute('aria-keyshortcuts')).toBe('Control+Shift+R Meta+Shift+R')
+    expect(unansweredButton.getAttribute('aria-keyshortcuts')).toBe('Control+5 Meta+5 Control+Shift+R Meta+Shift+R')
     expect(archiveButton.getAttribute('title')).toContain('Shift + H')
-    expect(archiveButton.getAttribute('aria-keyshortcuts')).toBe('Control+Shift+H Meta+Shift+H')
+    expect(archiveButton.getAttribute('aria-keyshortcuts')).toBe('Control+4 Meta+4 Control+Shift+H Meta+Shift+H')
     expect(favoriteButton.getAttribute('title')).toContain('Shift + F')
-    expect(favoriteButton.getAttribute('aria-keyshortcuts')).toBe('Control+Shift+F Meta+Shift+F')
+    expect(favoriteButton.getAttribute('aria-keyshortcuts')).toBe('Control+6 Meta+6 Control+Shift+F Meta+Shift+F')
     expect(container.querySelector('.room-filters kbd')).toBeNull()
     fireEvent.keyDown(appShell, { key: 'r', ctrlKey: true, shiftKey: true })
     await waitFor(() => expect(unansweredButton.getAttribute('aria-pressed')).toBe('true'))
@@ -264,6 +264,7 @@ describe('room history updates', () => {
 
     expect(await screen.findByRole('button', { name: 'Open message in Second room' })).toBeTruthy()
     expect(harness.service.SearchMessages).toHaveBeenNthCalledWith(1, {
+      source: 'local',
       query: 'needle',
       roomID: '',
       sender: '',

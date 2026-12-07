@@ -1,8 +1,10 @@
 package desktop
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +13,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 )
 
 func TestStreamOpenAICompatibleCompletionSkipsEmptyDataLines(t *testing.T) {
@@ -21,6 +26,69 @@ func TestStreamOpenAICompatibleCompletionSkipsEmptyDataLines(t *testing.T) {
 	}
 	if got != "hi" {
 		t.Fatalf("streamOpenAICompatibleCompletion() = %q, want %q", got, "hi")
+	}
+}
+
+func TestEmptyAIResponseReportsFinishReasonAndReasoning(t *testing.T) {
+	stream := "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"thinking\"}}]}\n\n" +
+		"data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n"
+	_, err := streamOpenAICompatibleCompletion(strings.NewReader(stream), 1024, func(string) {})
+	if !errors.Is(err, errAIEmptyResponse) {
+		t.Fatalf("streamOpenAICompatibleCompletion() error = %v, want errAIEmptyResponse", err)
+	}
+	for _, want := range []string{"finish reason length", "reasoning but no reply text", "Max tokens"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("empty response error = %q, missing %q", err.Error(), want)
+		}
+	}
+
+	_, err = decodeAICompletion(AIProviderOpenAICompatible, true,
+		[]byte(`{"choices":[{"message":{"content":"  "},"finish_reason":"stop"}]}`))
+	if !errors.Is(err, errAIEmptyResponse) || !strings.Contains(err.Error(), "finish reason stop") {
+		t.Fatalf("decodeAICompletion() error = %v, want empty response with finish reason", err)
+	}
+	if strings.Contains(err.Error(), "reasoning") {
+		t.Fatalf("decodeAICompletion() error = %q, should not mention reasoning without reasoning text", err.Error())
+	}
+}
+
+func TestEmptyOllamaResponseReportsDoneReasonAndThinking(t *testing.T) {
+	stream := "{\"message\":{\"role\":\"assistant\",\"thinking\":\"hmm\"},\"done\":false}\n" +
+		"{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"done_reason\":\"length\"}\n"
+	_, err := streamAICompletion(strings.NewReader(stream), AIProviderOllama, true, 1024, func(string) {})
+	if !errors.Is(err, errAIEmptyResponse) || !strings.Contains(err.Error(), "finish reason length") ||
+		!strings.Contains(err.Error(), "reasoning") {
+		t.Fatalf("streamAICompletion() error = %v, want empty response with done reason and reasoning", err)
+	}
+
+	_, err = decodeAICompletion(AIProviderOllama, false,
+		[]byte(`{"response":"","thinking":"hmm","done":true,"done_reason":"length"}`))
+	if !errors.Is(err, errAIEmptyResponse) || !strings.Contains(err.Error(), "reasoning") {
+		t.Fatalf("decodeAICompletion() error = %v, want empty response mentioning reasoning", err)
+	}
+}
+
+func TestEmptyAIResponseIsLoggedAtWarn(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":""},"finish_reason":"length"}]}`))
+	}))
+	defer server.Close()
+
+	var logs bytes.Buffer
+	previous := log.Logger
+	log.Logger = zerolog.New(&logs).Level(zerolog.WarnLevel)
+	t.Cleanup(func() { log.Logger = previous })
+
+	options := aiCompletionOptions{MaxTokens: 256}
+	_, err := testLocalAIRoute(server, "local.gguf").complete(context.Background(), []AIMessage{{Role: "user", Content: "hi"}}, options, nil)
+	if !errors.Is(err, errAIEmptyResponse) {
+		t.Fatalf("complete() error = %v, want errAIEmptyResponse", err)
+	}
+	for _, want := range []string{`"level":"warn"`, "AI endpoint returned an empty reply", `"finish_reason":"length"`, `"max_tokens":256`} {
+		if !strings.Contains(logs.String(), want) {
+			t.Fatalf("warn log = %s, missing %s", logs.String(), want)
+		}
 	}
 }
 

@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, BellRing, Check, CircleAlert, MessageCircleMore, RotateCcw, Search, X, Download } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { ArrowDown, ArrowUp, Check, CircleAlert, MessageCircleMore, RotateCcw, Search, X, Download } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { activeLocale } from './i18n'
 import { DialogPresence } from './DialogPresence'
@@ -25,7 +26,9 @@ type MediaViewerState = { roomID: string; key: string; message: Message; navigat
 type PendingOlderMedia = { roomID: string; key: string; polls: number; requestedCount: number | null }
 
 export const ConversationMessages = memo(function ConversationMessages() {
-  const { activeAccountID, activeUnreadMarker, autoPlayNextMessageId, cancelChatExport, chatExportForSelectedRoom, chatTranslation, clearScheduledNotice, clearUndoToast, closeMessageSearch, dismissChatExport, editTarget, error, focusTimelineMessage, handleTimelineKeyDown, hasOlder, hasOlderRef, isNearBottom, isNearTop, loadMoreSearchResults, loadOlderMessages, loadingHistory, loadingOlder, loadingOlderRef, messageContextMenuItems, messageSearch, messages, observeUnreadDivider, openScheduledJobs, openSearchResult, pinnedScrollTopRef, preferences, reactingMessageID, revealChatExport, rooms, roomsByID, scheduledNotice, searchFrom, searchNextBatch, searchResults, searchRoomID, searchSender, searchStatus, searchTo, searching, selectedRoom, selectedRoomID, setChatTranslation, setError, setMessageContextMenu, setMessageSearch, setSearchFrom, setSearchRoomID, setSearchSender, setSearchTo, setUnreadMarker, snapshot, stickToBottomRef, submitMessageSearch, systemPrefersDark, themePreference, threadSummaries, timelineListRef, timelineMessageActionsRef, timelineMessages, timelineRef, typingStatus, uiOverlayStore, undoAnswered, undoRoomID, unreadMarkerID, visibleMessages } = useTimeline()
+  const { t } = useTranslation()
+  const { activeAccountID, activeUnreadMarker, autoPlayNextMessageId, cancelChatExport, chatExportForSelectedRoom, chatTranslation, clearUndoToast, closeMessageSearch, dismissChatExport, editTarget, error, focusTimelineMessage, handleTimelineKeyDown, hasOlder, hasOlderRef, isNearBottom, isNearTop, loadMoreSearchResults, loadOlderMessages, loadingHistory, loadingOlder, loadingOlderRef, messageContextMenuItems, messageSearch, messages, observeUnreadDivider, openSearchResult, pinnedScrollTopRef, preferences, reactingMessageID, revealChatExport, rooms, roomsByID, searchFrom, searchNextBatch, searchResults, searchRoomID, searchSender, searchStatus, searchTo, searching, selectedRoom, selectedRoomID, setChatTranslation, setError, setMessageContextMenu, setMessageSearch, setSearchFrom, setSearchRoomID, setSearchSender, setSearchTo, setUnreadMarker, snapshot, stickToBottomRef, submitMessageSearch, systemPrefersDark, themePreference, threadSummaries, timelineListRef, timelineMessageActionsRef, timelineMessages, timelineRef, typingStatus, uiOverlayStore, undoAnswered, undoRoomID, unreadMarkerID, visibleMessages } = useTimeline()
+  const { searchSource, selectSearchSource } = useTimeline()
   const searchOpen = useSearchOpen(uiOverlayStore)
   const messageContextMenu = useMessageContextMenu(uiOverlayStore)
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
@@ -121,91 +124,90 @@ export const ConversationMessages = memo(function ConversationMessages() {
   }, [selectedRoomID, setChatTranslation])
   return (
     <>
-      {(chatExportForSelectedRoom || scheduledNotice || undoRoomID) && <div className="chat-notice-stack" aria-label="Notifications">
+      {(chatExportForSelectedRoom || undoRoomID) && <div className="chat-notice-stack" aria-label={t('workspace.notices.notifications')}>
         {chatExportForSelectedRoom?.phase === 'running' && <div className="scheduled-notice chat-export-notice" role="status">
           <Download size={16} />
           <span>{chatExportStatusText(chatExportForSelectedRoom)}</span>
-          <button type="button" onClick={() => void cancelChatExport()}>Cancel export</button>
+          <button type="button" onClick={() => void cancelChatExport()}>{t('workspace.notices.cancelExport')}</button>
         </div>}
         {chatExportForSelectedRoom?.phase === 'done' && chatExportForSelectedRoom.result && <div className="scheduled-notice chat-export-notice" role="status">
           <Download size={16} />
-          <span>Exported {chatExportForSelectedRoom.result.messages} messages.</span>
-          <button type="button" title={chatExportForSelectedRoom.result.path} onClick={() => void revealChatExport(chatExportForSelectedRoom.result?.path ?? '')}>Show in file manager</button>
-          <button className="icon-button" type="button" aria-label="Dismiss export notice" title="Dismiss export notice" onClick={dismissChatExport}><X size={15} /></button>
+          <span>{t('workspace.notices.exportedMessages', { count: chatExportForSelectedRoom.result.messages })}</span>
+          <button type="button" title={chatExportForSelectedRoom.result.path} onClick={() => void revealChatExport(chatExportForSelectedRoom.result?.path ?? '')}>{t('workspace.notices.showExport')}</button>
+          <button className="icon-button" type="button" aria-label={t('workspace.notices.dismissExport')} title={t('workspace.notices.dismissExport')} onClick={dismissChatExport}><X size={15} /></button>
         </div>}
         {chatExportForSelectedRoom?.error && <div className="scheduled-notice chat-export-notice" role="alert">
           <CircleAlert size={16} />
           <span>{chatExportForSelectedRoom.error}</span>
-          <button className="icon-button" type="button" aria-label="Dismiss export error" title="Dismiss export error" onClick={dismissChatExport}><X size={15} /></button>
-        </div>}
-        {scheduledNotice && <div className="scheduled-notice" role="status">
-          <BellRing size={16} />
-          <span>{scheduledNotice}</span>
-          <button type="button" title="Open reminders" onClick={openScheduledJobs}>View reminders</button>
-          <button className="icon-button" type="button" aria-label="Dismiss reminder notice" title="Dismiss reminder notice" onClick={clearScheduledNotice}><X size={15} /></button>
+          <button className="icon-button" type="button" aria-label={t('workspace.notices.dismissExportError')} title={t('workspace.notices.dismissExportError')} onClick={dismissChatExport}><X size={15} /></button>
         </div>}
         <DialogPresence open={!!undoRoomID}>{undoRoomID && <div className="triage-toast" role="status">
           <Check className="triage-toast-icon" size={16} aria-hidden="true" />
-          <span>Marked {roomsByID.get(undoRoomID)?.name || 'room'} answered</span>
-          <button type="button" onClick={() => void undoAnswered()}><RotateCcw size={14} />Undo</button>
-          <button className="icon-button" type="button" aria-label="Dismiss notification" title="Dismiss notification" onClick={clearUndoToast}><X size={15} /></button>
+          <span>{t('workspace.notices.markedAnswered', { room: roomsByID.get(undoRoomID)?.name || 'room' })}</span>
+          <button type="button" onClick={() => void undoAnswered()}><RotateCcw size={14} />{t('workspace.notices.undo')}</button>
+          <button className="icon-button" type="button" aria-label={t('workspace.notices.dismiss')} title={t('workspace.notices.dismiss')} onClick={clearUndoToast}><X size={15} /></button>
         </div>}</DialogPresence>
       </div>}
 
       {searchOpen && (
-        <section className="message-search-panel" aria-label="Search messages across rooms">
+        <section className="message-search-panel" aria-label={t('workspace.search.panelLabel')}>
           <div className="message-search-heading">
-            <h3>Search messages</h3>
-            <button className="icon-button" type="button" aria-label="Close message search" title="Close search" onClick={closeMessageSearch}>
+            <h3>{t('workspace.search.title')}</h3>
+            <button className="icon-button" type="button" aria-label={t('workspace.search.close')} title={t('workspace.search.closeTitle')} onClick={closeMessageSearch}>
               <X size={16} />
             </button>
           </div>
+          <div className="message-search-scope" role="group" aria-label={t('workspace.search.source')}>
+            <button type="button" disabled={searching} aria-pressed={searchSource === 'local'} onClick={() => selectSearchSource('local')}>{t('workspace.search.thisDevice')}</button>
+            <button type="button" disabled={searching} aria-pressed={searchSource === 'homeserver'} onClick={() => selectSearchSource('homeserver')}>{t('workspace.search.homeserver')}</button>
+          </div>
+          {searchSource === 'homeserver' && <p className="message-search-privacy-note">{t('workspace.search.privacy')}</p>}
           <form className="message-search-form" onSubmit={submitMessageSearch}>
             <input
               autoFocus
               value={messageSearch}
               onChange={(event) => setMessageSearch(event.target.value)}
-              placeholder="Search downloaded history"
-              aria-label="Search local message history"
+              placeholder={t(searchSource === 'local' ? 'workspace.search.localPlaceholder' : 'workspace.search.homeserverPlaceholder')}
+              aria-label={t(searchSource === 'local' ? 'workspace.search.localLabel' : 'workspace.search.homeserverLabel')}
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="off"
             />
-            <button className="search-submit" type="submit" aria-label="Search" title="Search messages" disabled={!messageSearch.trim() || searching}>
+            <button className="search-submit" type="submit" aria-label={t('workspace.search.submit')} title={t('workspace.search.title')} disabled={!messageSearch.trim() || searching}>
               <Search size={16} />
             </button>
           </form>
           <details className="message-search-filters">
-            <summary>Filters</summary>
+            <summary>{t('workspace.search.filters')}</summary>
             <div className="message-search-filter-grid">
               <label>
-                <span>Chat</span>
-                <select aria-label="Filter by room" value={searchRoomID} onChange={(event) => setSearchRoomID(event.target.value)}>
-                  <option value="">All chats</option>
+                <span>{t('workspace.search.chat')}</span>
+                <select aria-label={t('workspaceAccessible.filterByRoom')} value={searchRoomID} onChange={(event) => setSearchRoomID(event.target.value)}>
+                  <option value="">{t('workspace.search.allChats')}</option>
                   {rooms.map((room) => <option key={room.id} value={room.id}>{room.name || room.id}</option>)}
                 </select>
               </label>
               <label>
-                <span>Sender</span>
-                <input aria-label="Filter by sender" value={searchSender} onChange={(event) => setSearchSender(event.target.value)} placeholder="@user:server" spellCheck={false} autoCorrect="off" autoCapitalize="off" />
+                <span>{t('workspace.search.sender')}</span>
+                <input aria-label={t('workspaceAccessible.filterBySender')} value={searchSender} onChange={(event) => setSearchSender(event.target.value)} placeholder={t('workspace.search.senderPlaceholder')} spellCheck={false} autoCorrect="off" autoCapitalize="off" />
               </label>
               <label>
-                <span>From</span>
-                <input aria-label="Search from date" type="date" value={searchFrom} onChange={(event) => setSearchFrom(event.target.value)} />
+                <span>{t('workspace.search.from')}</span>
+                <input aria-label={t('workspace.search.fromDate')} type="date" value={searchFrom} onChange={(event) => setSearchFrom(event.target.value)} />
               </label>
               <label>
-                <span>To</span>
-                <input aria-label="Search to date" type="date" value={searchTo} onChange={(event) => setSearchTo(event.target.value)} />
+                <span>{t('workspace.search.to')}</span>
+                <input aria-label={t('workspace.search.toDate')} type="date" value={searchTo} onChange={(event) => setSearchTo(event.target.value)} />
               </label>
             </div>
           </details>
           {searchStatus && <p className="message-search-status" role="status">{searchStatus}</p>}
           <div className="message-search-results" aria-live="polite">
-            {searching && <div className="message-search-empty"><span className="loading-mark" />Searching local history</div>}
+            {searching && <div className="message-search-empty"><span className="loading-mark" />{t(searchSource === 'local' ? 'workspace.search.searchingLocal' : 'workspace.search.searchingHomeserver')}</div>}
             {!searching && searchResults.map((result, index) => {
               const room = roomsByID.get(result.roomID)
               const message = result.message
-              return <button className="message-search-result" key={`${result.roomID}:${message.id || message.transactionId || index}`} type="button" aria-label={`Open message in ${room?.name || result.roomID}`} title={`Open message in ${room?.name || result.roomID}`} onClick={() => openSearchResult(result)}>
+              return <button className="message-search-result" key={`${result.roomID}:${message.id || message.transactionId || index}`} type="button" aria-label={t('workspace.search.openInRoom', { room: room?.name || result.roomID })} title={t('workspace.search.openInRoom', { room: room?.name || result.roomID })} onClick={() => openSearchResult(result)}>
                 <span className="message-search-room">{room?.name || result.roomID}{room?.bridge && <small>{room.bridge}</small>}</span>
                 <div className="message-search-meta">
                   <strong>{message.senderName || message.sender}</strong>
@@ -214,20 +216,20 @@ export const ConversationMessages = memo(function ConversationMessages() {
                 <p>{message.body}</p>
               </button>
             })}
-            {!searching && searchNextBatch && <button className="message-search-more" type="button" onClick={() => void loadMoreSearchResults()}>Load more results</button>}
+            {!searching && searchNextBatch && <button className="message-search-more" type="button" onClick={() => void loadMoreSearchResults()}>{t('workspace.search.loadMore')}</button>}
           </div>
         </section>
       )}
 
-      {error && <div className="inline-error" role="alert"><CircleAlert size={15} />{error}<button aria-label="Dismiss error" title="Dismiss error" onClick={() => setError('')}><X size={16} /></button></div>}
+      {error && <div className="inline-error" role="alert"><CircleAlert size={15} />{error}<button aria-label={t('workspace.timeline.dismissError')} title={t('workspace.timeline.dismissError')} onClick={() => setError('')}><X size={16} /></button></div>}
 
       {activeUnreadMarker?.messageID && !activeUnreadMarker.seen && activeUnreadMarker.offscreen && <div className="unread-jump-anchor">
         <button className="unread-jump-pill" type="button" onClick={() => {
           setUnreadMarker((current) => current ? { ...current, seen: true } : current)
           focusTimelineMessage(activeUnreadMarker.messageID)
-        }}><ArrowUp size={14} aria-hidden="true" />{activeUnreadMarker.count === 1 ? '1 new message' : `${activeUnreadMarker.count} new messages`}</button>
+        }}><ArrowUp size={14} aria-hidden="true" />{t('workspace.timeline.newMessage', { count: activeUnreadMarker.count })}</button>
       </div>}
-      <div className="timeline" key={selectedRoomID} ref={timelineRef} role="region" aria-label="Message timeline" data-virtualized={visibleMessages.length > (preferenceBoolean(preferences, DISK_CACHE_PREFERENCE) ? DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD : preferenceBoolean(preferences, LOW_SPEC_PREFERENCE) ? LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD : VIRTUAL_TIMELINE_THRESHOLD)} tabIndex={0} onKeyDown={handleTimelineKeyDown} onScroll={(event) => {
+      <div className="timeline" key={selectedRoomID} ref={timelineRef} role="region" aria-label={t('workspace.timeline.regionLabel')} data-virtualized={visibleMessages.length > (preferenceBoolean(preferences, DISK_CACHE_PREFERENCE) ? DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD : preferenceBoolean(preferences, LOW_SPEC_PREFERENCE) ? LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD : VIRTUAL_TIMELINE_THRESHOLD)} tabIndex={0} onKeyDown={handleTimelineKeyDown} onScroll={(event) => {
         const element = event.currentTarget
         const atPinnedPosition = pinnedScrollTopRef.current !== null && Math.abs(element.scrollTop - pinnedScrollTopRef.current) < 1
         const nearBottom = isNearBottom(element)
@@ -245,16 +247,16 @@ export const ConversationMessages = memo(function ConversationMessages() {
         {!selectedRoom && !searchOpen && (
           <div className="timeline-empty">
             <span className="timeline-empty-icon"><MessageCircleMore size={26} aria-hidden="true" /></span>
-            <h3>Select a room</h3>
-            <p>Choose a conversation from the sidebar, or use the search button to find a message in your downloaded history.</p>
+            <h3>{t('workspace.timeline.selectRoom')}</h3>
+            <p>{t('workspace.timeline.selectRoomHelp')}</p>
           </div>
         )}
-        {selectedRoom && loadingHistory && messages.length === 0 && <div className="timeline-empty is-loading" role="status"><span className="loading-mark" />Loading messages</div>}
+        {selectedRoom && loadingHistory && messages.length === 0 && <div className="timeline-empty is-loading" role="status"><span className="loading-mark" />{t('workspace.timeline.loading')}</div>}
         {selectedRoom && !loadingHistory && visibleMessages.length === 0 && (
           <div className="timeline-empty">
             <span className="timeline-empty-icon"><MessageCircleMore size={24} aria-hidden="true" /></span>
-            <h3>{messages.length > 0 ? 'Deleted messages are hidden' : hasOlder ? 'No messages in the past 24 hours' : 'No messages yet'}</h3>
-            <p>{messages.length > 0 && !hasOlder ? 'When a new message arrives, it will appear here.' : hasOlder ? 'Load older messages to see more of this conversation.' : 'Send a message to start the conversation.'}</p>
+            <h3>{messages.length > 0 ? t('workspace.timeline.deletedHidden') : hasOlder ? t('workspace.timeline.noRecentMessages') : t('workspace.timeline.noMessagesYet')}</h3>
+            <p>{messages.length > 0 && !hasOlder ? t('workspace.timeline.incomingWillAppear') : hasOlder ? t('workspace.timeline.loadOlderToSeeMore') : t('workspace.timeline.sendToStart')}</p>
           </div>
         )}
         <TimelineMessageList
@@ -262,8 +264,8 @@ export const ConversationMessages = memo(function ConversationMessages() {
           reactionColorScheme={themeModeForPreference(themePreference, systemPrefersDark)}
           threadSummaries={threadSummaries}
           header={selectedRoom && hasOlder ? (
-            <button className="load-older" type="button" title={loadingOlder ? 'Loading older messages' : 'Load older messages'} onClick={loadOlderMessages} disabled={loadingOlder}>
-              {loadingOlder ? <><span className="loading-mark" />Loading older messages</> : 'Load older messages'}
+            <button className="load-older" type="button" title={loadingOlder ? t('workspace.timeline.loadingOlder') : t('workspace.timeline.loadOlder')} onClick={loadOlderMessages} disabled={loadingOlder}>
+              {loadingOlder ? <><span className="loading-mark" />{t('workspace.timeline.loadingOlder')}</> : t('workspace.timeline.loadOlder')}
             </button>
           ) : null}
           hideDeleted={preferenceBoolean(preferences, 'appearance.hide_deleted_messages')}
@@ -292,15 +294,15 @@ export const ConversationMessages = memo(function ConversationMessages() {
       </div>
       {viewedMedia && <MediaViewerDialog roomID={viewedMedia.roomID} message={viewedMedia.message} startTime={viewedMedia.startTime} onClose={closeMediaViewer} onNavigate={navigateMediaViewer} singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)} />}
       {showScrollToBottom && visibleMessages.length > 0 && <div className="timeline-jump-anchor">
-        <button className="timeline-jump-pill" type="button" aria-label="Jump to latest messages" onClick={() => {
+        <button className="timeline-jump-pill" type="button" aria-label={t('workspace.timeline.jumpToLatest')} onClick={() => {
           stickToBottomRef.current = true
           setShowScrollToBottom(false)
           const el = timelineRef.current
           if (el) el.scrollTop = el.scrollHeight
-        }}><ArrowDown size={14} aria-hidden="true" />Jump to latest</button>
+        }}><ArrowDown size={14} aria-hidden="true" />{t('workspace.timeline.jumpToLatest')}</button>
       </div>}
       {typingStatus && <div className="typing-indicator" aria-live="polite"><span className="typing-indicator-dots" aria-hidden="true"><span /><span /><span /></span><span>{typingStatus}</span></div>}
-      {messageContextMenu && <div className="message-context-menu" role="menu" aria-label="Message actions" style={{ left: messageContextMenu.x, top: messageContextMenu.y }}>
+      {messageContextMenu && <div className="message-context-menu" role="menu" aria-label={t('workspace.messageMenu.label')} style={{ left: messageContextMenu.x, top: messageContextMenu.y }}>
         {messageContextMenuItems(messageContextMenu.message).map((item) => (
           <Fragment key={item.key}>
             {item.separatorBefore && <div className="message-context-separator" role="separator" />}

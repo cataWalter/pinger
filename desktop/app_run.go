@@ -33,15 +33,13 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	if err != nil {
 		return err
 	}
-	scheduledJobs, err := newScheduledJobStore(filepath.Join(filepath.Dir(preferencesPath), "scheduled-jobs.json"))
-	if err != nil {
-		_ = sharedPreferences.Close()
-		return fmt.Errorf("open scheduled jobs: %w", err)
+	if err := os.Remove(filepath.Join(filepath.Dir(preferencesPath), "scheduled-jobs.json")); err != nil && !os.IsNotExist(err) {
+		log.Printf("remove retired scheduled jobs: %v", err)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	notifier := notifications.New()
-	service := &AppService{dataDir: dataDir, defaultDataDir: defaultDataDir, sharedPreferences: sharedPreferences, notifier: notifier, ctx: ctx, cancel: cancel, scheduled: scheduledJobs}
+	service := &AppService{dataDir: dataDir, defaultDataDir: defaultDataDir, sharedPreferences: sharedPreferences, notifier: notifier, ctx: ctx, cancel: cancel}
 	service.smokeSnapshot = smokeSnapshot
 	service.imageEngine.stateFile = imageEngineRecordPath(defaultDataDir)
 	if reapErr := reapOrphanedImageEngine(service.imageEngine.stateFile); reapErr != nil {
@@ -123,7 +121,6 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	shell.wireWindowHooks()
 	shell.wireEventPumps()
 
-	service.startScheduledJobWorker()
 	service.startSync()
 
 	err = app.Run()

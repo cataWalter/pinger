@@ -337,7 +337,6 @@ describe('settings storage, integrations, help, and about', () => {
     expect(within(contentTools).getByRole('button', { name: 'Emoji picker' })).toBeTruthy()
     expect(within(deliveryTools).getByRole('button', { name: 'Record voice note' })).toBeTruthy()
     expect(within(deliveryTools).getByRole('button', { name: 'Record video message' })).toBeTruthy()
-    expect((within(deliveryTools).getByRole('button', { name: 'Schedule message' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: 'Delivery options' })).toBeNull()
     expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
 

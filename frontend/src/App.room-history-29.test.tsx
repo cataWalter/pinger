@@ -1,9 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ROOM_DRAFTS_STORAGE_KEY } from './roomDrafts'
-import { harness, room, secondRoom, message, menuCommand, snapshot } from './appTestSetup'
+import { harness, room, secondRoom, message, snapshot } from './appTestSetup'
 
 vi.mock('@wailsio/runtime', async () => {
   const { clipboardSetText, harness } = await import('./appTestSetup')
@@ -134,6 +134,7 @@ describe('room history updates', () => {
     await user.click(await screen.findByRole('button', { name: 'Search' }))
 
     await waitFor(() => expect(harness.service.SearchMessages).toHaveBeenCalledWith(expect.objectContaining({
+      source: 'local',
       query: 'invoice',
       roomID: '',
       limit: 50,
@@ -156,6 +157,7 @@ describe('room history updates', () => {
     await user.click(await screen.findByRole('button', { name: 'Search' }))
 
     await waitFor(() => expect(harness.service.SearchMessages).toHaveBeenCalledWith({
+      source: 'local',
       query: 'report',
       roomID: secondRoom.id,
       sender: '@alice:example.org',
@@ -164,6 +166,51 @@ describe('room history updates', () => {
       limit: 50,
       nextBatch: '',
     }))
+  })
+
+  it('searches the homeserver explicitly and opens a remote-only result with context', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    const match = { ...message('$homeserver-match', 'matching from Beeper', 200), timelineCursor: 0 }
+    harness.service.SearchMessages.mockResolvedValueOnce({
+      results: [{
+        roomID: secondRoom.id,
+        message: match,
+        context: [
+          message('$homeserver-before', 'nearby before', 100),
+          match,
+          message('$homeserver-after', 'nearby after', 300),
+        ],
+      }],
+      nextBatch: 'server-next',
+    })
+    const { container } = render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+
+    fireEvent.keyDown(container.querySelector('.app-shell')!, { key: 'f', ctrlKey: true })
+    await user.click(await screen.findByRole('button', { name: 'Homeserver' }))
+    expect(screen.getByText('Search terms and filters are sent to your homeserver.')).toBeTruthy()
+    const query = await screen.findByRole('textbox', { name: 'Search homeserver messages' })
+    await user.type(query, 'lunch')
+    await user.click(await screen.findByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByRole('button', { name: 'Open message in Second room' })).toBeTruthy()
+    expect(harness.service.SearchMessages).toHaveBeenLastCalledWith({
+      source: 'homeserver',
+      query: 'lunch',
+      roomID: '',
+      sender: '',
+      minTimestamp: 0,
+      maxTimestamp: 0,
+      limit: 50,
+      nextBatch: '',
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Open message in Second room' }))
+    expect(await screen.findByRole('heading', { name: 'Second room' })).toBeTruthy()
+    expect(await screen.findByText('matching from Beeper')).toBeTruthy()
+    expect(await screen.findByText('nearby before')).toBeTruthy()
+    expect(await screen.findByText('nearby after')).toBeTruthy()
   })
 
   it('navigates the timeline and replies from a focused message', async () => {
@@ -190,51 +237,6 @@ describe('room history updates', () => {
 
     expect(await screen.findByText('current version')).toBeTruthy()
     expect(screen.getByText('edited (2 prior)').getAttribute('title')).toBe('original version\nfirst edit')
-  })
-
-  it('schedules a composer draft for a future time', async () => {
-    const user = userEvent.setup()
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'schedule.default_send_minutes': '30' } })
-    render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'send this later')
-    await user.click(menuCommand('Schedule message'))
-    const dialog = await screen.findByRole('dialog', { name: 'Schedule message' })
-    const sendAt = within(dialog).getByLabelText('Send at') as HTMLInputElement
-    const defaultSendAt = new Date(sendAt.value).getTime()
-    expect(defaultSendAt).toBeGreaterThanOrEqual(Date.now() + 29 * 60_000)
-    expect(defaultSendAt).toBeLessThanOrEqual(Date.now() + 31 * 60_000)
-    await user.click(within(dialog).getByRole('button', { name: 'Schedule message' }))
-
-    await waitFor(() => expect(harness.service.ScheduleMessage).toHaveBeenCalledWith(room.id, 'send this later', expect.any(Number)))
-    expect(harness.service.ScheduleMessage.mock.calls[0][2]).toBeGreaterThan(Date.now())
-  })
-
-  it('keeps a pending schedule modal open and preserves a newer draft on completion', async () => {
-    const user = userEvent.setup()
-    let completeSchedule!: () => void
-    harness.service.ScheduleMessage.mockReturnValueOnce(new Promise<void>((resolve) => { completeSchedule = resolve }))
-    render(<App />)
-    await screen.findByText('latest message')
-    const composer = await screen.findByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement
-    fireEvent.change(composer, { target: { value: 'send this later' } })
-    await user.click(menuCommand('Schedule message'))
-    const dialog = await screen.findByRole('dialog', { name: 'Schedule message' })
-    await user.click(within(dialog).getByRole('button', { name: 'Schedule message' }))
-    const close = within(dialog).getByRole('button', { name: 'Close schedule dialog' }) as HTMLButtonElement
-    expect(close.disabled).toBe(true)
-    expect((within(dialog).getByLabelText('Send at') as HTMLInputElement).disabled).toBe(true)
-    expect(within(dialog).getByRole('group', { name: 'Time suggestions' }).querySelectorAll('button:not(:disabled)')).toHaveLength(0)
-    fireEvent.click(close)
-    fireEvent.keyDown(dialog, { key: 'Escape' })
-    fireEvent.click(dialog.parentElement!)
-    expect(await screen.findByRole('dialog', { name: 'Schedule message' })).toBe(dialog)
-    fireEvent.change(composer, { target: { value: 'a newer draft' } })
-    await act(async () => completeSchedule())
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Schedule message' })).toBeNull())
-    expect(composer.value).toBe('a newer draft')
-    expect(harness.service.ScheduleMessage).toHaveBeenCalledTimes(1)
   })
 
   it('puts the tail on the final message in an outgoing group', async () => {

@@ -11,7 +11,7 @@ import {
   TIMELINE_TRIM_THRESHOLD,
 } from '../appConstants'
 
-type SearchJump = { roomID: string; eventID: string; timelineCursor: number }
+type SearchJump = { roomID: string; eventID: string; timelineCursor: number; context?: Message[] }
 type MutableRef<T> = { current: T }
 
 type RoomHistoryOptions = {
@@ -110,6 +110,7 @@ export function useRoomHistory({
           hasMore = page.hasMore
           jumpPages++
         }
+        if (searchJump?.context?.length) loadedMessages = mergeTimelineMessages(loadedMessages, searchJump.context)
         historyRoomIDRef.current = selectedRoomID
         setMessages(loadedMessages)
         setOlderCursor(nextBefore)

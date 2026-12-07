@@ -4,6 +4,7 @@ import { builtInQuickReactions } from './appConstants'
 
 export const LOW_SPEC_PREFERENCE = 'appearance.low_spec_mode'
 export const DISK_CACHE_PREFERENCE = 'storage.disk_cache_mode'
+export const ROOM_FILTER_ORDER_PREFERENCE = 'sidebar.room_filter_order'
 
 export function preferenceBoolean(preferences: PreferenceValues, key: string, fallback = false) {
   const value = preferences[key]

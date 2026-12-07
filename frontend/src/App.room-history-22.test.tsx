@@ -217,7 +217,7 @@ describe('room history updates', () => {
     await user.keyboard('{Enter}')
     await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(secondRoom.id))
 
-    fireEvent.keyDown(container.querySelector('.app-shell')!, { key: '1', ctrlKey: true })
+    fireEvent.keyDown(container.querySelector('.app-shell')!, { key: '1', code: 'Digit1', ctrlKey: true, altKey: true })
     await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(room.id))
   })
 

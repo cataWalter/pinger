@@ -29,7 +29,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 - **Needs reply** sidebar view, persisted in SQLite. Mark a room answered with `E` (configurable in Settings → Keyboard); `Ctrl+Z` / `⌘Z` restores the most recently dismissed room. Triage shortcuts are ignored while the composer is focused.
 - **Room filters**: All, Archive, Needs reply, and Favorites toggles; `Ctrl+Shift+U` shows only needs-reply rooms, `Ctrl+Shift+A` shows all.
-- **Quick switcher** (`Ctrl+K` / `⌘K`) fuzzy-jumps to any room by name; **message search** (`Ctrl+F` / `⌘F`) searches local history across all rooms with optional filters (chat, sender, from/to dates); `/` focuses room search.
+- **Quick switcher** (`Ctrl+K` / `⌘K`) fuzzy-jumps to any room by name; **message search** (`Ctrl+F` / `⌘F`) can search cached history on this device or server-indexed messages on your homeserver, with optional chat, sender, and date filters. Homeserver searches send the query and filters to your Matrix server; encrypted messages can only be found in local history. `/` focuses room search.
 - In **Settings**, `/` focuses the settings search. Use the arrow keys to navigate sections or results, `Enter` to open a result, and `Esc` to clear the search or close Settings.
 - **Room navigation**: `Ctrl+1`–`Ctrl+9` jump to a room by list position; `Alt+↑`/`Alt+↓` cycle rooms; `Ctrl+Shift+↑`/`Ctrl+Shift+↓` cycle needs-reply rooms; `Ctrl+Shift+L` jumps to the latest message.
 - **Room actions**: right-click a room (or `Shift+F10`) to remove it from Needs reply, mark it read/unread, archive/restore it, or favorite/unfavorite it; multi-selecting rooms applies the same actions in bulk. The tray menu and the macOS **Messages** menu can mark everything read.
@@ -43,21 +43,13 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 **Messaging**
 
-- Reply and quick-reaction controls stay visible; replying opens a quoted reply composer; reactions show as chips. The message **context menu** offers Reply, Reply in thread, React, Bookmark, Mark as unread, Copy (plain or with timestamp), Forward…, a "Received at" timestamp, Set reminder, and — when a text AI provider is configured — Translate, Draft reply with AI, and Explain message; your own messages add Edit and Delete, and failed sends add Retry sending.
+- Reply and quick-reaction controls stay visible; replying opens a quoted reply composer; reactions show as chips. The message **context menu** offers Reply, Reply in thread, React, Bookmark, Mark as unread, Copy (plain or with timestamp), Forward…, a "Received at" timestamp, and — when a text AI provider is configured — Translate, Draft reply with AI, and Explain message; your own messages add Edit and Delete, and failed sends add Retry sending.
 - **Forward** text messages to any other room; bookmarks and read-state changes are stored locally.
 - In direct chats, your own messages show a **Seen at** timestamp derived from the other person's read receipt.
 - The composer accepts pasted images and files dropped onto the window (50 MiB per attachment), completes `@` mentions from the room member list, suggests emoji for `:shortcodes:`, and optionally replaces emoticons as you type. The composer toolbar holds every formatting action (Bold, Italic, Strike, Code, Link, Heading, lists, Quote, and code block) under captioned icons; each one wraps the selected draft text. On narrow windows the tools wrap onto more lines and drop their captions, and each icon keeps its tooltip.
 - **Voice notes** record straight from the composer with a selectable microphone (up to 4 minutes / 50 MiB); the next voice note can auto-play. Any audio message can be **transcribed with AI** and the transcript inserted into the composer as a draft.
 - **Link previews** show a title, summary, and thumbnail under the first web link in a text message. Your homeserver fetches the page; previews are off in encrypted rooms unless enabled in Settings → Appearance.
 - **Threads**: replies in a thread are grouped under their first message with a reply count and the latest reply. Click it, or choose **Reply in thread**, to read and answer the thread in a side panel.
-
-**Scheduled messages & reminders**
-
-- **Send Later**, the **Schedule** button in the composer's toolbar, schedules a draft — or a reply — for a future time; **Video** in the same toolbar starts video recording. **Remind Later** sets a reminder on any message. Delays run from 1 minute to 7 days, with default delays and quick time suggestions configurable in Settings → General.
-- The queue dialog, under **Room actions → Scheduled messages and reminders**, lists pending, fired, and failed jobs and lets you reschedule, edit, or cancel them. Its count remains visible in the header. Reminders surface as an in-app notice and a desktop notification, and can archive the room afterwards.
-- Jobs persist in `scheduled-jobs.json` and fire from a background worker while Pinger is running.
-- Scheduled messages remain in the sending state until Matrix confirms delivery. Failed or interrupted jobs retain their transaction ID for retry; check the room before retrying an interrupted send.
-- Temporary failures to save a delivery result are retried without resending the message. An app exit before storage recovers still requires interrupted-send recovery on the next launch.
 
 **AI assistance**
 
@@ -72,7 +64,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 **Room details & media**
 
-- **Room details** opens a panel with the room ID and topic, chat-agent profiles, the member list, an **Invite people** field, and a Leave room button. Search and details stay visible in the header; **Room actions** contains the media gallery, export, scheduled queue, favorite, and mute commands. Favorite and muted indicators remain visible beside the room title.
+- **Room details** opens a panel with the room ID and topic, chat-agent profiles, the member list, an **Invite people** field, and a Leave room button. Search and details stay visible in the header; **Room actions** contains the media gallery, export, favorite, and mute commands. Favorite and muted indicators remain visible beside the room title.
 - Room/member avatars and attachments are downloaded from Matrix content URIs and stored in the on-disk media cache; avatars are also cached in memory for the session and resized for display. Missing images use a generated initials icon.
 - Clicking an image or video opens the media viewer. Arrow keys step through the loaded images and videos in the timeline or gallery (going past the oldest loaded item loads older history). Images zoom with trackpad pinch, `Ctrl`/`⌘` + scroll, double-click, or the toolbar, and can be copied or saved. Opening an inline video continues from its current position; the viewer does not autoplay.
 - Images embedded in Markdown are displayed as links and only open in the system browser when clicked. Automatic downloads reserve unique filenames without overwriting existing files.
@@ -97,7 +89,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 A searchable dialog with eight tabs. Press `/` (outside a text field) to jump to the search field. Enter opens the best match, ArrowDown moves into the results, and Escape clears the search. Matching words are highlighted, and each tab shows how many settings match.
 
-- **General** — launch at login, tray behavior (minimize to tray, start minimized, quit on close, menu bar icon), download folder and "ask where to save", double-click action, quick-reaction options, navigation after read/archive, inactive-room age and Archive inactive rooms, voice-note microphone and autoplay, schedule defaults and suggestions.
+- **General** — launch at login, tray behavior (minimize to tray, start minimized, quit on close, menu bar icon), download folder and "ask where to save", double-click action, quick-reaction options, navigation after read/archive, inactive-room age and Archive inactive rooms, voice-note microphone and autoplay.
 - **Account** — profile details, typing indicators, content blur (read receipts are still sent when you open a room), log out. An advanced section lists active devices with last-seen details (revoke them, or start an emoji comparison with another verified session), device verification status, room-key export/import protected with a passphrase, and detected chat networks (WhatsApp, Telegram, Instagram, Signal, iMessage, Discord, Slack, SMS).
 - **Appearance** — theme, accent, wallpaper, font size, app zoom, message and sidebar layout, link previews, timestamps.
 - **Notifications** — permission, enable/focus, sound and volume, content privacy, per-category alerts and tones, batching, repeat reminder, one-time-code handling, sound effects, and a button that opens the OS notification settings for Pinger.
@@ -167,12 +159,12 @@ Single-key shortcuts (`R`, `J`, `K`, and the answered key) can be turned off in 
 | **Data directory** | `~/Library/Application Support/gomuks-desktop` | `%AppData%\gomuks-desktop` | `~/.config/gomuks-desktop` |
 | **Media cache** | `~/Library/Caches/gomuks-desktop/media` | `%LocalAppData%\gomuks-desktop\media` | `~/.cache/gomuks-desktop/media` |
 
-- The data directory holds the account's SQLite database (`matrix.db`), the preferences database (`preferences.db`), the account registry (`accounts.json`), scheduled messages and reminders (`scheduled-jobs.json`), the Olm pickle key (`crypto.key`), and the legacy `preferences.json` file that is imported into `preferences.db` on first launch.
+- The data directory holds the account's SQLite database (`matrix.db`), the preferences database (`preferences.db`), the account registry (`accounts.json`), the Olm pickle key (`crypto.key`), and the legacy `preferences.json` file that is imported into `preferences.db` on first launch.
 - The local SQLite cache stores message data, including decrypted event contents. Downloaded media is cached under the user's cache directory; encrypted payloads are decrypted before caching, and cache files are owner-only. Clearing the media cache (Settings → Storage) removes only downloaded media — use OS disk encryption for protection at rest.
 - Saved composer drafts (the 100 most recent, up to 8,000 characters each) are kept as plain text in the app's web storage on this device. Logging out removes drafts; turning off **Keep unsent drafts after restarting** removes all of them.
 - Link previews send the link to your homeserver's preview endpoint, which fetches the page. They are on by default for unencrypted rooms and off for encrypted rooms; both can be turned off in Settings → Appearance. Previews are cached in memory only.
 - On first launch, data from the legacy Fyne build (`fyne-matrix` data directory and `fi.mau.fyne-matrix` preferences) is migrated into the current data directory; the legacy database is copied with SQLite's online backup API.
-- On each launch, data from any account other than the active one is deleted: its database, preferences, scheduled jobs, and cached media. Removed features' stored data is deleted too: the `relationship-health.db*` files for each account and their retired preference keys. The step is idempotent and ignores missing files.
+- On each launch, data from any account other than the active one is deleted: its database, preferences, and cached media. Removed features' stored data is deleted too: the `relationship-health.db*` files for each account and their retired preference keys. The step is idempotent and ignores missing files.
 
 ## Run locally
 
@@ -243,7 +235,7 @@ For a native executable without the desktop installer, run `wails3 task build:li
 | Path | Purpose |
 | --- | --- |
 | `main.go` | Entry point — embeds the frontend, migrates legacy data, and starts the desktop app |
-| `desktop/` | Wails application: services, preferences, system tray, scheduled reminders, attachments |
+| `desktop/` | Wails application: services, preferences, system tray, attachments |
 | `frontend/` | React + TypeScript UI (Vite build, vitest tests) |
 | `matrix/` | Matrix client wrapper around gomuks' `hicli` engine |
 | `migration/` | First-run migration from the legacy Fyne app |

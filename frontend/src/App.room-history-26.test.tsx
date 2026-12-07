@@ -203,28 +203,6 @@ describe('room history updates', () => {
     await waitFor(() => expect(harness.service.MarkUnread).toHaveBeenCalledWith(room.id))
   })
 
-  it('dismisses scheduled reminder notices after 10 seconds', async () => {
-    const { container } = render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-    vi.useFakeTimers()
-    try {
-      await act(async () => {
-        harness.eventHandlers.get('scheduler:reminder')?.({ data: { roomId: room.id, text: 'Take a break' } })
-        await Promise.resolve()
-      })
-      expect(screen.getByText('Test room: Take a break')).toBeTruthy()
-      expect(container.querySelector('.conversation .chat-notice-stack .scheduled-notice')).not.toBeNull()
-
-      act(() => vi.advanceTimersByTime(9_999))
-      expect(screen.getByText('Test room: Take a break')).toBeTruthy()
-      act(() => vi.advanceTimersByTime(1))
-      expect(screen.queryByText('Test room: Take a break')).toBeNull()
-    } finally {
-      cleanup()
-      vi.useRealTimers()
-    }
-  })
-
   it.each(['connecting', 'syncing', 'connected', 'offline'])('submits the recovery key before initial sync completes while %s', async (connectionState) => {
     const user = userEvent.setup()
     harness.service.Snapshot.mockResolvedValue({ ...snapshot, needsVerification: true, syncReady: false, connectionState })

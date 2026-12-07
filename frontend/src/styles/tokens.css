@@ -59,6 +59,16 @@
   --on-bubble: #ffffff;
   --scrollbar-thumb: #aeb6bd;
   --scrollbar-hover: #88949f;
+  /* Overlays dim the canvas behind a dialog; every theme overrides these so the
+     scrim reads as a tint of its own surface instead of a fixed dark wash. */
+  --scrim: rgba(11, 24, 18, 0.42);
+  --scrim-soft: rgba(11, 24, 18, 0.24);
+  --scrim-strong: rgba(9, 27, 17, 0.62);
+  --selection: rgba(53, 119, 94, 0.22);
+  /* Sidebars carry their own surface color, so their scrollbars cannot reuse the
+     main-window thumb token without disappearing against it. */
+  --sidebar-scrollbar-thumb: rgba(223, 237, 228, 0.18);
+  --sidebar-scrollbar-hover: rgba(223, 237, 228, 0.32);
 }
 
 * {
@@ -71,14 +81,14 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(20, 58, 50, 0.18);
+  background: var(--scrollbar-thumb);
   border: 3px solid transparent;
   border-radius: var(--radius-pill);
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 58, 50, 0.34);
+  background: var(--scrollbar-hover);
   border: 3px solid transparent;
   background-clip: content-box;
 }
@@ -102,7 +112,7 @@ body {
 }
 
 ::selection {
-  background: rgba(53, 119, 94, 0.22);
+  background: var(--selection);
 }
 
 @keyframes boot-rise {
