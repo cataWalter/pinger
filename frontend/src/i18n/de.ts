@@ -236,6 +236,16 @@ const de = {
     selectRoomBeforeUpload: 'Wähle einen Raum vor dem Hochladen aus.',
     attachmentTooLarge: '{{name}} darf 50 MiB nicht überschreiten.',
   },
+  notificationAlerts: {
+    newMessage: 'Neue Nachricht',
+    newActivity: 'Neue Aktivität',
+    batch_one: '{{count}} neue Nachricht',
+    batch_other: '{{count}} neue Nachrichten',
+    batchFrom_one: '{{count}} neue Nachricht von {{senders}}',
+    batchFrom_other: '{{count}} neue Nachrichten von {{senders}}',
+    stillUnreadTitle: 'Noch ungelesen · {{room}}',
+    stillUnreadBody: 'Du hast noch ungelesene Nachrichten.',
+  },
   workspace: {
     connection: {
       browserOffline: 'Keine Internetverbindung. Pinger verbindet sich automatisch erneut.',

@@ -1,5 +1,7 @@
 import { type MatrixNotification, type NotificationText, type PreferenceValues } from './appTypes'
 import { notificationTones } from './appConstants'
+import { type Room } from '../bindings/mychat/desktop/models.js'
+import { i18n } from './i18n'
 import { preferenceBoolean, preferenceString } from './preferences'
 
 export function playNotificationSound(volume: number, tone = 'Chime') {
@@ -50,15 +52,21 @@ export function notificationText(preferences: PreferenceValues, notification: Ma
   let body = notification.body
   switch (preferenceString(preferences, 'notifications.privacy', 'Sender and message preview')) {
     case 'Sender only':
-      body = 'New message'
+      body = i18n.t('notificationAlerts.newMessage')
       break
     case 'Hidden content':
       title = 'Matrix'
       subtitle = ''
-      body = 'New activity'
+      body = i18n.t('notificationAlerts.newActivity')
       break
   }
   return { title, subtitle, body }
+}
+
+// unreadBadgeCount totals unread messages in unmuted rooms for the dock/taskbar badge. It returns 0 when the badge is disabled.
+export function unreadBadgeCount(rooms: Room[], preferences: PreferenceValues) {
+  if (!preferenceBoolean(preferences, 'notifications.badge', true)) return 0
+  return rooms.reduce((total, room) => room.muted || preferenceBoolean(preferences, `room.muted.${room.id}`) ? total : total + room.unread, 0)
 }
 
 export function detectOneTimeCode(body: string) {

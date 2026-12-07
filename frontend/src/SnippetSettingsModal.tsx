@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Download, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { createSnippetID, mergeImportedSnippets, parseSnippetImport, serializeSnippets, type Snippet, type SnippetDraft } from './snippets'
+import { ErrorNotice } from './ErrorNotice'
 
 interface SnippetSettingsModalProps {
   open: boolean
@@ -170,7 +171,7 @@ export function SnippetSettingsModal({ open, snippets, onSnippetsChange, onClose
           <Search size={15} />
           <input type="search" value={search} placeholder="Search snippets" aria-label="Search snippets" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setSearch(event.target.value)} />
         </label>
-        {managerError && <p className="settings-error" role="alert">{managerError}</p>}
+        {managerError && <ErrorNotice message={managerError} onDismiss={() => setManagerError('')} />}
         {managerStatus && <p className="settings-note" role="status">{managerStatus}</p>}
         {draft && <form className="snippet-manager-editor" onSubmit={saveSnippetDraft}>
           <h3>{editingID ? 'Edit snippet' : 'New snippet'}</h3>
@@ -187,7 +188,7 @@ export function SnippetSettingsModal({ open, snippets, onSnippetsChange, onClose
             <button className="settings-command" type="button" onClick={() => insertVariable('{clipboard}')}>+ Insert {'{clipboard}'}</button>
             <button className="settings-command" type="button" onClick={() => insertVariable('{cursor}')}>+ Insert {'{cursor}'}</button>
           </div>
-          {editorError && <p className="settings-error" role="alert">{editorError}</p>}
+          {editorError && <ErrorNotice message={editorError} onDismiss={() => setEditorError('')} />}
           <div className="snippet-manager-actions">
             <button className="settings-command" type="button" onClick={() => { setDraft(null); setEditingID(''); setEditorError('') }}>Cancel</button>
             <button className="settings-command is-primary" type="submit">{editingID ? 'Save changes' : 'Save snippet'}</button>

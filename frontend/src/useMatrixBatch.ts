@@ -46,11 +46,30 @@ export type MatrixBatchPayload<TUpdate = unknown> = {
   room_deltas: RoomDeltaItem<TUpdate>[] | null
 }
 
+type MatrixBatchListener = (batch: MatrixBatchPayload<unknown>) => void
+
+const matrixBatchListeners = new Set<MatrixBatchListener>()
+let unsubscribeMatrixBatches: (() => void) | null = null
+
+// subscribeMatrixBatch shares one 'matrix:batch_update' registration between consumers, so every listener receives each batch.
+function subscribeMatrixBatch(listener: MatrixBatchListener) {
+  matrixBatchListeners.add(listener)
+  if (!unsubscribeMatrixBatches) {
+    unsubscribeMatrixBatches = Events.On('matrix:batch_update', (event: { data: unknown }) => {
+      const batch = event.data as MatrixBatchPayload<unknown>
+      for (const current of [...matrixBatchListeners]) current(batch)
+    })
+  }
+  return () => {
+    matrixBatchListeners.delete(listener)
+    if (matrixBatchListeners.size > 0) return
+    unsubscribeMatrixBatches?.()
+    unsubscribeMatrixBatches = null
+  }
+}
+
 export function useMatrixBatch<TUpdate>(onBatch: (batch: MatrixBatchPayload<TUpdate>) => void) {
   const handleBatch = useEffectEvent(onBatch)
 
-  useEffect(() => Events.On('matrix:batch_update', (event: { data: unknown }) => {
-    const batch = event.data as MatrixBatchPayload<TUpdate>
-    handleBatch(batch)
-  }), [])
+  useEffect(() => subscribeMatrixBatch((batch) => handleBatch(batch as MatrixBatchPayload<TUpdate>)), [])
 }

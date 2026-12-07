@@ -7,6 +7,7 @@ import { MediaViewerDialog } from './MediaViewerDialog'
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { roomDetectedChatLanguage } from './aiLanguages'
 import { LOW_SPEC_PREFERENCE } from './preferences'
+import { ErrorNotice } from './ErrorNotice'
 import {
   MEDIA_GALLERY_FILTERS,
   MessageMedia,
@@ -45,7 +46,7 @@ export function ForwardMessageDialog({ message, destinations, targetRoomID, busy
           <label className="forward-message-destination"><span>{t('workspace.dialogs.sendTo')}</span><select aria-label={t('workspace.dialogs.forwardDestination')} value={targetRoomID} onChange={(event) => onTargetChange(event.target.value)}>
             {destinations.map((room) => <option key={room.id} value={room.id}>{room.name || room.id}</option>)}
           </select></label>
-          {error && <p className="settings-error" role="alert">{error}</p>}
+          {error && <ErrorNotice message={error} />}
         </div>
         <div className="forward-message-actions">
           <button type="button" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
@@ -108,7 +109,7 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
         </div>
         <div className="media-gallery-content">
           {loading && <p className="media-gallery-status" role="status">{t('workspace.dialogs.scanningHistory', { count: scanned })}</p>}
-          {error && <div className="media-gallery-error" role="alert"><span>{error}</span><button className="media-gallery-retry" type="button" onClick={onRetry}><RotateCcw size={14} />{t('workspace.dialogs.retry')}</button></div>}
+          {error && <ErrorNotice message={error} action={<button className="error-notice-action media-gallery-retry" type="button" onClick={onRetry}><RotateCcw size={14} />{t('workspace.dialogs.retry')}</button>} />}
           {visible.length === 0
             ? <p className="media-gallery-empty">{loading ? t('workspace.dialogs.noMediaYet') : t('workspace.dialogs.noMedia', { type: t(`workspace.dialogs.${filterLabels[filter]}`) })}</p>
             : <div className="media-gallery-grid">

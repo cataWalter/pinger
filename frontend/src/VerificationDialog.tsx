@@ -5,6 +5,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import type { Verification } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { describeError } from './appShared'
+import { ErrorNotice } from './ErrorNotice'
 import { useState } from 'react'
 
 function verificationMessageKey(verification: Verification) {
@@ -72,7 +73,7 @@ export function VerificationDialog({ verification }: { verification: Verificatio
               {verification.decimals.map((value, index) => <strong key={`${value}-${index}`}>{String(value).padStart(3, '0')}</strong>)}
             </p>
           )}
-          {error && <p className="settings-error" role="alert">{error}</p>}
+          {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
         </div>
         <footer className="verification-actions">
           {verification.phase === 'requested' && verification.incoming && <>

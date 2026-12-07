@@ -154,6 +154,16 @@ describe('room history updates', () => {
     await waitFor(() => expect(harness.service.History).toHaveBeenCalledWith(secondRoom.id, 0))
   })
 
+  it('sets the app icon badge to the unread message count across rooms', async () => {
+    harness.service.Snapshot.mockResolvedValue({
+      ...snapshot,
+      rooms: [{ ...room, unread: 2 }, { ...secondRoom, unread: 3 }],
+    })
+    render(<App />)
+
+    await waitFor(() => expect(harness.service.SetUnreadBadge).toHaveBeenLastCalledWith(5))
+  })
+
   it('keeps group alerts off by default and sends them when enabled', async () => {
     harness.service.NativeNotificationsSupported.mockResolvedValue(true)
     harness.service.SendNotification.mockClear()

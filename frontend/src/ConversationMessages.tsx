@@ -1,6 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, Check, CircleAlert, MessageCircleMore, RotateCcw, Search, X, Download } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, MessageCircleMore, RotateCcw, Search, X, Download } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { activeLocale } from './i18n'
 import { DialogPresence } from './DialogPresence'
@@ -16,10 +16,13 @@ import { filterViewerMediaItems, hasGalleryMedia, mediaGalleryMessageKey } from 
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { MediaViewerDialog } from './MediaViewerDialog'
 import { timelineMessageID } from './messages'
+import { ErrorNotice } from './ErrorNotice'
 
 // Pending navigation past the oldest loaded image polls briefly, because virtualized timelines hold the
 // history guard for two animation frames after a page lands.
 const OLDER_MEDIA_POLL_MS = 50
+
+const CHAT_TRANSLATION_ERROR_MS = 10_000
 const OLDER_MEDIA_MAX_POLLS = 40
 
 type MediaViewerState = { roomID: string; key: string; message: Message; navigated: boolean; startTime: number }
@@ -122,6 +125,16 @@ export const ConversationMessages = memo(function ConversationMessages() {
   const discardUnloadedTranslations = useCallback((messageIDs: string[]) => {
     setChatTranslation((current) => dropUnloadedChatTranslations(current, selectedRoomID, messageIDs))
   }, [selectedRoomID, setChatTranslation])
+
+  const chatTranslationError = chatTranslation?.error ?? ''
+  const chatTranslationRequestID = chatTranslation?.requestID ?? 0
+  useEffect(() => {
+    if (!chatTranslationError) return
+    const timer = window.setTimeout(() => {
+      setChatTranslation((current) => current?.requestID === chatTranslationRequestID ? { ...current, error: '' } : current)
+    }, CHAT_TRANSLATION_ERROR_MS)
+    return () => window.clearTimeout(timer)
+  }, [chatTranslationError, chatTranslationRequestID, setChatTranslation])
   return (
     <>
       {(chatExportForSelectedRoom || undoRoomID) && <div className="chat-notice-stack" aria-label={t('workspace.notices.notifications')}>
@@ -136,11 +149,7 @@ export const ConversationMessages = memo(function ConversationMessages() {
           <button type="button" title={chatExportForSelectedRoom.result.path} onClick={() => void revealChatExport(chatExportForSelectedRoom.result?.path ?? '')}>{t('workspace.notices.showExport')}</button>
           <button className="icon-button" type="button" aria-label={t('workspace.notices.dismissExport')} title={t('workspace.notices.dismissExport')} onClick={dismissChatExport}><X size={15} /></button>
         </div>}
-        {chatExportForSelectedRoom?.error && <div className="scheduled-notice chat-export-notice" role="alert">
-          <CircleAlert size={16} />
-          <span>{chatExportForSelectedRoom.error}</span>
-          <button className="icon-button" type="button" aria-label={t('workspace.notices.dismissExportError')} title={t('workspace.notices.dismissExportError')} onClick={dismissChatExport}><X size={15} /></button>
-        </div>}
+        {chatExportForSelectedRoom?.error && <ErrorNotice className="chat-export-notice" message={chatExportForSelectedRoom.error} onDismiss={dismissChatExport} />}
         <DialogPresence open={!!undoRoomID}>{undoRoomID && <div className="triage-toast" role="status">
           <Check className="triage-toast-icon" size={16} aria-hidden="true" />
           <span>{t('workspace.notices.markedAnswered', { room: roomsByID.get(undoRoomID)?.name || 'room' })}</span>
@@ -221,7 +230,7 @@ export const ConversationMessages = memo(function ConversationMessages() {
         </section>
       )}
 
-      {error && <div className="inline-error" role="alert"><CircleAlert size={15} />{error}<button aria-label={t('workspace.timeline.dismissError')} title={t('workspace.timeline.dismissError')} onClick={() => setError('')}><X size={16} /></button></div>}
+      {error && <ErrorNotice className="timeline-error-notice" message={error} onDismiss={() => setError('')} />}
 
       {activeUnreadMarker?.messageID && !activeUnreadMarker.seen && activeUnreadMarker.offscreen && <div className="unread-jump-anchor">
         <button className="unread-jump-pill" type="button" onClick={() => {
@@ -287,9 +296,9 @@ export const ConversationMessages = memo(function ConversationMessages() {
           onAnalysesUnloaded={discardUnloadedTranslations}
           onOpenMediaViewer={openMediaViewer}
         />
-        {chatTranslation?.roomID === selectedRoomID && <div className="chat-translation-status">
+        {chatTranslation?.roomID === selectedRoomID && (chatTranslation.busy || chatTranslation.error !== '') && <div className="chat-translation-status">
           {chatTranslation.busy && <p role="status">{chatTranslation.status}</p>}
-          {chatTranslation.error && <p role="alert">{chatTranslation.error}</p>}
+          {chatTranslation.error && <ErrorNotice message={chatTranslation.error} onDismiss={() => setChatTranslation((current) => current ? { ...current, error: '' } : current)} />}
         </div>}
       </div>
       {viewedMedia && <MediaViewerDialog roomID={viewedMedia.roomID} message={viewedMedia.message} startTime={viewedMedia.startTime} onClose={closeMediaViewer} onNavigate={navigateMediaViewer} singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)} />}

@@ -52,6 +52,7 @@ export const service = (() => {
     Snapshot: vi.fn(() => Promise.resolve(snapshot)),
     OpenExternalURL: vi.fn(() => Promise.resolve()),
     NativeNotificationsSupported: vi.fn(() => Promise.resolve(false)),
+    SetUnreadBadge: vi.fn(() => Promise.resolve()),
     ScheduledJobs: vi.fn(() => Promise.resolve([])),
     ThreadMessages: vi.fn((): Promise<object[]> => Promise.resolve([])),
     DeclineInvite: vi.fn(() => Promise.resolve()),

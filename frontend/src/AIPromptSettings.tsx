@@ -15,6 +15,7 @@ import {
   type AIFeatureDraft,
   type AIFeatureTuning,
 } from './aiSettings'
+import { ErrorNotice } from './ErrorNotice'
 
 type PromptCard = {
   id: string
@@ -164,7 +165,7 @@ function AIPromptCard({ card, tuning, onSave }: {
         </div>
         <p className="settings-note">Blank restores the default for that field. Temperature ranges from {AI_TEMPERATURE_MIN} to {AI_TEMPERATURE_MAX}; max tokens up to {AI_MAX_TOKENS_LIMIT}.</p>
         {card.fixedRules && <p className="settings-note ai-prompt-fixed-rules">Always added and not editable: {card.fixedRules}</p>}
-        {error && <p className="settings-note" role="alert">{error}</p>}
+        {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
         <div className="ai-settings-actions">
           <button className="settings-command" type="submit" disabled={busy}>Save</button>
           <button className="settings-command" type="button" disabled={busy} onClick={() => void resetCard()}>Reset to default</button>
@@ -224,7 +225,7 @@ export function AIPromptSettings({ preferences, onSave }: {
       <h4>AI prompts and tuning</h4>
       <p className="settings-note">Change the instructions, temperature, and token limit for each AI feature. Changes apply to the next request. Fixed rules are always added, so output formats and protection for untrusted chat text stay in place.</p>
       {backendDefaults === null && !loadError && <p className="settings-note" role="status">Loading local assistant features…</p>}
-      {loadError && <p className="settings-note" role="status">Local assistant features could not be loaded: {loadError}</p>}
+      {loadError && <ErrorNotice message={`Local assistant features could not be loaded: ${loadError}`} />}
       {groups.map((group) => (
         <div className="ai-prompt-group" key={group.title}>
           <h5>{group.title}</h5>

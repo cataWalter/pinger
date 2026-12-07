@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/services/dock"
 )
 
 func Run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferencesPath, mediaCacheRoot string) error {
@@ -39,7 +41,7 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 
 	ctx, cancel := context.WithCancel(context.Background())
 	notifier := notifications.New()
-	service := &AppService{dataDir: dataDir, defaultDataDir: defaultDataDir, sharedPreferences: sharedPreferences, notifier: notifier, ctx: ctx, cancel: cancel}
+	service := &AppService{dataDir: dataDir, defaultDataDir: defaultDataDir, sharedPreferences: sharedPreferences, notifier: notifier, dockService: dock.New(), ctx: ctx, cancel: cancel}
 	service.smokeSnapshot = smokeSnapshot
 	service.imageEngine.stateFile = imageEngineRecordPath(defaultDataDir)
 	if reapErr := reapOrphanedImageEngine(service.imageEngine.stateFile); reapErr != nil {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { MAX_CHAT_GOAL_LENGTH } from './aiPrompts'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import type { ImproveDraftSession } from './useImproveDraft'
+import { ErrorNotice } from './ErrorNotice'
 
 export type ImproveDraftDialogProps = {
   session: ImproveDraftSession
@@ -36,7 +37,7 @@ export function ImproveDraftDialog({ session, onGoalChange, onRun, onStop, onUse
             {session.goalLoading && <p className="improve-draft-status" role="status"><span className="loading-mark" />{t('workspace.improveDraft.inferringGoal')}</p>}
           </section>
           {session.reviewing && <p className="improve-draft-status" role="status"><span className="loading-mark" />{t('workspace.improveDraft.reviewing')}</p>}
-          {session.error && <p className="settings-error" role="alert">{session.error}</p>}
+          {session.error && <ErrorNotice message={session.error} />}
           {session.openQuestions.length > 0 && <section className="improve-draft-section">
             <span className="eyebrow">{t('workspace.improveDraft.openQuestions')}</span>
             <ul className="improve-draft-questions">

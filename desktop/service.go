@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/services/dock"
 	"mychat/matrix"
 	"mychat/notifications"
 	sharedpreferences "mychat/preferences"
@@ -26,6 +27,7 @@ type AppService struct {
 	sharedPreferences      *sharedpreferences.Store
 	preferencesUnsubscribe func()
 	notifier               notifications.Notifier
+	dockService            *dock.DockService
 	permissionMu           sync.Mutex
 	ctx                    context.Context
 	cancel                 context.CancelFunc

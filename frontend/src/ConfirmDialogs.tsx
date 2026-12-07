@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Paperclip } from 'lucide-react'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { formatBytes, type MediaApprovalRequest } from './appShared'
+import { ErrorNotice } from './ErrorNotice'
 
 export function MediaApprovalDialog({ request, onResolve }: { request: MediaApprovalRequest; onResolve: (approved: boolean) => void }) {
   const { t } = useTranslation()
@@ -54,7 +55,7 @@ export function LeaveRoomDialog({ roomName, error, leaving, onCancel, onConfirm 
       <DialogSurface className="confirm-dialog" role="alertdialog" labelledBy="leave-room-title" onClose={onCancel}>
         <h2 id="leave-room-title">{t('workspace.dialogs.leaveTitle')}</h2>
         <p>{t('workspace.dialogs.leaveDescription', { room: roomName })}</p>
-        {error && <p className="room-info-state is-error" role="alert">{error}</p>}
+        {error && <ErrorNotice message={error} />}
         <div><button type="button" disabled={leaving} onClick={onCancel}>{t('common.cancel')}</button><button className="is-danger" type="button" disabled={leaving} onClick={onConfirm}>{leaving ? t('workspace.dialogs.leaving') : t('workspace.dialogs.leave')}</button></div>
       </DialogSurface>
     </DialogScrim>

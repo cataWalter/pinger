@@ -5,6 +5,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import type { Message } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { Avatar, MarkdownMessage, describeError, displayMessageBody, formatTime, isOwnMessage, preferenceBoolean, type PreferenceValues } from './appShared'
+import { ErrorNotice } from './ErrorNotice'
 
 function ThreadMessage({ message, own, use24Hour }: { message: Message; own: boolean; use24Hour: boolean }) {
   const { t } = useTranslation()
@@ -110,7 +111,7 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
             ? <div className="thread-root"><ThreadMessage message={root} own={isOwnMessage(root, currentUserID)} use24Hour={use24Hour} /></div>
             : messages !== null && <p className="thread-panel-note">{t('thread.originalUnavailable')}</p>}
           {messages === null && !loadError && <p className="thread-panel-note"><span className="loading-mark" />{t('thread.loading')}</p>}
-          {loadError && <p className="message-error" role="alert">{t('thread.couldNotLoad')}: {loadError}</p>}
+          {loadError && <ErrorNotice message={`${t('thread.couldNotLoad')}: ${loadError}`} />}
           {messages !== null && replyCount === 0 && <p className="thread-panel-note"><MessagesSquare size={14} aria-hidden="true" />{t('thread.noReplies')}</p>}
           {replies.map((message) => <ThreadMessage key={message.id || message.transactionId} message={message} own={isOwnMessage(message, currentUserID)} use24Hour={use24Hour} />)}
         </div>
@@ -118,7 +119,7 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
           <textarea ref={composerRef} aria-label={t('thread.replyPlaceholder')} placeholder={t('thread.replyPlaceholder')} rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKeyDown} />
           <button className="is-primary" type="submit" aria-label={t('thread.sendReply')} title={t('thread.sendReply')} disabled={sending || !draft.trim()}><Send size={15} /></button>
         </form>
-        {sendError && <p className="message-error thread-panel-error" role="alert">{t('thread.couldNotSend')}: {sendError}</p>}
+        {sendError && <ErrorNotice className="thread-panel-error" message={`${t('thread.couldNotSend')}: ${sendError}`} onDismiss={() => setSendError('')} />}
       </DialogSurface>
     </DialogScrim>
   )

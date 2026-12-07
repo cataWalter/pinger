@@ -7,6 +7,7 @@ import { MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_CHAT_AGENTS, 
 import type { LanguageEntry } from './aiSettings'
 import { describeError, initials } from './appShared'
 import { InvitePeopleForm } from './RoomMembership'
+import { ErrorNotice } from './ErrorNotice'
 
 // ChatGoalEditor keeps an unsaved draft. Inference fills the draft only, and nothing is saved until the user presses Save.
 function ChatGoalEditor({ savedGoal, aiEnabled, onInfer, onSave }: {
@@ -52,7 +53,7 @@ function ChatGoalEditor({ savedGoal, aiEnabled, onInfer, onSave }: {
         <button className="settings-command" type="button" disabled={!dirty || busy !== ''} onClick={() => void save(draft)}>{busy === 'saving' ? t('roomInfo.saving') : t('roomInfo.saveGoal')}</button>
         {savedGoal && <button className="settings-command is-danger" type="button" disabled={busy !== ''} onClick={() => void save('')}>{t('roomInfo.clearGoal')}</button>}
       </div>
-      {error && <p className="settings-error" role="alert">{error}</p>}
+      {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
     </section>
   )
 }
@@ -122,7 +123,7 @@ export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiE
               <button className="icon-button" type="button" aria-label={t('roomInfo.deleteNamed', { name: agent.name })} title={t('roomInfo.deleteNamed', { name: agent.name })} onClick={() => onDeleteAgent(agent)}><Trash2 size={14} /></button>
             </div>)}
             {agents.agents.length === 0 && <p className="room-info-state">{t('roomInfo.noChatAgents')}</p>}
-            {agentSettingsError && <p className="settings-error" role="alert">{agentSettingsError}</p>}
+            {agentSettingsError && <ErrorNotice message={agentSettingsError} />}
             {agentEditor && <form className="room-agent-editor" onSubmit={onSaveAgent}>
               <label className="room-agent-field"><span>{t('roomInfo.nameLabel')}</span><input autoFocus maxLength={MAX_AGENT_NAME_LENGTH} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={agentEditor.name} onChange={(event) => onAgentEditorChange({ ...agentEditor, name: event.target.value })} required /></label>
               <label className="room-agent-field"><span>{t('roomInfo.instructionsLabel')}</span><textarea maxLength={MAX_AGENT_INSTRUCTIONS_LENGTH} rows={4} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={agentEditor.instructions} onChange={(event) => onAgentEditorChange({ ...agentEditor, instructions: event.target.value })} required /></label>
@@ -133,7 +134,7 @@ export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiE
           <div className="room-members-heading"><h3>{t('roomInfo.members')}</h3><span>{membersLoading ? t('roomInfo.loadingShort') : members.length}</span></div>
           <InvitePeopleForm key={room.id} onInvite={onInvite} />
           {membersLoading ? <div className="room-info-state"><span className="loading-mark" />{t('roomInfo.loadingMembers')}</div>
-            : membersError ? <p className="room-info-state is-error" role="alert">{membersError}</p>
+            : membersError ? <ErrorNotice message={membersError} />
               : members.length === 0 ? <p className="room-info-state">{t('roomInfo.noMembersFound')}</p>
                 : <div className="room-member-list">{members.map((member) => <div className="room-member-row" key={member.id}>
                   <span className="room-member-avatar">{initials(member.displayName || member.id)}</span>

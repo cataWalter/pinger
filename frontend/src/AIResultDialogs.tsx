@@ -5,6 +5,7 @@ import { endsWithAssistantTurn } from './aiPrompts'
 import { languageName, type LanguageEntry, type LanguageRoles } from './aiSettings'
 import { primaryModifierLabel } from './dom'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { ErrorNotice } from './ErrorNotice'
 import { LanguageTutorAnalysisDetails, LanguageTutorDraftCorrection, type AIPanel, type LanguageTutorState } from './appShared'
 
 export type AIResultDialogsProps = {
@@ -59,7 +60,7 @@ export function AIResultDialogs({
           <div className="ai-result-content" aria-live="polite" aria-busy={aiPanel.busy}>
             {aiPanel.busy && <p className="ai-result-loading" role="status"><span className="loading-mark" />{aiPanel.status === 'Stopping…' ? t('workspaceDialogTools.aiStoppingStatus') : aiPanel.status || t(continuing ? 'workspace.ai.draftingNext' : 'workspace.ai.waitingModel')}</p>}
             {continuing && aiPanel.busy && !aiPanel.result && <div className="ai-result-skeleton" aria-hidden="true"><span /><span /><span /></div>}
-            {aiPanel.error && <p className="settings-error" role="alert">{aiPanel.error}</p>}
+            {aiPanel.error && <ErrorNotice message={aiPanel.error} />}
             {aiPanel.result && (continuing
               ? <div className="ai-result-draft"><span className="ai-result-draft-label">{t('workspace.ai.nextMessageDraft')}</span><div className="ai-result-text">{aiPanel.result}</div></div>
               : <div className="ai-result-text">{aiPanel.result}</div>)}
@@ -146,7 +147,7 @@ function LanguageTutorDialog({ state, hasEditTarget, languages, onClose, onCheck
               </div>
             </section>
             <div className="ai-result-content language-tutor-content" aria-live="polite" aria-busy={state.busy}>
-              {state.error && <p className="settings-error" role="alert">{state.error}</p>}
+              {state.error && <ErrorNotice message={state.error} />}
               <LanguageTutorDraftCorrection analysis={state.analysis} busy={state.busy} preview={state.preview} originalText={state.originalText} learningCode={state.learningLanguage} explanationCode={state.explanationLanguage} languages={languages} />
             </div>
           </div>
@@ -154,7 +155,7 @@ function LanguageTutorDialog({ state, hasEditTarget, languages, onClose, onCheck
             <p className="language-tutor-explained-in">{t('workspace.ai.explainedIn', { language: languageName(state.explanationLanguage, languages) })}</p>
             {state.busy && <p className="ai-result-loading" role="status"><span className="loading-mark" />{t('workspace.ai.analyzing')}</p>}
             {state.busy && state.preview !== '' && <pre className="language-tutor-preview">{state.preview}</pre>}
-            {state.error && <p className="settings-error" role="alert">{state.error}</p>}
+            {state.error && <ErrorNotice message={state.error} />}
             {state.analysis && <LanguageTutorAnalysisDetails analysis={state.analysis} originalText={state.originalText} learningCode={state.learningLanguage} explanationCode={state.explanationLanguage} languages={languages} />}
           </div>}
         <footer className={isDraft ? 'room-info-footer ai-result-footer language-tutor-footer' : 'room-info-footer ai-result-footer'}>

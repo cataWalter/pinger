@@ -111,6 +111,13 @@ func newApplication(service *AppService, frontend fs.FS, applicationIcon []byte,
 	if service.smokeSnapshot != nil {
 		webviewUserDataPath = filepath.Join(service.dataDir, "webview")
 	}
+	services := []application.Service{
+		application.NewService(service),
+		application.NewService(NewLanguageTutorService(service)),
+	}
+	if service.dockService != nil {
+		services = append(services, application.NewService(service.dockService))
+	}
 
 	app := application.New(application.Options{
 		Name:        "Pinger",
@@ -119,10 +126,7 @@ func newApplication(service *AppService, frontend fs.FS, applicationIcon []byte,
 		Flags: map[string]any{
 			"macLiquidGlass": backdrop == application.MacBackdropLiquidGlass,
 		},
-		Services: []application.Service{
-			application.NewService(service),
-			application.NewService(NewLanguageTutorService(service)),
-		},
+		Services: services,
 		Assets: application.AssetOptions{
 			Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if strings.HasPrefix(r.URL.Path, mediaAssetPathPrefix) {

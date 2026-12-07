@@ -1,9 +1,10 @@
 import type { RefObject } from 'react'
-import { ArrowUpRight, CalendarDays, CircleAlert, Lightbulb, MessageCircle, PencilLine, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Lightbulb, MessageCircle, PencilLine, RotateCcw, Sparkles } from 'lucide-react'
 import type { LocalAIChatMessage } from '../bindings/mychat/desktop/models.js'
 import { LOCAL_AI_HISTORY_TURN_LIMIT, LOCAL_AI_STARTER_PROMPTS } from './localAIChats'
 import LocalAIMarkdown from './LocalAIMarkdown'
 import LocalAIMessageView from './LocalAIMessageView'
+import { ErrorNotice } from './ErrorNotice'
 import { imageRunStatus } from './localAIChatUtils'
 import type { LocalAIEdit, LocalAIFailure, LocalAIImageRun, LocalAIMessageActions, LocalAIRun } from './localAIChatTypes'
 
@@ -106,14 +107,11 @@ export default function LocalAITranscript({
           </article>
         )}
         {failure && (
-          <div className="local-ai-error" role="alert">
-            <CircleAlert size={16} aria-hidden="true" />
-            <div className="local-ai-error-body">
-              <p className="local-ai-error-title">AI could not reply</p>
-              <p className="local-ai-error-message">{failure.message}</p>
-            </div>
-            <button className="local-ai-retry" type="button" onClick={onRetry} disabled={busy}><RotateCcw size={14} />Retry</button>
-          </div>
+          <ErrorNotice
+            className="local-ai-error"
+            message={<span className="local-ai-error-body"><span className="local-ai-error-title">AI could not reply</span><span className="local-ai-error-message">{failure.message}</span></span>}
+            action={<button className="local-ai-retry" type="button" onClick={onRetry} disabled={busy}><RotateCcw size={14} />Retry</button>}
+          />
         )}
       </div>
     </div>

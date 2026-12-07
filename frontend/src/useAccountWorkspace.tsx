@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
 import { useRef, useState } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
-import { type Room, type Snapshot } from '../bindings/mychat/desktop/models.js'
+import { type Room, type Snapshot, type SuggestedReplies } from '../bindings/mychat/desktop/models.js'
 import { isLocalAIRoomID, localAIChatIDFromRoomID } from './localAIChats'
 import { clearParkedChatTranslations } from './chatTranslationStash'
 import { describeError, isNeedsReplyRoom, preferenceBoolean } from './appShared'
 import { isUnansweredRoom, roomActivityAt } from './rooms'
 import { appendAIDraft, dropArchivedVolatileAIDrafts, getVolatileAIDraft, setVolatileAIDraft } from './volatileAIDrafts'
 import { deleteStoredSuggestedReplies, dropArchivedSuggestedReplies, getStoredSuggestedReplies, setStoredSuggestedReplies } from './volatileSuggestedReplies'
+import { AutoSuggestedReplies, type AutoSuggestedRepliesHooks } from './autoSuggestedReplies'
+import { useMatrixBatch } from './useMatrixBatch'
 import type { useAIRequests } from './useAIRequests'
 
 // AI_DRAFT_REQUEST_TIMEOUT_MS is slightly above the backend's 10 minute completion limit.
@@ -32,6 +34,14 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     notice: '',
   })
   const suggestionBatchRef = useRef<{ accountID: string; requestIDs: Set<string>; cancelled: boolean } | null>(null)
+  const autoDraftHooksRef = useRef<AutoSuggestedRepliesHooks<SuggestedReplies> | null>(null)
+  const [autoDrafts] = useState(() => new AutoSuggestedReplies<SuggestedReplies>(() => {
+    if (!autoDraftHooksRef.current) throw new Error('Automatic reply drafts ran before the workspace rendered')
+    return autoDraftHooksRef.current
+  }))
+  // Each arrival in a room bumps its count, so a manual batch request can tell that a newer message made its result stale.
+  const [arrivalCountByRoom] = useState(() => new Map<string, number>())
+  const [sessionStartedAt] = useState(() => Date.now())
 
   // A notice describes the chats in the view that produced it, so it clears when the filter changes.
   useEffect(() => {
@@ -108,6 +118,42 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     return preferenceBoolean(preferences, archivedPreferenceKey(roomID, accountID))
   }
 
+  // isAutoDraftEligible reports whether a message arriving in roomID drafts replies: AI is configured and the chat is in the Unanswered view.
+  function isAutoDraftEligible(roomID: string) {
+    const room = rooms.find((candidate) => candidate.id === roomID)
+    return aiEnabled && room !== undefined && isUnansweredRoom(room) && !isArchivedRoom(room.accountId, room.id)
+  }
+
+  // An automatic draft only changes a picker that is waiting for it, so a picker the user closed stays closed.
+  function isWaitingForAutoDraft(current: { roomId: string; requestId: string; status: string } | null, roomID: string) {
+    return current?.roomId === roomID && current.status === 'loading' && current.requestId === ''
+  }
+
+  function showAutoDraftLoading(roomID: string) {
+    if (selectedRoomRef.current !== roomID) return
+    setSuggestedReplies((current) => isWaitingForAutoDraft(current, roomID) ? current : { roomId: roomID, requestId: '', status: 'loading', language: '', inferredGoal: '', suggestions: [], error: '' })
+  }
+
+  // handleRoomArrival drafts replies for a chat that received a message. Suggestions stored for the chat predate the message, so they are discarded.
+  function handleRoomArrival(roomID: string, own: boolean) {
+    arrivalCountByRoom.set(roomID, (arrivalCountByRoom.get(roomID) ?? 0) + 1)
+    setVolatileSuggestedReplies((current) => deleteStoredSuggestedReplies(current, activeAccountID, roomID))
+    const drafting = aiEnabled && !own
+    if (drafting) autoDrafts.arrive(roomID)
+    else autoDrafts.cancel(roomID)
+    if (selectedRoomRef.current !== roomID) return
+
+    const manualRequestID = suggestedRepliesRequestRef.current
+    suggestedRepliesRequestRef.current = ''
+    cancelAIRequest(manualRequestID)
+    if (drafting && isAutoDraftEligible(roomID)) {
+      showAutoDraftLoading(roomID)
+      return
+    }
+    // A manual request cancelled here would leave the picker loading forever, so it is closed along with the stale automatic suggestions.
+    setSuggestedReplies((current) => current?.roomId === roomID && (current.requestId === '' || current.requestId === manualRequestID) ? null : current)
+  }
+
   async function generateNeedsReplyDrafts() {
     if (!aiEnabled || busy || editTarget || replyDraftBatchRef.current) return
     const candidates = rooms.filter((room) => isNeedsReplyRoom(room)
@@ -171,6 +217,7 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     if (!aiEnabled || busy || editTarget || suggestionBatchRef.current) return
     const candidates = rooms.filter((room) => isUnansweredRoom(room)
       && !isArchivedRoom(room.accountId, room.id)
+      && !autoDrafts.isPending(room.id)
       && !getStoredSuggestedReplies(volatileSuggestedReplies, activeAccountID, room.id))
       .sort((left, right) => roomActivityAt(left) - roomActivityAt(right))
     if (candidates.length === 0) {
@@ -192,10 +239,13 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
         if (!room) return
         const requestID = newAIRequestID()
         run.requestIDs.add(requestID)
+        const arrivalsAtStart = arrivalCountByRoom.get(room.id) ?? 0
         try {
           const result = await withDraftTimeout(AppService.AISuggestReplies(room.id, requestID), requestID)
           if (run.cancelled || suggestionBatchRef.current !== run) return
           if (isArchivedRoom(room.accountId, room.id)) continue
+          // A message that arrived while this request ran makes these replies stale; the automatic draft for that arrival replaces them.
+          if ((arrivalCountByRoom.get(room.id) ?? 0) !== arrivalsAtStart) continue
           const replies = { language: result.language ?? '', inferredGoal: result.inferredGoal ?? '', suggestions: result.suggestions ?? [] }
           setVolatileSuggestedReplies((current) => setStoredSuggestedReplies(current, activeAccountID, room.id, replies))
           if (selectedRoomRef.current === room.id && suggestedRepliesRequestRef.current === '') {
@@ -224,11 +274,23 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
   useEffect(() => {
     if (replyDraftBatchRef.current && replyDraftBatchRef.current.accountID !== activeAccountID) cancelAIDraftBatch()
     if (suggestionBatchRef.current && suggestionBatchRef.current.accountID !== activeAccountID) cancelAISuggestionBatch()
+    autoDrafts.cancelAll()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cancel functions are recreated each render; the effect follows only the account
   }, [activeAccountID])
 
+  useEffect(() => () => autoDrafts.cancelAll(), [autoDrafts])
+
+  useMatrixBatch((batch) => {
+    for (const item of batch.new_messages ?? []) {
+      // Messages older than this session are history from the initial sync, not arrivals.
+      if (item.message.timestamp < sessionStartedAt) continue
+      handleRoomArrival(item.roomId, item.message.own)
+    }
+  })
+
   useEffect(() => {
     if (app.snapshot && !app.snapshot.loggedIn) {
+      autoDrafts.cancelAll()
       setVolatileAIDrafts(new Map())
       setVolatileSuggestedReplies(new Map())
     }
@@ -250,6 +312,8 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     const stored = getStoredSuggestedReplies(volatileSuggestedReplies, activeAccountID, selectedRoomID)
     if (stored) {
       setSuggestedReplies({ roomId: selectedRoomID, requestId: '', status: 'ready', language: stored.language, inferredGoal: stored.inferredGoal, suggestions: stored.suggestions, error: '' })
+    } else if (autoDrafts.isPending(selectedRoomID) && isAutoDraftEligible(selectedRoomID)) {
+      setSuggestedReplies({ roomId: selectedRoomID, requestId: '', status: 'loading', language: '', inferredGoal: '', suggestions: [], error: '' })
     } else {
       setSuggestedReplies(null)
     }
@@ -273,6 +337,7 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
   function resetAccountWorkspace(state: Snapshot) {
     workspaceGenerationRef.current++
     cancelSuggestedReplies()
+    autoDrafts.cancelAll()
     closeLanguageTutor()
     closeAIResult()
     cancelAIRequest(imageSendRun?.requestID ?? '')
@@ -328,6 +393,27 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     }
     setLocalAIChatOpen(false)
     showRoom(room.id)
+  }
+
+  autoDraftHooksRef.current = {
+    isEligible: isAutoDraftEligible,
+    newRequestID: newAIRequestID,
+    cancelRequest: cancelAIRequest,
+    draft: (roomID, requestID) => {
+      showAutoDraftLoading(roomID)
+      return withDraftTimeout(AppService.AISuggestReplies(roomID, requestID), requestID)
+    },
+    onDraft: (roomID, result) => {
+      const replies = { language: result.language ?? '', inferredGoal: result.inferredGoal ?? '', suggestions: result.suggestions ?? [] }
+      setVolatileSuggestedReplies((current) => setStoredSuggestedReplies(current, activeAccountID, roomID, replies))
+      setSuggestedReplies((current) => isWaitingForAutoDraft(current, roomID) ? { roomId: roomID, requestId: '', status: 'ready', ...replies, error: '' } : current)
+    },
+    onFailure: (roomID, error) => {
+      setSuggestedReplies((current) => isWaitingForAutoDraft(current, roomID) ? { roomId: roomID, requestId: '', status: 'error', language: '', inferredGoal: '', suggestions: [], error: describeError(error) } : current)
+    },
+    onSkip: (roomID) => {
+      setSuggestedReplies((current) => isWaitingForAutoDraft(current, roomID) ? null : current)
+    },
   }
 
   roomButtonActionsRef.current = {

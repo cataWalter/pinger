@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Check, UserPlus, X } from 'lucide-react'
 import type { Invite } from '../bindings/mychat/desktop/models.js'
 import { Avatar, describeError } from './appShared'
+import { ErrorNotice } from './ErrorNotice'
 
 export function parseMatrixIDList(text: string) {
   return text.split(/[\s,;]+/).map((value) => value.trim()).filter(Boolean)
@@ -76,7 +77,7 @@ export function InvitePeopleForm({ onInvite }: { onInvite: (userIDs: string[]) =
     <form className="room-invite-form" onSubmit={(event) => void submit(event)}>
       <label className="room-agent-field"><span>Invite people</span><input value={draft} placeholder="@name:example.org" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setDraft(event.target.value)} /></label>
       <button className="settings-command" type="submit" disabled={busy || !draft.trim()}><UserPlus size={14} />{busy ? 'Inviting…' : 'Invite'}</button>
-      {error && <p className="room-info-state is-error" role="alert">{error}</p>}
+      {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
       {notice && <p className="room-info-state" role="status">{notice}</p>}
     </form>
   )

@@ -139,14 +139,14 @@ describe('VoiceMessagePlayer', () => {
     renderPlayer({ source: 'blob:voice' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Play audio' }))
-    expect((await screen.findByRole('status')).textContent).toBe('Playback was blocked.')
+    expect((await screen.findByRole('alert')).textContent).toBe('Playback was blocked.')
   })
 
   it('shows an error when the audio file cannot be decoded', () => {
     const { container } = renderPlayer({ source: 'blob:voice' })
 
     fireEvent.error(audioElement(container))
-    expect(screen.getByRole('status').textContent).toBe('This audio file could not be played.')
+    expect(screen.getByRole('alert').textContent).toBe('This audio file could not be played.')
   })
 
   it('plays a decoded copy when the browser cannot play the original', async () => {
@@ -161,7 +161,7 @@ describe('VoiceMessagePlayer', () => {
     await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(2))
     expect(decodeOggOpusToWavURL).toHaveBeenCalledWith('https://example.test/voice.ogg')
     expect(audioElement(container).getAttribute('src')).toBe('blob:decoded-voice')
-    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('shows an error when the browser cannot play the original and decoding fails', async () => {
@@ -170,7 +170,7 @@ describe('VoiceMessagePlayer', () => {
     renderPlayer({ source: 'https://example.test/voice.ogg' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Play audio' }))
-    expect((await screen.findByRole('status')).textContent).toBe('This audio file could not be played.')
+    expect((await screen.findByRole('alert')).textContent).toBe('This audio file could not be played.')
   })
 
   it('skips audio preload and waveform decoding in low-spec mode', () => {

@@ -63,7 +63,7 @@ describe('MarkdownMessage', () => {
 
     fireEvent.click(screen.getByRole('link', { name: url }))
 
-    expect((await screen.findByRole('status')).textContent).toBe('Could not open link: launcher failed')
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not open link: launcher failed')
   })
 
   it('applies the message body class by default and accepts a custom class', () => {

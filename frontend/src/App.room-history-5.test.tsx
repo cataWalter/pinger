@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -162,6 +162,27 @@ describe('room history updates', () => {
 
     expect(await screen.findByText(/There are no incoming text messages since your last message/)).toBeTruthy()
     expect(harness.tutorService.Analyze).not.toHaveBeenCalled()
+  })
+
+  it('clears the no-incoming-messages notice after ten seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.endpoint': 'http://localhost:8080' } })
+      harness.service.History.mockResolvedValue({ messages: [{ ...message('$own-latest', 'My latest message', 300), own: true, sender: snapshot.profile.userId }], before: 0, hasMore: false })
+
+      render(<App />)
+      expect(await screen.findByText('My latest message')).toBeTruthy()
+      await user.click(menuCommand('Translate messages received since your last message to English'))
+
+      expect(await screen.findByText(/There are no incoming text messages since your last message/)).toBeTruthy()
+      await act(async () => { vi.advanceTimersByTime(9_000) })
+      expect(screen.getByText(/There are no incoming text messages since your last message/)).toBeTruthy()
+      await act(async () => { vi.advanceTimersByTime(1_500) })
+      await waitFor(() => expect(screen.queryByText(/There are no incoming text messages/)).toBeNull())
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('notes an unchanged draft and copies a tutor result', async () => {

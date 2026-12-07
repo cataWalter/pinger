@@ -282,10 +282,10 @@ describe('room history updates', () => {
     fireEvent.error(preview()!)
 
     expect(preview()).toBeNull()
-    expect(eventElement.querySelector('.media-error')?.textContent).toBe('This image could not be loaded.')
+    expect(eventElement.querySelector('.error-notice')?.textContent).toBe('This image could not be loaded.')
     fireEvent.click(within(eventElement).getByRole('button', { name: 'Retry image' }))
     await waitFor(() => expect(preview()?.getAttribute('src')).toBe(previewSrc('&reload=4')))
-    expect(eventElement.querySelector('.media-error')).toBeNull()
+    expect(eventElement.querySelector('.error-notice')).toBeNull()
   })
 
   it('saves an image from its toolbar through the app download path', async () => {

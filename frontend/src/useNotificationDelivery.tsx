@@ -1,6 +1,8 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type MatrixUpdate, type MatrixNotification, type PreferenceValues, describeError, preferenceBoolean, preferenceString, preferenceNumber, notificationAllowed, notificationText, detectOneTimeCode, type NotificationText } from './appShared'
+import { i18n } from './i18n'
+import { unreadBadgeCount } from './notifications'
 import type { useAccountWorkspace } from './useAccountWorkspace'
 
 export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspace>) {
@@ -95,9 +97,11 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
     const senders = [...new Set(batch.notifications.map((item) => item.sender).filter(Boolean))]
     const roomName = notificationRoomName(first)
     const singleSender = senders.length === 1 && first.category !== 'direct'
-    const body = `${batch.notifications.length} new messages${senders.length > 0 ? ` from ${senders.slice(0, 3).join(', ')}` : ''}`
+    const body = senders.length > 0
+      ? i18n.t('notificationAlerts.batchFrom', { count: batch.notifications.length, senders: senders.slice(0, 3).join(', ') })
+      : i18n.t('notificationAlerts.batch', { count: batch.notifications.length })
     const text: NotificationText = hidden
-      ? { title: 'Matrix', subtitle: '', body: 'New activity' }
+      ? { title: 'Matrix', subtitle: '', body: i18n.t('notificationAlerts.newActivity') }
       : { title: senders.length === 1 ? senders[0] : roomName, subtitle: singleSender ? roomName : '', body }
     deliverNotification(preferences, first, text)
   }
@@ -118,10 +122,14 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
       if (!notificationAllowed(current, notification.roomId, notification.category)) return
       const roomName = notificationRoomName(notification)
       const hidden = preferenceString(current, 'notifications.privacy', 'Sender and message preview') === 'Hidden content'
-      deliverNotification(current, notification, { title: hidden ? 'Matrix' : `Still unread · ${roomName}`, subtitle: '', body: 'You still have unread messages.' }, false)
+      deliverNotification(current, notification, { title: hidden ? 'Matrix' : i18n.t('notificationAlerts.stillUnreadTitle', { room: roomName }), subtitle: '', body: i18n.t('notificationAlerts.stillUnreadBody') }, false)
     }, minutes * 60_000)
     reminders.set(key, timer)
   }
+  const badgeCount = unreadBadgeCount(app.rooms, app.preferences)
+  useEffect(() => {
+    AppService.SetUnreadBadge(badgeCount).catch((badgeError: unknown) => setError(describeError(badgeError)))
+  }, [badgeCount, setError])
   matrixUpdateHandlersRef.current = { archivedPreferenceKey, deliverNotification, queueNotificationBatch, showRoom, deliverMatrixNotifications, activeAccountID }
   return { ...app, matrixUpdateHandlersRef, notificationPreferences, notificationRoomIsSelected, deliverMatrixNotifications, deliverNotification, queueNotificationBatch, flushNotificationBatch, scheduleRepeatReminder }
 }

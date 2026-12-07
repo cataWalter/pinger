@@ -236,6 +236,16 @@ const fr = {
     selectRoomBeforeUpload: 'Sélectionnez un salon avant d’envoyer des fichiers.',
     attachmentTooLarge: '{{name}} ne peut pas dépasser 50 Mio.',
   },
+  notificationAlerts: {
+    newMessage: 'Nouveau message',
+    newActivity: 'Nouvelle activité',
+    batch_one: '{{count}} nouveau message',
+    batch_other: '{{count}} nouveaux messages',
+    batchFrom_one: '{{count}} nouveau message de {{senders}}',
+    batchFrom_other: '{{count}} nouveaux messages de {{senders}}',
+    stillUnreadTitle: 'Toujours non lu · {{room}}',
+    stillUnreadBody: 'Il vous reste des messages non lus.',
+  },
   workspace: {
     connection: {
       browserOffline: 'Aucune connexion Internet. Pinger se reconnectera automatiquement.',

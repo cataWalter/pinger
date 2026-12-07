@@ -129,4 +129,15 @@ describe('message editing', () => {
     expect(await screen.findByText('edited text')).toBeTruthy()
     await waitFor(() => expect(screen.queryByText('original text')).toBeNull())
   })
+
+  it('offers edit for a message that renders as own even when the own flag is unset', async () => {
+    const mine = { ...message('$mine', 'original text', 300), sender: snapshot.profile.userId, senderName: 'Me', own: false }
+    harness.service.History.mockResolvedValue({ messages: [mine], before: 0, hasMore: false })
+    const { container } = render(<App />)
+    expect(await screen.findByText('original text')).toBeTruthy()
+    expect(container.querySelector('.message-row.is-own')).toBeTruthy()
+
+    openMessageMenu(container, '$mine')
+    expect(await screen.findByRole('menuitem', { name: 'Edit message' })).toBeTruthy()
+  })
 })

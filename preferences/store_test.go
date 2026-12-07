@@ -63,6 +63,18 @@ func TestValidateIncognitoPreference(t *testing.T) {
 	}
 }
 
+func TestValidateNotificationBadgePreference(t *testing.T) {
+	const key = "notifications.badge"
+	for _, value := range []bool{true, false} {
+		if err := Validate(key, value); err != nil {
+			t.Errorf("Validate(%q, %t) error = %v", key, value, err)
+		}
+	}
+	if err := Validate(key, "true"); err == nil {
+		t.Fatal("Validate() accepted a non-boolean notification badge preference")
+	}
+}
+
 func TestValidateImageEnginePreferences(t *testing.T) {
 	for _, key := range []string{"ai.image.binary_path", "ai.image.model_path"} {
 		if err := Validate(key, ""); err != nil {

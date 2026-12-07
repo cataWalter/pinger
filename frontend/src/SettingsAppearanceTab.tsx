@@ -7,6 +7,7 @@ import { chatWallpapers, describeError, preferenceBoolean, preferenceNumber, pre
 import { diskCacheRestartRequired, lowSpecRestartRequired } from './dom'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
 import { PreferenceRange, PreferenceToggle, SettingRow, SettingsGroup, SettingsSection, type PreferenceTabProps } from './SettingsControls'
+import { ErrorNotice } from './ErrorNotice'
 
 export function AppearanceSettingsTab({ preferences, onPreferenceChange }: PreferenceTabProps) {
   const [restarting, setRestarting] = useState(false)
@@ -136,7 +137,7 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
             {restarting ? 'Restarting Pinger…' : 'Restart Pinger to apply performance changes'}
           </button>
         )}
-        {restartError && <p className="settings-error" role="alert">{restartError}</p>}
+        {restartError && <ErrorNotice message={restartError} onDismiss={() => setRestartError('')} />}
       </SettingsGroup>
     </SettingsSection>
   )

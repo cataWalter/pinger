@@ -6,7 +6,7 @@ import { type Message, type TutorAnalysis } from '../bindings/mychat/desktop/mod
 import { activeLocale } from './i18n'
 import { MAX_AGENT_COLLECTION_LENGTH, MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_CHAT_AGENTS, buildExplainPrompt, buildReplyPrompt, serializeChatAgents, type ChatAgentCollection, type ChatAgentProfile } from './aiPrompts'
 import { AI_ACTION_SHORTCUTS, languageName, resolveChatLearningLanguage, resolveChatTutorLanguage, resolveLanguageRoles, textAIProviderOf } from './aiSettings'
-import { type MessageMenuItem, describeError, displayMessageBody, preferenceBoolean, mergeTimelineMessages, timelineMessageID, incomingSinceOwnMessage } from './appShared'
+import { type MessageMenuItem, describeError, displayMessageBody, isOwnMessage, preferenceBoolean, mergeTimelineMessages, timelineMessageID, incomingSinceOwnMessage } from './appShared'
 import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
 import type { useMenuActions } from './useMenuActions'
 
@@ -153,6 +153,7 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
     const unsent = !message.id || message.id.startsWith('~')
     const manageable = !unsent && !message.redacted
     const hasMedia = Boolean(message.mediaUri || message.mediaType || message.mediaMime)
+    const ownMessage = isOwnMessage(message, snapshot?.profile.userId ?? '')
     const body = displayMessageBody(message).trim()
     const bookmarkKey = `message.bookmark.${encodeURIComponent(selectedRoomID)}.${encodeURIComponent(message.id)}`
     const bookmarked = preferenceBoolean(preferences, bookmarkKey)
@@ -177,7 +178,7 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
       { key: 'ai-suggest-replies', label: t('workspace.messageMenu.suggestReplies'), ariaLabel: t('workspaceAccessible.suggestTenRepliesWithAI'), primaryShiftKey: AI_ACTION_SHORTCUTS.suggestReplies.key, icon: <ListChecks size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => void suggestRepliesForRoom(selectedRoomID) },
       { key: 'ai-explain', label: t('workspace.messageMenu.explain'), ariaLabel: t('workspaceAccessible.explainMessageWithAI'), primaryShiftKey: AI_ACTION_SHORTCUTS.explainMessage.key, icon: <Sparkles size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => explainMessage(message) },
     ]
-    if (message.own && manageable) {
+    if (ownMessage && manageable) {
       if (!hasMedia) {
         items.push({ key: 'edit', label: t('workspace.messageMenu.edit'), ariaLabel: t('workspaceAccessible.editMessage'), icon: <Pencil size={13} />, run: () => editMessage(message) })
       }

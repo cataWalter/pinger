@@ -93,6 +93,7 @@ export function NotificationsSettingsTab({ preferences, onPreferenceChange }: Pr
         <PreferenceToggle label="Direct message alerts" checked={preferenceBoolean(preferences, 'notifications.direct', true)} onChange={(value) => onPreferenceChange('notifications.direct', value)} />
         <PreferenceToggle label="Mention alerts" checked={preferenceBoolean(preferences, 'notifications.mentions', true)} onChange={(value) => onPreferenceChange('notifications.mentions', value)} />
         <PreferenceToggle label="Group message alerts" checked={preferenceBoolean(preferences, 'notifications.group')} onChange={(value) => onPreferenceChange('notifications.group', value)} />
+        <PreferenceToggle label="Show unread count on app icon" checked={preferenceBoolean(preferences, 'notifications.badge', true)} onChange={(value) => onPreferenceChange('notifications.badge', value)} />
         <SettingRow label="Notification content" hint="Control what appears outside the app.">
           <select aria-label="Notification content" value={preferenceString(preferences, 'notifications.privacy', 'Sender and message preview')} onChange={(event) => onPreferenceChange('notifications.privacy', event.target.value)}>
             {['Sender and message preview', 'Sender only', 'Hidden content'].map((value) => <option key={value}>{value}</option>)}

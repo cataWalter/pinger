@@ -6,6 +6,7 @@ import { type BulkChatExportResult } from '../bindings/mychat/desktop/models.js'
 import { describeError } from './appShared'
 import { PreferenceToggle } from './SettingsControls'
 import { type BulkChatExportProgressEvent, recentExportMaxMessages, type RecentExportOptions, defaultRecentExportOptions } from './storageSettingsConstants'
+import { ErrorNotice } from './ErrorNotice'
 
 export function RecentMessagesExport() {
   const [limitDraft, setLimitDraft] = useState('100')
@@ -113,7 +114,7 @@ export function RecentMessagesExport() {
           <button className="settings-command" type="button" onClick={() => void revealExport(result.path)}>Show file</button>
         </>
       )}
-      {error && <p className="settings-error" role="alert">{error}</p>}
+      {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
     </div>
   )
 }

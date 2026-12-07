@@ -4,6 +4,7 @@ import { type AppBuildInfo, type Room, type UpdateStatus } from '../bindings/myc
 import { activeLocale } from './i18n'
 import { describeError } from './appShared'
 import { SettingsSection } from './SettingsControls'
+import { ErrorNotice } from './ErrorNotice'
 import { type SettingsTab } from './settings'
 
 const chatNetworks: Array<{ code: string; name: string }> = [
@@ -93,7 +94,7 @@ function AboutPinger() {
     <>
       <div className="account-details"><span>Application</span><strong>Pinger</strong><span>Version</span><strong>{version || 'Loading…'}</strong><span>Commit</span><strong>{commit}</strong><span>Build date</span><strong>{buildInfo?.buildDate || 'Loading…'}</strong><span>Matrix engine</span><strong>gomuks</strong><span>License</span><strong>AGPL-3.0-or-later</strong></div>
       <button className="settings-command" type="button" disabled={checking} onClick={() => void checkForUpdates()}>{checking ? 'Checking…' : 'Check for updates'}</button>
-      {updateError && <p className="settings-error" role="alert">{updateError}</p>}
+      {updateError && <ErrorNotice message={updateError} onDismiss={() => setUpdateError('')} />}
       {update && (
         <div className="update-status" role="status">
           <p>{update.message}</p>
