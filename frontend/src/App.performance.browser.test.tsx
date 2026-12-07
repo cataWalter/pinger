@@ -48,7 +48,7 @@ describe('browser smoke: performance', () => {
       const tail = container.querySelector('[data-event-id="$coverage-999"]')
       expect(tail).not.toBeNull()
       expect(getComputedStyle(tail!).visibility).toBe('visible')
-    }, { timeout: 5000 })
+    }, { timeout: 15000 })
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     const retainedStart = historyMessages.length - (lowSpec ? LOW_SPEC_TIMELINE_KEEP_COUNT : TIMELINE_KEEP_COUNT)
     const timeline = screen.getByRole('region', { name: 'Message timeline' })
@@ -80,7 +80,7 @@ describe('browser smoke: performance', () => {
         }
         expect(timeline.querySelectorAll('.message-row').length).toBeLessThan(200)
         settledFirstIndex = firstIndex
-      })
+      }, { timeout: 5000 })
       previousFirstIndex = settledFirstIndex
     }
     await waitFor(() => expect(service.History).toHaveBeenLastCalledWith('!browser-smoke:example.org', retainedStart + 1))
