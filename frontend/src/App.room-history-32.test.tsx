@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ROOM_DRAFTS_STORAGE_KEY } from './roomDrafts'
-import { harness, message, menuCommand, snapshot } from './appTestSetup'
+import { harness, message, snapshot } from './appTestSetup'
 
 vi.mock('@wailsio/runtime', async () => {
   const { clipboardSetText, harness } = await import('./appTestSetup')
@@ -157,22 +157,6 @@ describe('room history updates', () => {
     expect(composer.value).toBe('😎')
   })
 
-  it('uses the configured time suggestions in the schedule dialog', async () => {
-    const user = userEvent.setup()
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'schedule.suggestions_minutes': '10,30,180' } })
-    render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'send this later')
-    await user.click(menuCommand('Schedule message'))
-    const sendAt = await screen.findByLabelText('Send at') as HTMLInputElement
-    const previousDueAt = new Date(sendAt.value).getTime()
-    await user.click(await screen.findByRole('button', { name: '30 min' }))
-
-    const updatedDueAt = new Date(sendAt.value).getTime()
-    expect(updatedDueAt - previousDueAt).toBeGreaterThanOrEqual(24 * 60_000)
-    expect(updatedDueAt - previousDueAt).toBeLessThanOrEqual(26 * 60_000)
-  })
-
   it('persists the system-default voice-note microphone selection', async () => {
     const user = userEvent.setup()
     render(<App />)
@@ -203,39 +187,6 @@ describe('room history updates', () => {
     await user.selectOptions(microphone, 'mic-one')
 
     await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('audio.input_device', 'mic-one'))
-  })
-
-  it('saves a validated editable schedule suggestion list', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-    await user.click(await screen.findByRole('button', { name: 'Settings' }))
-    const suggestions = await screen.findByRole('textbox', { name: 'Schedule time suggestions' })
-    await user.clear(suggestions)
-    await user.type(suggestions, '10, 30, 180')
-    await user.tab()
-
-    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('schedule.suggestions_minutes', '10,30,180'))
-  })
-
-  it('saves configurable default delays for reminders and scheduled sends', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-    await user.click(await screen.findByRole('button', { name: 'Settings' }))
-    await user.click(await screen.findByRole('tab', { name: 'General' }))
-
-    const sendDelay = await screen.findByRole('spinbutton', { name: 'Default Send Later delay in minutes' })
-    await user.clear(sendDelay)
-    await user.type(sendDelay, '25')
-    fireEvent.blur(sendDelay)
-    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('schedule.default_send_minutes', '25'))
-
-    const reminderDelay = await screen.findByRole('spinbutton', { name: 'Default Remind Later delay in minutes' })
-    await user.clear(reminderDelay)
-    await user.type(reminderDelay, '120')
-    fireEvent.blur(reminderDelay)
-    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('schedule.default_reminder_minutes', '120'))
   })
 
   it('enables focused notifications through a positively worded setting', async () => {

@@ -8,7 +8,6 @@ import (
 	"mychat/matrix"
 	"net/http"
 	"os"
-	"time"
 )
 
 // notificationAvatarFile writes the sender avatar to a temp file for a native alert.
@@ -152,110 +151,11 @@ func (s *AppService) startSync() {
 	}()
 }
 
-func (s *AppService) startScheduledJobWorker() {
-	if s.scheduled == nil || s.currentClient() == nil {
-		return
-	}
-	s.workers.Add(1)
-	go func() {
-		defer s.workers.Done()
-		ticker := time.NewTicker(time.Second)
-		defer ticker.Stop()
-		s.processDueScheduledJobs()
-		for {
-			select {
-			case <-s.ctx.Done():
-				return
-			case <-ticker.C:
-				s.processDueScheduledJobs()
-			}
-		}
-	}()
-}
-
-type scheduledMessageSender interface {
-	SendScheduledMessage(context.Context, string, string, string, string, func(string) error) error
-}
-
-func dispatchScheduledMessage(ctx context.Context, sender scheduledMessageSender, job ScheduledJob) error {
-	return sender.SendScheduledMessage(ctx, job.RoomID, job.Text, job.ReplyToEventID, job.TransactionID, nil)
-}
-
-func dispatchDueScheduledMessagesForAccount(ctx context.Context, store *scheduledJobStore, accountID string, sender scheduledMessageSender, now int64) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	jobs, err := store.claimDueForAccount(scheduledMessageKind, now, accountID)
-	if err != nil {
-		return err
-	}
-	for _, job := range jobs {
-		startedAt := time.Now()
-		sendCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		sendErr := sender.SendScheduledMessage(sendCtx, job.RoomID, job.Text, job.ReplyToEventID, job.TransactionID, func(transactionID string) error {
-			return store.recordTransaction(job.ID, transactionID)
-		})
-		cancel()
-		logging.For("scheduler").Debug().Bool("delivered", sendErr == nil).Dur("duration_ms", time.Since(startedAt)).Msg("scheduled delivery finished")
-		if finishErr := store.finishMessage(job.ID, sendErr, startedAt.UnixMilli(), time.Now().UnixMilli()); finishErr != nil {
-			log.Printf("finish scheduled message %s: %v", job.ID, finishErr)
-		}
-	}
-	return nil
-}
-
-func (s *AppService) startDueScheduledMessage(accountID string, sender scheduledMessageSender, now int64) {
-	if s.ctx.Err() != nil || s.loggingOut.Load() || !s.scheduledMessageBusy.CompareAndSwap(false, true) {
-		return
-	}
-	s.workers.Add(1)
-	go func() {
-		defer s.workers.Done()
-		defer s.scheduledMessageBusy.Store(false)
-		if s.loggingOut.Load() {
-			return
-		}
-		if err := dispatchDueScheduledMessagesForAccount(s.ctx, s.scheduled, accountID, sender, now); err != nil && s.ctx.Err() == nil {
-			log.Printf("claim scheduled message for account %s: %v", accountID, err)
-		}
-	}()
-}
-
-func (s *AppService) processDueScheduledJobs() {
-	if s.scheduled == nil || s.ctx.Err() != nil {
-		return
-	}
-	if err := s.scheduled.flushPendingCompletions(); err != nil {
-		log.Printf("persist scheduled message completions: %v", err)
-	}
-	now := time.Now().UnixMilli()
-	accountID := s.currentAccountID()
-	client := s.currentClient()
-	if client != nil && client.IsLoggedIn() && client.ConnectionState() == matrix.StateConnected {
-		s.startDueScheduledMessage(accountID, client, now)
-	}
-	reminders, err := s.scheduled.claimDue(scheduledReminderKind, now)
-	if err != nil {
-		log.Printf("claim scheduled reminders: %v", err)
-		return
-	}
-	for _, reminder := range reminders {
-		if s.emitReminder != nil {
-			s.emitReminder(reminder)
-		}
-	}
-}
-
 func (s *AppService) close() {
 	s.cancel()
 	s.imageEngine.stop()
 	s.workers.Wait()
 	s.closeLocalAIChatStore()
-	if s.scheduled != nil {
-		if err := s.scheduled.flushPendingCompletions(); err != nil {
-			log.Printf("persist scheduled message completions on shutdown: %v", err)
-		}
-	}
 	if s.preferencesUnsubscribe != nil {
 		s.preferencesUnsubscribe()
 		s.preferencesUnsubscribe = nil

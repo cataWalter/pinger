@@ -1,0 +1,10 @@
+Priority for Your Beeper Workflow
+Search beyond cached history. Search already supports room, sender, date filters, and pagination, but the backend calls SearchLocal and the UI says when no matches are found in “local history.” Add homeserver search where Beeper supports it, with local search retained for offline and privacy-sensitive use. Start at client_search.go:59 and useMessageSearch.tsx:97. This would be my first pick.
+
+Make scheduled delivery more predictable. Jobs persist, but delivery waits for Pinger to be running and connected. The scheduler already tracks late sends and interrupted jobs; improve the scheduling notice and show a clear “due, waiting for connection” state. Consider OS background delivery later, only if it can safely resume the encrypted session. See service_sync.go:224, scheduled.go:191, and README.md:58.
+
+Recover attachments with drafts. Text drafts survive restart, but staged attachments do not. Add an opt-in, per-room recovery flow with size/age limits and a review step before anything is sent. See README.md:42 and useMessageDispatch.tsx:150.
+
+Finish localization of the conversation workspace. Pinger offers five UI languages, but its own notice says most workspace screens remain in English. Translate the timeline, message menus, dialogs, and send/connection errors for the supported locales. See en.ts:43.
+
+Defer multi-account support unless you want broader Matrix appeal. Pinger deliberately supports one account and removes other account data on launch. A proper account switcher would need isolated clients, preferences, scheduled jobs, and media storage, so this is a substantial product expansion rather than a small sign-in enhancement. See README.md:40 and accounts.go:153.

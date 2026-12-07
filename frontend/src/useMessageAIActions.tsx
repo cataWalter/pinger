@@ -1,5 +1,6 @@
 import { useRef, type FormEvent } from 'react'
-import { ArrowUpRight, BellRing, Clock3, CircleDot, Copy, MessagesSquare, Pencil, Reply, RotateCcw, Languages, Smile, Sparkles, Star, Trash2, ListChecks } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { ArrowUpRight, Clock3, CircleDot, Copy, MessagesSquare, Pencil, Reply, RotateCcw, Languages, Smile, Sparkles, Star, Trash2, ListChecks } from 'lucide-react'
 import { AppService, LanguageTutorService } from '../bindings/mychat/desktop'
 import { type Message, type TutorAnalysis } from '../bindings/mychat/desktop/models.js'
 import { activeLocale } from './i18n'
@@ -10,7 +11,8 @@ import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
 import type { useMenuActions } from './useMenuActions'
 
 export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
-  const { agentEditor, aiEnabled, aiInstructions, analyzeWithLanguageTutor, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, copyMessage, hasAIConversationContext, hasOlder, loadingOlderRef, markRoomUnread, messages, newAIRequestID, olderCursor, openMessageForward, openReminder, openThreadPanel, preferences, preferencesRef, promptMessages, retryMessage, roomAgents, roomAgentsPreferenceKey, roomChatGoal, roomChatGoalKey, rooms, runAIRequest, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setChatTranslation, setComposeText, setEditTarget, setHasOlder, setLoadingOlder, setMentionBindings, setMentionStart, setMessages, setOlderCursor, setPreference, setRedactTarget, setReplyTarget, snapshot, startReaction, suggestRepliesForRoom, timelineHeightBeforePrepend, timelineRef, workspaceGenerationRef } = app
+  const { t } = useTranslation()
+  const { agentEditor, aiEnabled, aiInstructions, analyzeWithLanguageTutor, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, copyMessage, hasAIConversationContext, hasOlder, loadingOlderRef, markRoomUnread, messages, newAIRequestID, olderCursor, openMessageForward, openThreadPanel, preferences, preferencesRef, promptMessages, retryMessage, roomAgents, roomAgentsPreferenceKey, roomChatGoal, roomChatGoalKey, rooms, runAIRequest, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setChatTranslation, setComposeText, setEditTarget, setHasOlder, setLoadingOlder, setMentionBindings, setMentionStart, setMessages, setOlderCursor, setPreference, setRedactTarget, setReplyTarget, snapshot, startReaction, suggestRepliesForRoom, timelineHeightBeforePrepend, timelineRef, workspaceGenerationRef } = app
   const { activeAccountID, setVolatileAIDrafts, volatileAIDrafts } = app
 
   async function translateRecentMessages() {
@@ -159,31 +161,30 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
     const canForward = rooms.some((candidate) => candidate.id !== selectedRoomID)
     const receivedAt = message.timestamp > 0
       ? new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.timestamp))
-      : 'unknown time'
+      : t('workspace.messageMenu.unknownTime')
     const items: MessageMenuItem[] = [
-      { key: 'reply', label: 'Reply', ariaLabel: `Reply to ${message.senderName || message.sender}`, icon: <Reply size={14} />, disabled: unsent, run: () => { setEditTarget(null); setReplyTarget(message) } },
-      { key: 'thread', label: 'Reply in thread', ariaLabel: 'Reply in thread', icon: <MessagesSquare size={14} />, disabled: !manageable, run: () => openThreadPanel(message.threadRootId || message.id) },
-      { key: 'react', label: 'React', ariaLabel: 'Add reaction', icon: <Smile size={14} />, disabled: unsent, run: () => startReaction(message) },
-      { key: 'bookmark', label: bookmarked ? 'Remove bookmark' : 'Bookmark', ariaLabel: bookmarked ? 'Remove message bookmark' : 'Bookmark message', icon: <Star size={14} fill={bookmarked ? 'currentColor' : 'none'} />, disabled: !manageable, run: () => void setPreference(bookmarkKey, !bookmarked) },
-      { key: 'mark-unread', label: 'Mark as unread', ariaLabel: 'Mark room as unread', icon: <CircleDot size={14} />, disabled: !canMarkUnread, run: () => void markRoomUnread(selectedRoomID) },
-      { key: 'copy', label: 'Copy message', ariaLabel: 'Copy message', icon: <Copy size={14} />, disabled: !body, separatorBefore: true, run: () => void copyMessage(message) },
-      { key: 'copy-timestamp', label: 'Copy with timestamp', ariaLabel: 'Copy message with timestamp', icon: <Clock3 size={14} />, disabled: !body, run: () => void copyMessage(message, true) },
-      { key: 'forward', label: 'Forward...', ariaLabel: 'Forward message', icon: <ArrowUpRight size={14} />, disabled: !manageable || !body || hasMedia || !canForward, run: () => openMessageForward(message) },
-      { key: 'received-at', label: `Received at ${receivedAt}`, ariaLabel: `Received at ${receivedAt}`, icon: <Clock3 size={14} />, meta: true, separatorBefore: true, run: () => { } },
-      { key: 'remind', label: 'Set reminder', ariaLabel: 'Set reminder for message', icon: <BellRing size={14} />, disabled: !manageable, separatorBefore: true, run: () => openReminder(message) },
-      { key: 'language-tutor', label: 'Analyze with Language Tutor', ariaLabel: 'Analyze message with Language Tutor', icon: <Languages size={14} />, disabled: !aiEnabled || !body || Boolean(message.redacted), separatorBefore: true, run: () => void analyzeWithLanguageTutor(body, 'message') },
-      { key: 'ai-reply', label: 'Draft reply with AI', ariaLabel: 'Draft reply with AI', primaryShiftKey: AI_ACTION_SHORTCUTS.draftReply.key, icon: <Reply size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => draftAIReply(message) },
-      { key: 'ai-suggest-replies', label: 'Suggest replies with AI', ariaLabel: 'Suggest ten replies with AI', primaryShiftKey: AI_ACTION_SHORTCUTS.suggestReplies.key, icon: <ListChecks size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => void suggestRepliesForRoom(selectedRoomID) },
-      { key: 'ai-explain', label: 'Explain message', ariaLabel: 'Explain message with AI', primaryShiftKey: AI_ACTION_SHORTCUTS.explainMessage.key, icon: <Sparkles size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => explainMessage(message) },
+      { key: 'reply', label: t('workspace.messageMenu.reply'), ariaLabel: t('workspace.messageMenu.replyTo', { sender: message.senderName || message.sender }), icon: <Reply size={14} />, disabled: unsent, run: () => { setEditTarget(null); setReplyTarget(message) } },
+      { key: 'thread', label: t('workspace.messageMenu.thread'), ariaLabel: t('workspace.messageMenu.thread'), icon: <MessagesSquare size={14} />, disabled: !manageable, run: () => openThreadPanel(message.threadRootId || message.id) },
+      { key: 'react', label: t('workspace.messageMenu.react'), ariaLabel: t('workspace.messageMenu.addReaction'), icon: <Smile size={14} />, disabled: unsent, run: () => startReaction(message) },
+      { key: 'bookmark', label: t(bookmarked ? 'workspace.messageMenu.removeBookmark' : 'workspace.messageMenu.bookmark'), ariaLabel: t(bookmarked ? 'workspaceAccessible.removeBookmarkMessage' : 'workspaceAccessible.bookmarkMessage'), icon: <Star size={14} fill={bookmarked ? 'currentColor' : 'none'} />, disabled: !manageable, run: () => void setPreference(bookmarkKey, !bookmarked) },
+      { key: 'mark-unread', label: t('workspace.messageMenu.markUnread'), ariaLabel: t('workspaceAccessible.markRoomUnread'), icon: <CircleDot size={14} />, disabled: !canMarkUnread, run: () => void markRoomUnread(selectedRoomID) },
+      { key: 'copy', label: t('workspace.messageMenu.copy'), ariaLabel: t('workspace.messageMenu.copy'), icon: <Copy size={14} />, disabled: !body, separatorBefore: true, run: () => void copyMessage(message) },
+      { key: 'copy-timestamp', label: t('workspace.messageMenu.copyTimestamp'), ariaLabel: t('workspaceAccessible.copyMessageWithTimestamp'), icon: <Clock3 size={14} />, disabled: !body, run: () => void copyMessage(message, true) },
+      { key: 'forward', label: t('workspace.messageMenu.forward'), ariaLabel: t('workspaceAccessible.forwardMessage'), icon: <ArrowUpRight size={14} />, disabled: !manageable || !body || hasMedia || !canForward, run: () => openMessageForward(message) },
+      { key: 'received-at', label: t('workspace.messageMenu.receivedAt', { time: receivedAt }), ariaLabel: t('workspace.messageMenu.receivedAt', { time: receivedAt }), icon: <Clock3 size={14} />, meta: true, separatorBefore: true, run: () => { } },
+      { key: 'language-tutor', label: t('workspace.messageMenu.analyze'), ariaLabel: t('workspaceAccessible.analyzeMessageWithLanguageTutor'), icon: <Languages size={14} />, disabled: !aiEnabled || !body || Boolean(message.redacted), separatorBefore: true, run: () => void analyzeWithLanguageTutor(body, 'message') },
+      { key: 'ai-reply', label: t('workspace.messageMenu.draftReply'), ariaLabel: t('workspace.messageMenu.draftReply'), primaryShiftKey: AI_ACTION_SHORTCUTS.draftReply.key, icon: <Reply size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => draftAIReply(message) },
+      { key: 'ai-suggest-replies', label: t('workspace.messageMenu.suggestReplies'), ariaLabel: t('workspaceAccessible.suggestTenRepliesWithAI'), primaryShiftKey: AI_ACTION_SHORTCUTS.suggestReplies.key, icon: <ListChecks size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => void suggestRepliesForRoom(selectedRoomID) },
+      { key: 'ai-explain', label: t('workspace.messageMenu.explain'), ariaLabel: t('workspaceAccessible.explainMessageWithAI'), primaryShiftKey: AI_ACTION_SHORTCUTS.explainMessage.key, icon: <Sparkles size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => explainMessage(message) },
     ]
     if (message.own && manageable) {
       if (!hasMedia) {
-        items.push({ key: 'edit', label: 'Edit', ariaLabel: 'Edit message', icon: <Pencil size={13} />, run: () => editMessage(message) })
+        items.push({ key: 'edit', label: t('workspace.messageMenu.edit'), ariaLabel: t('workspaceAccessible.editMessage'), icon: <Pencil size={13} />, run: () => editMessage(message) })
       }
-      items.push({ key: 'delete', label: 'Delete', ariaLabel: 'Delete message', danger: true, icon: <Trash2 size={13} />, run: () => setRedactTarget(message) })
+      items.push({ key: 'delete', label: t('workspace.messageMenu.delete'), ariaLabel: t('workspace.messageMenu.delete'), danger: true, icon: <Trash2 size={13} />, run: () => setRedactTarget(message) })
     }
     if (message.sendError && message.sendError !== 'not sent' && message.transactionId) {
-      items.push({ key: 'retry', label: 'Retry sending', ariaLabel: 'Retry sending message', icon: <RotateCcw size={13} />, run: () => void retryMessage(message) })
+      items.push({ key: 'retry', label: t('workspace.messageMenu.retry'), ariaLabel: t('workspace.messageMenu.retry'), icon: <RotateCcw size={13} />, run: () => void retryMessage(message) })
     }
     return items
   }

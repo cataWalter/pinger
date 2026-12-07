@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"mychat/matrix"
-	"time"
 )
 
 func (s *AppService) SearchMessages(request MessageSearchRequest) (MessageSearchPage, error) {
@@ -14,6 +13,7 @@ func (s *AppService) SearchMessages(request MessageSearchRequest) (MessageSearch
 		return MessageSearchPage{}, err
 	}
 	page, err := client.SearchMessages(s.ctx, matrix.SearchRequest{
+		Source:       matrix.SearchSource(request.Source),
 		Query:        request.Query,
 		RoomID:       request.RoomID,
 		Sender:       request.Sender,
@@ -29,85 +29,14 @@ func (s *AppService) SearchMessages(request MessageSearchRequest) (MessageSearch
 	for _, result := range page.Results {
 		mapped := mapMessages([]matrix.Message{result.Message})
 		if len(mapped) > 0 {
-			results = append(results, MessageSearchResult{RoomID: result.RoomID, Message: mapped[0]})
+			results = append(results, MessageSearchResult{
+				RoomID:  result.RoomID,
+				Message: mapped[0],
+				Context: mapMessages(result.Context),
+			})
 		}
 	}
 	return MessageSearchPage{Results: results, NextBatch: page.NextBatch}, nil
-}
-
-func (s *AppService) ScheduleMessage(roomID, text string, dueAt int64) (ScheduledJob, error) {
-	if err := s.validateScheduledRoom(roomID); err != nil {
-		return ScheduledJob{}, err
-	}
-	return s.scheduled.scheduleMessage(s.currentAccountID(), roomID, text, dueAt)
-}
-
-func (s *AppService) ScheduleReply(roomID, text, replyToEventID string, dueAt int64) (ScheduledJob, error) {
-	if err := s.validateScheduledRoom(roomID); err != nil {
-		return ScheduledJob{}, err
-	}
-	return s.scheduled.scheduleReply(s.currentAccountID(), roomID, text, replyToEventID, dueAt)
-}
-
-func (s *AppService) ScheduleReminder(roomID, eventID, text string, dueAt int64) (ScheduledJob, error) {
-	if err := s.validateScheduledRoom(roomID); err != nil {
-		return ScheduledJob{}, err
-	}
-	return s.scheduled.scheduleReminder(s.currentAccountID(), roomID, eventID, text, dueAt)
-}
-
-func (s *AppService) ScheduledJobs() []ScheduledJob {
-	if s.scheduled == nil {
-		return []ScheduledJob{}
-	}
-	return s.scheduled.listForAccount(s.currentAccountID())
-}
-
-func (s *AppService) UpdateScheduledJob(id string, dueAt int64) error {
-	if s.scheduled == nil {
-		return errors.New("scheduled jobs are unavailable")
-	}
-	return s.scheduled.update(id, dueAt)
-}
-
-func (s *AppService) CancelScheduledJob(id string) error {
-	if s.scheduled == nil {
-		return errors.New("scheduled jobs are unavailable")
-	}
-	return s.scheduled.cancel(id)
-}
-
-func (s *AppService) RetryScheduledMessage(id string) error {
-	if s.scheduled == nil {
-		return errors.New("scheduled jobs are unavailable")
-	}
-	return s.scheduled.retryMessage(id, time.Now().UnixMilli())
-}
-
-func (s *AppService) DismissScheduledJob(id string) error {
-	if s.scheduled == nil {
-		return errors.New("scheduled jobs are unavailable")
-	}
-	return s.scheduled.dismiss(id)
-}
-
-func (s *AppService) validateScheduledRoom(roomID string) error {
-	if s.scheduled == nil {
-		return errors.New("scheduled jobs are unavailable")
-	}
-	if roomID == "" {
-		return errors.New("select a room first")
-	}
-	client, err := s.requireClient()
-	if err != nil {
-		return err
-	}
-	for _, room := range client.Rooms() {
-		if room.ID == roomID {
-			return nil
-		}
-	}
-	return errors.New("scheduled job room was not found")
 }
 
 func (s *AppService) RoomMembers(roomID string) ([]Member, error) {

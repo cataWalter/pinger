@@ -52,7 +52,6 @@ export type SessionRoomsState = Pick<
   | 'needsReplyCount'
   | 'openMediaGallery'
   | 'openRoomInfo'
-  | 'openScheduledJobs'
   | 'preferences'
   | 'roomButtonActionsRef'
   | 'roomListRef'
@@ -61,7 +60,6 @@ export type SessionRoomsState = Pick<
   | 'roomSearchInputRef'
   | 'roomSearchSummary'
   | 'saveLocalAIRename'
-  | 'scheduledJobCount'
   | 'search'
   | 'selectLocalAIChat'
   | 'selectedRoom'
@@ -100,7 +98,6 @@ export type TimelineState = Pick<
   | 'cancelChatExport'
   | 'chatExportForSelectedRoom'
   | 'chatTranslation'
-  | 'clearScheduledNotice'
   | 'clearUndoToast'
   | 'closeMessageSearch'
   | 'dismissChatExport'
@@ -121,7 +118,6 @@ export type TimelineState = Pick<
   | 'messageSearch'
   | 'messages'
   | 'observeUnreadDivider'
-  | 'openScheduledJobs'
   | 'openSearchResult'
   | 'pinnedScrollTopRef'
   | 'preferences'
@@ -129,11 +125,11 @@ export type TimelineState = Pick<
   | 'revealChatExport'
   | 'rooms'
   | 'roomsByID'
-  | 'scheduledNotice'
   | 'searchFrom'
   | 'searchNextBatch'
   | 'searchResults'
   | 'searchRoomID'
+  | 'searchSource'
   | 'searchSender'
   | 'searchStatus'
   | 'searchTo'
@@ -148,6 +144,7 @@ export type TimelineState = Pick<
   | 'setSearchRoomID'
   | 'setSearchSender'
   | 'setSearchTo'
+  | 'selectSearchSource'
   | 'setUnreadMarker'
   | 'snapshot'
   | 'stickToBottomRef'
@@ -197,7 +194,6 @@ export type ComposerState = Pick<
   | 'insertPickedEmoji'
   | 'mentionActiveIndex'
   | 'mentionOptions'
-  | 'openScheduleMessage'
   | 'preferencesRef'
   | 'removeStagedAttachment'
   | 'replyTarget'
@@ -278,7 +274,6 @@ export type OverlaysState = Pick<
   | 'leaveRoomError'
   | 'leaveSelectedRoom'
   | 'leavingRoom'
-  | 'manageScheduledJob'
   | 'mediaApproval'
   | 'mediaGalleryError'
   | 'mediaGalleryFilter'
@@ -311,17 +306,6 @@ export type OverlaysState = Pick<
   | 'runImproveDraft'
   | 'saveAgentProfile'
   | 'saveChatGoal'
-  | 'scheduleTimeSuggestions'
-  | 'scheduledBusyID'
-  | 'scheduledDialogError'
-  | 'scheduledDraft'
-  | 'scheduledDueAt'
-  | 'scheduledJobs'
-  | 'scheduledJobsError'
-  | 'scheduledJobsOpen'
-  | 'scheduledLoading'
-  | 'scheduledSaving'
-  | 'scheduledTimes'
   | 'selectedAudioInputDeviceId'
   | 'selectedRoom'
   | 'selectedRoomID'
@@ -346,10 +330,6 @@ export type OverlaysState = Pick<
   | 'setQuickSwitcherQuery'
   | 'setRedactTarget'
   | 'setRoomInfoOpen'
-  | 'setScheduledDraft'
-  | 'setScheduledDueAt'
-  | 'setScheduledJobsOpen'
-  | 'setScheduledTimes'
   | 'setSettingsOpen'
   | 'setSettingsTab'
   | 'setStagedAttachments'
@@ -358,7 +338,6 @@ export type OverlaysState = Pick<
   | 'snippets'
   | 'stopAIRequest'
   | 'stopImproveReview'
-  | 'submitScheduledDraft'
   | 'uiOverlayStore'
   | 'updateSnippets'
   | 'useLanguageTutorDraft'
@@ -393,7 +372,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     markRoomUnread: (...args: Parameters<AppState['markRoomUnread']>) => latestAppRef.current.markRoomUnread(...args),
     openMediaGallery: () => latestAppRef.current.openMediaGallery(),
     openRoomInfo: () => latestAppRef.current.openRoomInfo(),
-    openScheduledJobs: () => latestAppRef.current.openScheduledJobs(),
     saveLocalAIRename: (...args: Parameters<AppState['saveLocalAIRename']>) => latestAppRef.current.saveLocalAIRename(...args),
     selectLocalAIChat: (...args: Parameters<AppState['selectLocalAIChat']>) => latestAppRef.current.selectLocalAIChat(...args),
     setLocalAIChatId: (...args: Parameters<AppState['setLocalAIChatId']>) => latestAppRef.current.setLocalAIChatId(...args),
@@ -411,7 +389,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     startLocalAIChat: (...args: Parameters<AppState['startLocalAIChat']>) => latestAppRef.current.startLocalAIChat(...args),
     toggleRoomRefinement: (...args: Parameters<AppState['toggleRoomRefinement']>) => latestAppRef.current.toggleRoomRefinement(...args),
     cancelChatExport: () => latestAppRef.current.cancelChatExport(),
-    clearScheduledNotice: () => latestAppRef.current.clearScheduledNotice(),
     clearUndoToast: () => latestAppRef.current.clearUndoToast(),
     closeMessageSearch: () => latestAppRef.current.closeMessageSearch(),
     dismissChatExport: () => latestAppRef.current.dismissChatExport(),
@@ -431,6 +408,7 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     setSearchRoomID: (...args: Parameters<AppState['setSearchRoomID']>) => latestAppRef.current.setSearchRoomID(...args),
     setSearchSender: (...args: Parameters<AppState['setSearchSender']>) => latestAppRef.current.setSearchSender(...args),
     setSearchTo: (...args: Parameters<AppState['setSearchTo']>) => latestAppRef.current.setSearchTo(...args),
+    selectSearchSource: (...args: Parameters<AppState['selectSearchSource']>) => latestAppRef.current.selectSearchSource(...args),
     setUnreadMarker: (...args: Parameters<AppState['setUnreadMarker']>) => latestAppRef.current.setUnreadMarker(...args),
     submitMessageSearch: (...args: Parameters<AppState['submitMessageSearch']>) => latestAppRef.current.submitMessageSearch(...args),
     undoAnswered: () => latestAppRef.current.undoAnswered(),
@@ -442,7 +420,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     handleComposerKeyDown: (...args: Parameters<AppState['handleComposerKeyDown']>) => latestAppRef.current.handleComposerKeyDown(...args),
     handleComposerPaste: (...args: Parameters<AppState['handleComposerPaste']>) => latestAppRef.current.handleComposerPaste(...args),
     insertPickedEmoji: (...args: Parameters<AppState['insertPickedEmoji']>) => latestAppRef.current.insertPickedEmoji(...args),
-    openScheduleMessage: () => latestAppRef.current.openScheduleMessage(),
     removeStagedAttachment: (...args: Parameters<AppState['removeStagedAttachment']>) => latestAppRef.current.removeStagedAttachment(...args),
     restoreImprovedDraft: () => latestAppRef.current.restoreImprovedDraft(),
     saveChatGoal: (...args: Parameters<AppState['saveChatGoal']>) => latestAppRef.current.saveChatGoal(...args),
@@ -478,7 +455,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     inferChatGoal: () => latestAppRef.current.inferChatGoal(),
     inviteToSelectedRoom: (...args: Parameters<AppState['inviteToSelectedRoom']>) => latestAppRef.current.inviteToSelectedRoom(...args),
     leaveSelectedRoom: () => latestAppRef.current.leaveSelectedRoom(),
-    manageScheduledJob: (...args: Parameters<AppState['manageScheduledJob']>) => latestAppRef.current.manageScheduledJob(...args),
     persistRoomAgents: (...args: Parameters<AppState['persistRoomAgents']>) => latestAppRef.current.persistRoomAgents(...args),
     redactMessage: () => latestAppRef.current.redactMessage(),
     regenerateAIResult: () => latestAppRef.current.regenerateAIResult(),
@@ -505,16 +481,11 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     setQuickSwitcherQuery: (...args: Parameters<AppState['setQuickSwitcherQuery']>) => latestAppRef.current.setQuickSwitcherQuery(...args),
     setRedactTarget: (...args: Parameters<AppState['setRedactTarget']>) => latestAppRef.current.setRedactTarget(...args),
     setRoomInfoOpen: (...args: Parameters<AppState['setRoomInfoOpen']>) => latestAppRef.current.setRoomInfoOpen(...args),
-    setScheduledDraft: (...args: Parameters<AppState['setScheduledDraft']>) => latestAppRef.current.setScheduledDraft(...args),
-    setScheduledDueAt: (...args: Parameters<AppState['setScheduledDueAt']>) => latestAppRef.current.setScheduledDueAt(...args),
-    setScheduledJobsOpen: (...args: Parameters<AppState['setScheduledJobsOpen']>) => latestAppRef.current.setScheduledJobsOpen(...args),
-    setScheduledTimes: (...args: Parameters<AppState['setScheduledTimes']>) => latestAppRef.current.setScheduledTimes(...args),
     setSettingsTab: (...args: Parameters<AppState['setSettingsTab']>) => latestAppRef.current.setSettingsTab(...args),
     setStagedAttachments: (...args: Parameters<AppState['setStagedAttachments']>) => latestAppRef.current.setStagedAttachments(...args),
     showRoom: (...args: Parameters<AppState['showRoom']>) => latestAppRef.current.showRoom(...args),
     stopAIRequest: () => latestAppRef.current.stopAIRequest(),
     stopImproveReview: () => latestAppRef.current.stopImproveReview(),
-    submitScheduledDraft: (...args: Parameters<AppState['submitScheduledDraft']>) => latestAppRef.current.submitScheduledDraft(...args),
     updateSnippets: (...args: Parameters<AppState['updateSnippets']>) => latestAppRef.current.updateSnippets(...args),
     useLanguageTutorDraft: (...args: Parameters<AppState['useLanguageTutorDraft']>) => latestAppRef.current.useLanguageTutorDraft(...args),
   }), [])
@@ -561,7 +532,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     roomScope: app.roomScope,
     roomSearchSummary: app.roomSearchSummary,
     roomSearchInputRef: app.roomSearchInputRef,
-    scheduledJobCount: app.scheduledJobCount,
     search: app.search,
     selectedRoom: app.selectedRoom,
     selectedRoomAvatar: app.selectedRoomAvatar,
@@ -612,7 +582,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.roomScope,
     app.roomSearchInputRef,
     app.roomSearchSummary,
-    app.scheduledJobCount,
     app.search,
     app.selectedRoom,
     app.selectedRoomAvatar,
@@ -649,11 +618,11 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     reactingMessageID: app.reactingMessageID,
     rooms: app.rooms,
     roomsByID: app.roomsByID,
-    scheduledNotice: app.scheduledNotice,
     searchFrom: app.searchFrom,
     searchNextBatch: app.searchNextBatch,
     searchResults: app.searchResults,
     searchRoomID: app.searchRoomID,
+    searchSource: app.searchSource,
     searchSender: app.searchSender,
     searchStatus: app.searchStatus,
     searchTo: app.searchTo,
@@ -698,11 +667,11 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.reactingMessageID,
     app.rooms,
     app.roomsByID,
-    app.scheduledNotice,
     app.searchFrom,
     app.searchNextBatch,
     app.searchResults,
     app.searchRoomID,
+    app.searchSource,
     app.searchSender,
     app.searchStatus,
     app.searchTo,
@@ -855,17 +824,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     roomMembersError: app.roomMembersError,
     roomMembersLoading: app.roomMembersLoading,
     rooms: app.rooms,
-    scheduleTimeSuggestions: app.scheduleTimeSuggestions,
-    scheduledBusyID: app.scheduledBusyID,
-    scheduledDialogError: app.scheduledDialogError,
-    scheduledDraft: app.scheduledDraft,
-    scheduledDueAt: app.scheduledDueAt,
-    scheduledJobs: app.scheduledJobs,
-    scheduledJobsError: app.scheduledJobsError,
-    scheduledJobsOpen: app.scheduledJobsOpen,
-    scheduledLoading: app.scheduledLoading,
-    scheduledSaving: app.scheduledSaving,
-    scheduledTimes: app.scheduledTimes,
     selectedAudioInputDeviceId: app.selectedAudioInputDeviceId,
     selectedRoom: app.selectedRoom,
     selectedRoomID: app.selectedRoomID,
@@ -918,17 +876,6 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.roomMembersError,
     app.roomMembersLoading,
     app.rooms,
-    app.scheduleTimeSuggestions,
-    app.scheduledBusyID,
-    app.scheduledDialogError,
-    app.scheduledDraft,
-    app.scheduledDueAt,
-    app.scheduledJobs,
-    app.scheduledJobsError,
-    app.scheduledJobsOpen,
-    app.scheduledLoading,
-    app.scheduledSaving,
-    app.scheduledTimes,
     app.selectedAudioInputDeviceId,
     app.selectedRoom,
     app.selectedRoomID,

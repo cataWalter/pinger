@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ROOM_DRAFTS_STORAGE_KEY } from './roomDrafts'
-import { harness, room, secondRoom, message, openMessageMenu, menuCommand, snapshot } from './appTestSetup'
+import { harness, room, secondRoom, message, openMessageMenu, snapshot } from './appTestSetup'
 
 vi.mock('@wailsio/runtime', async () => {
   const { clipboardSetText, harness } = await import('./appTestSetup')
@@ -123,23 +123,6 @@ describe('room history updates', () => {
     })
   })
 
-  it('schedules a reply with its original Matrix event target', async () => {
-    const user = userEvent.setup()
-    const { container } = render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    openMessageMenu(container)
-    await user.click(await screen.findByRole('menuitem', { name: 'Reply to Alice' }))
-    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'Answer later')
-    await user.click(menuCommand('Schedule reply'))
-    const dialog = await screen.findByRole('dialog', { name: 'Schedule reply' })
-    expect(within(dialog).getByText('Replying to Alice')).toBeTruthy()
-    await user.click(within(dialog).getByRole('button', { name: 'Schedule reply' }))
-
-    await waitFor(() => expect(harness.service.ScheduleReply).toHaveBeenCalledWith(room.id, 'Answer later', '$latest', expect.any(Number)))
-    expect(harness.service.ScheduleMessage).not.toHaveBeenCalled()
-  })
-
   it('keeps message actions out of sight until the message is right-clicked', async () => {
     const { container } = render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
@@ -152,7 +135,7 @@ describe('room history updates', () => {
     expect(container.querySelector('.message-context-scrim')).toBeNull()
     expect(target?.classList.contains('is-context-target')).toBe(true)
     expect(within(menu).getByRole('menuitem', { name: 'Reply to Alice' })).toBeTruthy()
-    expect(within(menu).getByRole('menuitem', { name: 'Set reminder for message' })).toBeTruthy()
+    expect(within(menu).queryByRole('menuitem', { name: 'Set reminder for message' })).toBeNull()
     expect(within(menu).getByRole('menuitem', { name: 'Add reaction' })).toBeTruthy()
     expect(within(menu).getByRole('menuitem', { name: 'Copy message' })).toBeTruthy()
     expect(within(menu).getByRole('menuitem', { name: 'Bookmark message' })).toBeTruthy()

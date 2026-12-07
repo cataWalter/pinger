@@ -7,6 +7,7 @@ import { DialogScrim, DialogSurface } from './DialogSurface'
 import { Avatar, MarkdownMessage, describeError, displayMessageBody, formatTime, isOwnMessage, preferenceBoolean, type PreferenceValues } from './appShared'
 
 function ThreadMessage({ message, own, use24Hour }: { message: Message; own: boolean; use24Hour: boolean }) {
+  const { t } = useTranslation()
   const name = message.senderName || message.sender
   const body = displayMessageBody(message)
   return (
@@ -14,14 +15,14 @@ function ThreadMessage({ message, own, use24Hour }: { message: Message; own: boo
       <Avatar uri={message.avatar} label={name} className="thread-message-avatar" deferLoad />
       <div className="thread-message-body">
         <div className="thread-message-meta">
-          <strong>{own ? 'You' : name}</strong>
+          <strong>{own ? t('thread.you') : name}</strong>
           {message.timestamp > 0 && <time>{formatTime(message.timestamp, use24Hour)}</time>}
         </div>
         {message.replyToEventId && message.replyToPreview && <p className="thread-message-quote">{message.replyToSender ? `${message.replyToSender}: ` : ''}{message.replyToPreview}</p>}
         <Suspense fallback={<div className="message-body">{body}</div>}>
           <MarkdownMessage body={body} />
         </Suspense>
-        {message.sending && !message.sendError && <span className="message-pending">Sending…</span>}
+        {message.sending && !message.sendError && <span className="message-pending">{t('workspace.timeline.sending')}</span>}
         {message.sendError && message.sendError !== 'not sent' && <span className="message-error">{message.sendError}</span>}
       </div>
     </article>
@@ -101,23 +102,23 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
     <DialogScrim variant="drawer" className="room-info-scrim" onDismiss={onClose}>
       <DialogSurface className="room-info-dialog thread-panel" labelledBy="thread-title" onClose={onClose}>
         <header className="room-info-header">
-          <div><span className="eyebrow">THREAD</span><h2 id="thread-title">{t('thread.replyCount', { count: replyCount })}</h2></div>
-          <button className="icon-button" type="button" aria-label="Close thread" title="Close thread" onClick={onClose}><X size={16} /></button>
+          <div><span className="eyebrow">{t('thread.eyebrow')}</span><h2 id="thread-title">{t('thread.replyCount', { count: replyCount })}</h2></div>
+          <button className="icon-button" type="button" aria-label={t('thread.close')} title={t('thread.close')} onClick={onClose}><X size={16} /></button>
         </header>
-        <div className="thread-panel-messages" ref={listRef} role="log" aria-label="Thread messages" aria-busy={messages === null && !loadError}>
+        <div className="thread-panel-messages" ref={listRef} role="log" aria-label={t('thread.messages')} aria-busy={messages === null && !loadError}>
           {root
             ? <div className="thread-root"><ThreadMessage message={root} own={isOwnMessage(root, currentUserID)} use24Hour={use24Hour} /></div>
-            : messages !== null && <p className="thread-panel-note">Original message unavailable</p>}
-          {messages === null && !loadError && <p className="thread-panel-note"><span className="loading-mark" />Loading thread</p>}
-          {loadError && <p className="message-error" role="alert">Could not load thread: {loadError}</p>}
-          {messages !== null && replyCount === 0 && <p className="thread-panel-note"><MessagesSquare size={14} aria-hidden="true" />No replies yet</p>}
+            : messages !== null && <p className="thread-panel-note">{t('thread.originalUnavailable')}</p>}
+          {messages === null && !loadError && <p className="thread-panel-note"><span className="loading-mark" />{t('thread.loading')}</p>}
+          {loadError && <p className="message-error" role="alert">{t('thread.couldNotLoad')}: {loadError}</p>}
+          {messages !== null && replyCount === 0 && <p className="thread-panel-note"><MessagesSquare size={14} aria-hidden="true" />{t('thread.noReplies')}</p>}
           {replies.map((message) => <ThreadMessage key={message.id || message.transactionId} message={message} own={isOwnMessage(message, currentUserID)} use24Hour={use24Hour} />)}
         </div>
         <form className="thread-panel-composer" onSubmit={(event) => void send(event)}>
-          <textarea ref={composerRef} aria-label="Reply in thread" placeholder="Reply in thread" rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKeyDown} />
-          <button className="is-primary" type="submit" aria-label="Send thread reply" title="Send thread reply" disabled={sending || !draft.trim()}><Send size={15} /></button>
+          <textarea ref={composerRef} aria-label={t('thread.replyPlaceholder')} placeholder={t('thread.replyPlaceholder')} rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKeyDown} />
+          <button className="is-primary" type="submit" aria-label={t('thread.sendReply')} title={t('thread.sendReply')} disabled={sending || !draft.trim()}><Send size={15} /></button>
         </form>
-        {sendError && <p className="message-error thread-panel-error" role="alert">Could not send reply: {sendError}</p>}
+        {sendError && <p className="message-error thread-panel-error" role="alert">{t('thread.couldNotSend')}: {sendError}</p>}
       </DialogSurface>
     </DialogScrim>
   )

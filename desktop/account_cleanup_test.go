@@ -88,13 +88,12 @@ func TestInitializeAccountsKeepsOnlyActiveAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = registry.Upsert(AccountSummary{ID: primaryAccountID, Profile: AccountProfile{UserID: "@one:example.org"}}); err != nil {
-		t.Fatal(err)
+	registry.data.Accounts = []AccountSummary{
+		{ID: primaryAccountID, Profile: AccountProfile{UserID: "@one:example.org"}},
+		{ID: testSurvivorAccountID, Profile: AccountProfile{UserID: "@two:example.org"}},
 	}
-	if err = registry.Upsert(AccountSummary{ID: testSurvivorAccountID, Profile: AccountProfile{UserID: "@two:example.org"}}); err != nil {
-		t.Fatal(err)
-	}
-	if err = registry.SetActive(testSurvivorAccountID); err != nil {
+	registry.data.ActiveAccountID = testSurvivorAccountID
+	if err = registry.saveLocked(); err != nil {
 		t.Fatal(err)
 	}
 	shared, err := openSharedPreferences(dataDir, "")
@@ -102,11 +101,7 @@ func TestInitializeAccountsKeepsOnlyActiveAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = shared.Close() })
-	scheduled, err := newScheduledJobStore(filepath.Join(dataDir, "scheduled-jobs.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := &AppService{dataDir: dataDir, sharedPreferences: shared, scheduled: scheduled}
+	service := &AppService{dataDir: dataDir, sharedPreferences: shared}
 	t.Cleanup(func() {
 		if client := service.currentClient(); client != nil {
 			client.Close()
@@ -138,11 +133,7 @@ func TestAccountCleanupRetriesWithoutRemovingActiveAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = shared.Close() })
-	scheduled, err := newScheduledJobStore(filepath.Join(dataDir, "scheduled-jobs.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := &AppService{sharedPreferences: shared, scheduled: scheduled}
+	service := &AppService{sharedPreferences: shared}
 	if err = service.initializeAccounts(dataDir, mediaRoot); err != nil {
 		t.Fatal(err)
 	}

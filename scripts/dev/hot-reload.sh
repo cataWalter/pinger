@@ -12,6 +12,10 @@ PLATFORM="$(uname -s)"
 BUILD_TAGS="sqlite_fts5,goolm"
 if [[ "$PLATFORM" == "Darwin" ]]; then
   BUILD_TAGS="sqlite_fts5,goolm,private_mac_apis"
+  export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.11}"
+  export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
+  export CGO_CFLAGS="${CGO_CFLAGS:--mmacosx-version-min=13.0}"
+  export CGO_LDFLAGS="${CGO_LDFLAGS:--mmacosx-version-min=13.0 -Wl,-no_warn_duplicate_libraries}"
 fi
 
 ONCE=0

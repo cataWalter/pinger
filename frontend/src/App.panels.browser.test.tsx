@@ -21,7 +21,7 @@ vi.mock('../bindings/mychat/desktop', async () => ({
 installAppBrowserCleanup()
 
 describe('browser smoke: panels', () => {
-  it('keeps media, scheduling, quick switching, and private chat usable at minimum width', async () => {
+  it('keeps media, quick switching, and private chat usable at minimum width', async () => {
     const user = userEvent.setup()
     await page.viewport(760, 600)
     renderApp()
@@ -35,15 +35,6 @@ describe('browser smoke: panels', () => {
     await captureScreenshot({ path: '../.vitest/ui/media-gallery-760.png' })
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Media in Browser smoke room' })).toBeNull())
-
-    await user.click(screen.getByRole('button', { name: 'Room actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Scheduled messages and reminders' }))
-    const scheduled = await screen.findByRole('dialog', { name: 'Scheduled messages and reminders' })
-    await settleSurfaces()
-    expect(scheduled.getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
-    await captureScreenshot({ path: '../.vitest/ui/scheduled-queue-760.png' })
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Scheduled messages and reminders' })).toBeNull())
 
     await user.keyboard('{Control>}k{/Control}')
     const switcher = await screen.findByRole('dialog', { name: 'Quick switcher' })

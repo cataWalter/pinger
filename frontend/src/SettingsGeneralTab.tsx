@@ -5,7 +5,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import { languageOptions } from './i18n'
 import { builtInQuickReactions } from './appConstants'
 import { customQuickReactionsError } from './preferences'
-import { describeError, parseTimeSuggestionMinutes, preferenceBoolean, preferenceString } from './appShared'
+import { describeError, preferenceBoolean, preferenceString } from './appShared'
 import { PreferenceToggle, SettingRow, SettingsGroup, SettingsSection, type PreferenceTabProps } from './SettingsControls'
 
 function defaultReactionChoices(saved: string) {
@@ -52,12 +52,6 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
   const [downloadError, setDownloadError] = useState('')
   const [archiveAgeDraft, setArchiveAgeDraft] = useState(preferenceString(preferences, 'archive.older_than_days', '90'))
   const [archiveAgeError, setArchiveAgeError] = useState('')
-  const [scheduleSendDelayDraft, setScheduleSendDelayDraft] = useState(preferenceString(preferences, 'schedule.default_send_minutes', '5'))
-  const [scheduleSendDelayError, setScheduleSendDelayError] = useState('')
-  const [scheduleReminderDelayDraft, setScheduleReminderDelayDraft] = useState(preferenceString(preferences, 'schedule.default_reminder_minutes', '60'))
-  const [scheduleReminderDelayError, setScheduleReminderDelayError] = useState('')
-  const [scheduleSuggestionsDraft, setScheduleSuggestionsDraft] = useState(preferenceString(preferences, 'schedule.suggestions_minutes', '5,15,60'))
-  const [scheduleSuggestionsError, setScheduleSuggestionsError] = useState('')
 
   async function chooseDownloadFolder() {
     setDownloadError('')
@@ -67,18 +61,6 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
     } catch (folderError) {
       setDownloadError(describeError(folderError))
     }
-  }
-
-  function saveScheduleDefaultDelay(key: string, draft: string, setDraft: (value: string) => void, setError: (value: string) => void) {
-    const minutes = Number(draft)
-    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080) {
-      setError('Use a whole number from 1 to 10080 minutes.')
-      return
-    }
-    const value = String(minutes)
-    setDraft(value)
-    setError('')
-    void onPreferenceChange(key, value)
   }
 
   function saveArchiveAge(draft: string) {
@@ -170,7 +152,7 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
         <button className="settings-command" type="button" onClick={() => void onArchiveInactiveRooms()}><Archive size={15} />Archive inactive rooms</button>
       </SettingsGroup>
 
-      <SettingsGroup title="Voice and scheduling">
+      <SettingsGroup title="Voice">
         <SettingRow label="Voice-note microphone" hint="Choose the input used for recording.">
           <select value={selectedAudioInputDeviceId} aria-label="Voice-note microphone" onChange={(event) => onPreferenceChange('audio.input_device', event.target.value)}>
             <option value="">System default</option>
@@ -178,28 +160,6 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
           </select>
         </SettingRow>
         <PreferenceToggle label="Auto-play next voice note" checked={preferenceBoolean(preferences, 'voice.autoplay_next')} onChange={(value) => onPreferenceChange('voice.autoplay_next', value)} />
-        <SettingRow label="Default Send Later delay" hint="Initial scheduled-send time, in minutes (1–10080).">
-          <input type="number" min="1" max="10080" step="1" value={scheduleSendDelayDraft} aria-label="Default Send Later delay in minutes" aria-invalid={Boolean(scheduleSendDelayError)} onChange={(event) => { setScheduleSendDelayDraft(event.target.value); setScheduleSendDelayError('') }} onBlur={() => saveScheduleDefaultDelay('schedule.default_send_minutes', scheduleSendDelayDraft, setScheduleSendDelayDraft, setScheduleSendDelayError)} />
-        </SettingRow>
-        {scheduleSendDelayError && <p className="form-error" role="alert">{scheduleSendDelayError}</p>}
-        <SettingRow label="Default Remind Later delay" hint="Initial reminder time, in minutes (1–10080).">
-          <input type="number" min="1" max="10080" step="1" value={scheduleReminderDelayDraft} aria-label="Default Remind Later delay in minutes" aria-invalid={Boolean(scheduleReminderDelayError)} onChange={(event) => { setScheduleReminderDelayDraft(event.target.value); setScheduleReminderDelayError('') }} onBlur={() => saveScheduleDefaultDelay('schedule.default_reminder_minutes', scheduleReminderDelayDraft, setScheduleReminderDelayDraft, setScheduleReminderDelayError)} />
-        </SettingRow>
-        {scheduleReminderDelayError && <p className="form-error" role="alert">{scheduleReminderDelayError}</p>}
-        <SettingRow label="Schedule time suggestions" hint="Enter 1–6 comma-separated delays in minutes.">
-          <input className="schedule-suggestions-input" type="text" inputMode="numeric" spellCheck={false} autoCorrect="off" autoCapitalize="off" value={scheduleSuggestionsDraft} aria-label="Schedule time suggestions" aria-invalid={Boolean(scheduleSuggestionsError)} onChange={(event) => { setScheduleSuggestionsDraft(event.target.value); setScheduleSuggestionsError('') }} onBlur={() => {
-            const minutes = parseTimeSuggestionMinutes(scheduleSuggestionsDraft)
-            if (minutes.length === 0) {
-              setScheduleSuggestionsError('Use 1–6 unique values from 1 to 10080.')
-              return
-            }
-            const value = minutes.join(',')
-            setScheduleSuggestionsDraft(value)
-            setScheduleSuggestionsError('')
-            onPreferenceChange('schedule.suggestions_minutes', value)
-          }} />
-        </SettingRow>
-        {scheduleSuggestionsError && <p className="form-error" role="alert">{scheduleSuggestionsError}</p>}
       </SettingsGroup>
     </SettingsSection>
   )

@@ -160,5 +160,17 @@ func (r aiRoute) completeOnce(ctx context.Context, messages []AIMessage, options
 	}
 	logging.For("ai").Debug().Bool("online", r.provider == AIProviderOnline).
 		Str("outcome", outcome).Dur("duration_ms", time.Since(startedAt)).Msg("text completion finished")
+	var emptyErr *aiEmptyResponseError
+	if errors.As(err, &emptyErr) {
+		logging.For("ai").Warn().Err(err).
+			Bool("online", r.provider == AIProviderOnline).
+			Str("endpoint", r.endpoint).
+			Str("model", r.model).
+			Bool("streamed", onChunk != nil).
+			Int("max_tokens", options.MaxTokens).
+			Str("finish_reason", emptyErr.finishReason).
+			Bool("reasoning", emptyErr.reasoning).
+			Msg("AI endpoint returned an empty reply")
+	}
 	return result, err
 }

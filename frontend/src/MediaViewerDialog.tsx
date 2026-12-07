@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type SyntheticEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Copy, Download, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
@@ -72,6 +73,7 @@ function withReload(url: string, reload: number) {
 }
 
 export function SavedMediaPath({ path, onError }: { path: string; onError: (message: string) => void }) {
+  const { t } = useTranslation()
   async function revealPath() {
     try {
       await AppService.RevealFile(path)
@@ -82,8 +84,8 @@ export function SavedMediaPath({ path, onError }: { path: string; onError: (mess
 
   return (
     <>
-      Saved to{' '}
-      <button className="media-reveal" type="button" title="Show in file manager" onClick={() => void revealPath()}>{path}</button>
+      {t('workspaceDialogTools.savedTo')}{' '}
+      <button className="media-reveal" type="button" title={t('workspaceDialogTools.showInFileManager')} onClick={() => void revealPath()}>{path}</button>
     </>
   )
 }
@@ -99,9 +101,10 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
   // Seconds into a video to start from, so playback can continue from an inline player.
   startTime?: number
 }) {
+  const { t } = useTranslation()
   const filename = mediaFilename(message)
   const isVideo = mediaGalleryCategory(message) === 'videos'
-  const mediaNoun = isVideo ? 'video' : 'image'
+  const mediaNoun = t(isVideo ? 'workspaceDialogTools.video' : 'workspaceDialogTools.image')
   const sources = mediaViewerSources(roomID, message)
   const [attempt, setAttempt] = useState(0)
   const [reload, setReload] = useState(0)
@@ -252,7 +255,7 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
     setCopyFeedback('')
     try {
       if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-        throw new Error('Image copying is not supported by this webview.')
+        throw new Error(t('workspaceDialogTools.imageCopyUnsupported'))
       }
       const image = new Image()
       image.src = src
@@ -261,13 +264,13 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
       canvas.width = image.naturalWidth
       canvas.height = image.naturalHeight
       const context = canvas.getContext('2d')
-      if (!context) throw new Error('Could not prepare the image for copying.')
+      if (!context) throw new Error(t('workspaceDialogTools.prepareImageCopy'))
       context.drawImage(image, 0, 0)
       const png = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Could not encode the image.')), 'image/png')
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('workspaceDialogTools.encodeImageCopy'))), 'image/png')
       })
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
-      setCopyFeedback('Image copied')
+      setCopyFeedback(t('workspaceDialogTools.imageCopied'))
     } catch (copyError) {
       setCopyFeedback(describeError(copyError))
     }
@@ -354,18 +357,18 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
   // The rendered size stays fixed across zoom levels so pan limits remain valid; only the transform changes.
   return createPortal(
     <div className="media-viewer-scrim" role="presentation" onClick={onClose} onKeyDown={handleKeyDown}>
-      <DialogSurface className="media-viewer" label={`Preview ${filename}`} onClose={onClose} onClick={(event) => event.stopPropagation()}>
+      <DialogSurface className="media-viewer" label={t('workspaceDialogTools.previewFilename', { filename })} onClose={onClose} onClick={(event) => event.stopPropagation()}>
         <header className="media-viewer-toolbar">
           <strong>{filename}</strong>
           <div>
             {!isVideo && <>
-              <button className="icon-button" type="button" title="Zoom out" aria-label="Zoom out" disabled={view.zoom <= MIN_MEDIA_ZOOM} onClick={() => updateZoom((zoom) => stepMediaZoom(zoom, 'out'))}><ZoomOut size={15} /></button>
-              <button className="media-viewer-zoom" type="button" title="Reset zoom" aria-label="Reset zoom" onClick={() => updateZoom(() => MIN_MEDIA_ZOOM)}>{Math.round(view.zoom * 100)}%</button>
-              <button className="icon-button" type="button" title="Zoom in" aria-label="Zoom in" disabled={view.zoom >= MAX_MEDIA_ZOOM} onClick={() => updateZoom((zoom) => stepMediaZoom(zoom, 'in'))}><ZoomIn size={15} /></button>
-              <button className="icon-button" type="button" title="Copy image" aria-label="Copy image" onClick={() => void copyImage()}><Copy size={14} /></button>
+              <button className="icon-button" type="button" title={t('workspaceDialogTools.zoomOut')} aria-label={t('workspaceDialogTools.zoomOut')} disabled={view.zoom <= MIN_MEDIA_ZOOM} onClick={() => updateZoom((zoom) => stepMediaZoom(zoom, 'out'))}><ZoomOut size={15} /></button>
+              <button className="media-viewer-zoom" type="button" title={t('workspaceDialogTools.resetZoom')} aria-label={t('workspaceDialogTools.resetZoom')} onClick={() => updateZoom(() => MIN_MEDIA_ZOOM)}>{Math.round(view.zoom * 100)}%</button>
+              <button className="icon-button" type="button" title={t('workspaceDialogTools.zoomIn')} aria-label={t('workspaceDialogTools.zoomIn')} disabled={view.zoom >= MAX_MEDIA_ZOOM} onClick={() => updateZoom((zoom) => stepMediaZoom(zoom, 'in'))}><ZoomIn size={15} /></button>
+              <button className="icon-button" type="button" title={t('workspaceDialogTools.copyImage')} aria-label={t('workspaceDialogTools.copyImage')} onClick={() => void copyImage()}><Copy size={14} /></button>
             </>}
-            <button className="media-download" type="button" disabled={saving} onClick={() => void saveFile()}><Download size={14} />Download</button>
-            <button className="icon-button" type="button" aria-label={`Close ${mediaNoun} preview`} title={`Close ${mediaNoun} preview`} onClick={onClose}><X size={15} /></button>
+            <button className="media-download" type="button" disabled={saving} onClick={() => void saveFile()}><Download size={14} />{t('workspaceDialogTools.download')}</button>
+            <button className="icon-button" type="button" aria-label={t('workspaceDialogTools.closePreview', { media: mediaNoun })} title={t('workspaceDialogTools.closePreview', { media: mediaNoun })} onClick={onClose}><X size={15} /></button>
           </div>
         </header>
         {copyFeedback && <span className="media-viewer-feedback" role="status">{copyFeedback}</span>}
@@ -381,8 +384,8 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
         >
           {failed || !src
             ? <div className="media-viewer-error">
-              <p className="media-error" role="alert">{isVideo ? 'This video could not be played.' : 'This image could not be loaded.'}</p>
-              <button className="media-load" type="button" onClick={retryMedia}><RotateCcw size={14} />Retry {mediaNoun}</button>
+              <p className="media-error" role="alert">{t(isVideo ? 'workspaceDialogTools.videoCouldNotPlay' : 'workspaceDialogTools.imageCouldNotLoad')}</p>
+              <button className="media-load" type="button" onClick={retryMedia}><RotateCcw size={14} />{t('workspaceDialogTools.retryMedia', { media: mediaNoun })}</button>
             </div>
             : isVideo
               ? <video

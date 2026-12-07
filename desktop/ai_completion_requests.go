@@ -62,6 +62,8 @@ func encodeAICompletionRequest(provider AIProvider, model string, messages []AIM
 			request.TopK = aiSamplingTopK
 			request.ChatTemplateKwargs = options.ChatTemplateKwargs
 			requestPath = "/v1/chat/completions"
+		} else {
+			request.Reasoning = aiOnlineReasoningOption(options.ChatTemplateKwargs)
 		}
 		body, err := json.Marshal(request)
 		if err != nil {
@@ -71,6 +73,17 @@ func encodeAICompletionRequest(provider AIProvider, model string, messages []AIM
 	default:
 		return nil, "", errors.New("unsupported AI provider")
 	}
+}
+
+// aiOnlineReasoningOption turns hidden reasoning off unless a level is set, since reasoning tokens count against max_tokens.
+func aiOnlineReasoningOption(kwargs map[string]any) map[string]any {
+	if level, ok := kwargs["reasoning_effort"].(string); ok {
+		return map[string]any{"effort": level}
+	}
+	if enabled, _ := kwargs["enable_thinking"].(bool); enabled {
+		return map[string]any{"enabled": true}
+	}
+	return map[string]any{"enabled": false}
 }
 
 func aiMessagesHaveImages(messages []AIMessage) bool {
@@ -190,9 +203,14 @@ func aiStatusError(response *http.Response) error {
 func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, error) {
 	if provider == AIProviderOllama {
 		var parsed struct {
-			Response string    `json:"response"`
-			Message  AIMessage `json:"message"`
-			Error    string    `json:"error"`
+			Response string `json:"response"`
+			Message  struct {
+				Content  string `json:"content"`
+				Thinking string `json:"thinking"`
+			} `json:"message"`
+			Thinking   string `json:"thinking"`
+			DoneReason string `json:"done_reason"`
+			Error      string `json:"error"`
 		}
 		if err := json.Unmarshal(data, &parsed); err != nil {
 			return "", fmt.Errorf("decode Ollama response: %w", err)
@@ -206,7 +224,7 @@ func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, er
 		}
 		text = strings.TrimSpace(text)
 		if text == "" {
-			return "", errAIEmptyResponse
+			return "", newAIEmptyResponseError(parsed.DoneReason, parsed.Thinking != "" || parsed.Message.Thinking != "")
 		}
 		return text, nil
 	}
@@ -223,7 +241,7 @@ func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, er
 	}
 	text := strings.TrimSpace(choices[0].Message.Content)
 	if text == "" {
-		return "", errAIEmptyResponse
+		return "", newAIEmptyResponseError(choices[0].FinishReason, choices[0].hasReasoning())
 	}
 	return text, nil
 }
@@ -239,15 +257,22 @@ func streamOllamaCompletion(reader io.Reader, chat bool, maxBytes int64, onChunk
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 4096), int(maxBytes+1))
 	var completion strings.Builder
+	var doneReason string
+	var sawReasoning bool
 	for scanner.Scan() {
 		line := bytes.TrimSpace(scanner.Bytes())
 		if len(line) == 0 {
 			continue
 		}
 		var chunk struct {
-			Response string    `json:"response"`
-			Message  AIMessage `json:"message"`
-			Error    string    `json:"error"`
+			Response string `json:"response"`
+			Thinking string `json:"thinking"`
+			Message  struct {
+				Content  string `json:"content"`
+				Thinking string `json:"thinking"`
+			} `json:"message"`
+			Error      string `json:"error"`
+			DoneReason string `json:"done_reason"`
 		}
 		if err := json.Unmarshal(line, &chunk); err != nil {
 			// A cut-off read leaves a partial last line, so the read failure is the real cause.
@@ -258,6 +283,12 @@ func streamOllamaCompletion(reader io.Reader, chat bool, maxBytes int64, onChunk
 		}
 		if chunk.Error != "" {
 			return "", fmt.Errorf("Ollama error: %s", chunk.Error)
+		}
+		if chunk.DoneReason != "" {
+			doneReason = chunk.DoneReason
+		}
+		if chunk.Thinking != "" || chunk.Message.Thinking != "" {
+			sawReasoning = true
 		}
 		text := chunk.Response
 		if chat {
@@ -277,7 +308,7 @@ func streamOllamaCompletion(reader io.Reader, chat bool, maxBytes int64, onChunk
 	}
 	result := strings.TrimSpace(completion.String())
 	if result == "" {
-		return "", errAIEmptyResponse
+		return "", newAIEmptyResponseError(doneReason, sawReasoning)
 	}
 	return result, nil
 }

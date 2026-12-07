@@ -1,76 +1,11 @@
-import { type FormEvent } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { i18n } from './i18n'
-import { type MatrixNotification, type PreferenceValues, type OutgoingMessage, describeError, displayMessageBody, preferenceBoolean, preferenceString, preferenceNumber, playNotificationSound, notificationTone, type RecordedUpload, maxAttachmentBytes, requestLocalAsset } from './appShared'
+import { type MatrixNotification, type PreferenceValues, type OutgoingMessage, displayMessageBody, preferenceBoolean, preferenceString, preferenceNumber, playNotificationSound, notificationTone, type RecordedUpload, maxAttachmentBytes, requestLocalAsset } from './appShared'
+import { describeSendError, describeUploadError } from './messages'
 import type { useSessionActions } from './useSessionActions'
 
 export function useMessageDispatch(app: ReturnType<typeof useSessionActions>) {
-  const { activeAccountID, busy, composeTextRef, editTarget, forwardBusy, forwardTargetRoomID, forwardingMessage, mediaApproval, preferences, preferencesRef, refreshScheduledJobs, roomDrafts, rooms, roomsRef, scheduledBusyID, scheduledDraft, scheduledDueAt, scheduledSaving, scheduledTimes, selectedRoomID, selectedRoomRef, setAutoPlayNextMessageId, setBusy, setComposeText, setError, setForwardBusy, setForwardError, setForwardingMessage, setHistoryRevision, setMediaApproval, setMentionBindings, setMentionStart, setReplyTarget, setRoomArchived, setScheduledBusyID, setScheduledDialogError, setScheduledDraft, setScheduledJobsError, setScheduledSaving, setSnapshot, snapshot, stagedAttachments, visibleMessages, workspaceGenerationRef } = app
-
-  async function submitScheduledDraft(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!scheduledDraft || scheduledSaving) return
-    const dueAt = new Date(scheduledDueAt).getTime()
-    if (!Number.isFinite(dueAt) || dueAt <= Date.now()) {
-      setScheduledDialogError(i18n.t('errors.chooseFutureTime'))
-      return
-    }
-    setScheduledSaving(true)
-    setScheduledDialogError('')
-    const generation = workspaceGenerationRef.current
-    const sourceDraft = roomDrafts.get(scheduledDraft.roomID) ?? scheduledDraft.text
-    try {
-      if (scheduledDraft.kind === 'message') {
-        if (scheduledDraft.replyToEventID) {
-          await AppService.ScheduleReply(scheduledDraft.roomID, scheduledDraft.text, scheduledDraft.replyToEventID, dueAt)
-        } else {
-          await AppService.ScheduleMessage(scheduledDraft.roomID, scheduledDraft.text, dueAt)
-        }
-        if (workspaceGenerationRef.current !== generation) return
-        if (roomDrafts.get(scheduledDraft.roomID) === sourceDraft) roomDrafts.delete(scheduledDraft.roomID)
-        if (selectedRoomRef.current === scheduledDraft.roomID && composeTextRef.current === sourceDraft) {
-          setComposeText('')
-          setMentionBindings([])
-          setMentionStart(-1)
-          setReplyTarget((current) => current?.id === scheduledDraft.replyToEventID ? null : current)
-        }
-      } else {
-        await AppService.ScheduleReminder(scheduledDraft.roomID, scheduledDraft.eventID, scheduledDraft.text, dueAt)
-        if (workspaceGenerationRef.current !== generation) return
-        if (scheduledDraft.archiveAfter) await setRoomArchived(scheduledDraft.roomID, true)
-      }
-      setScheduledDraft((current) => current === scheduledDraft ? null : current)
-      await refreshScheduledJobs()
-    } catch (scheduleError) {
-      if (workspaceGenerationRef.current === generation) setScheduledDialogError(describeError(scheduleError))
-    } finally {
-      if (workspaceGenerationRef.current === generation) setScheduledSaving(false)
-    }
-  }
-
-  async function manageScheduledJob(id: string, action: 'reschedule' | 'cancel' | 'retry' | 'dismiss') {
-    if (scheduledBusyID) return
-    setScheduledBusyID(id)
-    setScheduledJobsError('')
-    try {
-      if (action === 'reschedule') {
-        const dueAt = new Date(scheduledTimes[id] ?? '').getTime()
-        if (!Number.isFinite(dueAt) || dueAt <= Date.now()) throw new Error(i18n.t('errors.chooseFutureTime'))
-        await AppService.UpdateScheduledJob(id, dueAt)
-      } else if (action === 'cancel') {
-        await AppService.CancelScheduledJob(id)
-      } else if (action === 'retry') {
-        await AppService.RetryScheduledMessage(id)
-      } else {
-        await AppService.DismissScheduledJob(id)
-      }
-      await refreshScheduledJobs()
-    } catch (jobError) {
-      setScheduledJobsError(describeError(jobError))
-    } finally {
-      setScheduledBusyID('')
-    }
-  }
+  const { activeAccountID, busy, editTarget, forwardBusy, forwardTargetRoomID, forwardingMessage, mediaApproval, preferences, preferencesRef, rooms, roomsRef, selectedRoomID, setAutoPlayNextMessageId, setBusy, setError, setForwardBusy, setForwardError, setForwardingMessage, setHistoryRevision, setMediaApproval, setSnapshot, snapshot, stagedAttachments, visibleMessages } = app
 
   async function dispatchMessage(message: OutgoingMessage) {
     if (message.replyTo) await AppService.SendReply(message.roomID, message.text, message.replyTo.id)
@@ -113,7 +48,7 @@ export function useMessageDispatch(app: ReturnType<typeof useSessionActions>) {
       setForwardingMessage(null)
       markRoomSentLocally(destination.id, forwardedText)
     } catch (sendError) {
-      setForwardError(describeError(sendError))
+      setForwardError(describeSendError(sendError))
     } finally {
       setForwardBusy(false)
     }
@@ -196,10 +131,10 @@ export function useMessageDispatch(app: ReturnType<typeof useSessionActions>) {
       }
       if (uploadedAny) setHistoryRevision((revision) => revision + 1)
     } catch (uploadError) {
-      setError(describeError(uploadError))
+      setError(describeUploadError(uploadError))
     } finally {
       setBusy(false)
     }
   }
-  return { ...app, confirmMessageForward, submitScheduledDraft, manageScheduledJob, dispatchMessage, markRoomSentLocally, notificationRoomName, notificationKey, playNotificationAlert, handleTimelineAudioEnded, stagedRoomAttachments, sendableStagedAttachments, resolveMediaApproval, uploadAttachmentFile, sendAttachmentFiles }
+  return { ...app, confirmMessageForward, dispatchMessage, markRoomSentLocally, notificationRoomName, notificationKey, playNotificationAlert, handleTimelineAudioEnded, stagedRoomAttachments, sendableStagedAttachments, resolveMediaApproval, uploadAttachmentFile, sendAttachmentFiles }
 }

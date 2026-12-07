@@ -176,24 +176,61 @@ describe('room history updates', () => {
     expect(within(roomList).getByRole('button', { name: /Favorite Instagram DM/ })).toBeTruthy()
 
     const filters = await screen.findByRole('group', { name: 'Filter rooms' })
-    for (const [groupName, names] of [
-      ['Room visibility', ['Needs reply', 'Archived rooms', 'AI chats', 'All']],
-      ['Room categories', ['Unanswered rooms', 'Favorite rooms']],
-    ] as const) {
-      const filterGroup = within(filters).getByRole('group', { name: groupName })
-      for (const name of names) {
-        const filter = within(filterGroup).getByRole('button', { name })
-        for (let click = 0; click < 2; click++) {
-          await user.click(filter)
-          const shouldBeActive = !['Unanswered rooms', 'Needs reply', 'Favorite rooms'].includes(name) || click === 0
-          const expectedActiveInGroup = groupName === 'Room visibility' ? 1 : (shouldBeActive ? 1 : 0)
-          expect(filterGroup.querySelectorAll('button[aria-pressed="true"]')).toHaveLength(expectedActiveInGroup)
-          expect(filter.getAttribute('aria-pressed')).toBe(String(shouldBeActive))
-        }
+    const modeNames = ['Needs reply', 'Archived rooms', 'AI chats', 'All'] as const
+    const toggleNames = ['Needs reply', 'Unanswered rooms', 'Favorite rooms'] as const
+    const modeButtons = modeNames.map((name) => within(filters).getByRole('button', { name }))
+    for (const name of [...modeNames, 'Unanswered rooms', 'Favorite rooms'] as const) {
+      const filter = within(filters).getByRole('button', { name })
+      const isToggle = (toggleNames as readonly string[]).includes(name)
+      for (let click = 0; click < 2; click++) {
+        await user.click(filter)
+        const shouldBeActive = !isToggle || click === 0
+        expect(filter.getAttribute('aria-pressed')).toBe(String(shouldBeActive))
+        expect(modeButtons.filter((button) => button.getAttribute('aria-pressed') === 'true').length).toBeLessThanOrEqual(1)
       }
     }
     await user.click(within(filters).getByRole('button', { name: 'All' }))
     expect(within(roomList).getByRole('button', { name: /Unread direct/ })).toBeTruthy()
+  })
+
+  it('toggles filter sections and opens visible rooms with the number shortcuts', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    render(<App />)
+    await screen.findByText('latest message')
+    const shell = document.querySelector('.app-shell')!
+    const filters = await screen.findByRole('group', { name: 'Filter rooms' })
+    const needsReply = within(filters).getByRole('button', { name: 'Needs reply' })
+
+    // Needs reply is second in the default order, so Ctrl+2 toggles it and narrows the list to the one room awaiting a reply.
+    fireEvent.keyDown(shell, { key: '2', code: 'Digit2', ctrlKey: true })
+    expect(needsReply.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(shell, { key: '1', code: 'Digit1', ctrlKey: true, altKey: true })
+    await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(secondRoom.id))
+
+    const roomSwitches = harness.service.SetActiveRoom.mock.calls.length
+    fireEvent.keyDown(shell, { key: '2', code: 'Digit2', ctrlKey: true, altKey: true })
+    expect(harness.service.SetActiveRoom.mock.calls.length).toBe(roomSwitches)
+  })
+
+  it('reorders filter sections by dragging and applies the new numbers', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    render(<App />)
+    await screen.findByText('latest message')
+    const shell = document.querySelector('.app-shell')!
+    const filters = await screen.findByRole('group', { name: 'Filter rooms' })
+    const slotFor = (name: string) => within(filters).getByRole('button', { name }).closest('.room-filter-slot')!
+    const dataTransfer = { effectAllowed: '', dropEffect: '', setData: vi.fn(), getData: vi.fn() }
+
+    fireEvent.dragStart(slotFor('Needs reply'), { dataTransfer })
+    fireEvent.dragOver(slotFor('All'), { dataTransfer })
+    fireEvent.drop(slotFor('All'), { dataTransfer })
+
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('sidebar.room_filter_order', 'needs-reply,all,ai,archive,unanswered,favorites'))
+    expect(filters.querySelector('.room-filter-slot button')).toBe(within(filters).getByRole('button', { name: 'Needs reply' }))
+    expect(within(filters).getByRole('button', { name: 'Needs reply' }).getAttribute('aria-keyshortcuts')).toContain('Control+1 ')
+
+    fireEvent.keyDown(shell, { key: '1', code: 'Digit1', ctrlKey: true })
+    expect(within(filters).getByRole('button', { name: 'Needs reply' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('lists rooms whose messages match the room search', async () => {

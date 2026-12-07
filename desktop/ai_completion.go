@@ -22,6 +22,35 @@ var (
 	errAIRunStopped       = errors.New("AI request was stopped")
 )
 
+// aiEmptyResponseError is errAIEmptyResponse with the stop reason the endpoint reported, so logs and the chat say why.
+// Reasoning means the model returned hidden reasoning text, which usually means it spent the token budget before replying.
+type aiEmptyResponseError struct {
+	finishReason string
+	reasoning    bool
+}
+
+func newAIEmptyResponseError(finishReason string, reasoning bool) error {
+	return &aiEmptyResponseError{finishReason: finishReason, reasoning: reasoning}
+}
+
+func (e *aiEmptyResponseError) Error() string {
+	var details []string
+	if e.finishReason != "" {
+		details = append(details, "finish reason "+e.finishReason)
+	}
+	if e.reasoning {
+		details = append(details, "the model returned reasoning but no reply text; lower the thinking level or raise Max tokens in Settings > AI")
+	}
+	if len(details) == 0 {
+		return errAIEmptyResponse.Error()
+	}
+	return errAIEmptyResponse.Error() + " (" + strings.Join(details, "; ") + ")"
+}
+
+func (e *aiEmptyResponseError) Is(target error) bool {
+	return target == errAIEmptyResponse
+}
+
 func doAIRequest(client *http.Client, endpoint string, request *http.Request) (*http.Response, error) {
 	if err := validateAIEndpoint(endpoint); err != nil {
 		return nil, err

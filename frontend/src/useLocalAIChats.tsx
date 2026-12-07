@@ -156,7 +156,7 @@ export function useLocalAIChats(app: ReturnType<typeof useMessageSearch>) {
       requestAnimationFrame(() => focusTimelineMessage(eventID))
       return
     }
-    pendingSearchJumpRef.current = { roomID: result.roomID, eventID, timelineCursor: result.message.timelineCursor }
+    pendingSearchJumpRef.current = { roomID: result.roomID, eventID, timelineCursor: result.message.timelineCursor, context: result.context ?? undefined }
     if (selectedRoomID === result.roomID) setHistoryPageRevision((revision) => revision + 1)
     else showRoom(result.roomID)
   }

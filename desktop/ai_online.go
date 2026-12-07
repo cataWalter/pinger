@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -235,12 +236,25 @@ func (s *AppService) OnlineAIKeyStoredForEndpoint(endpoint string) (bool, error)
 // Redirects are not followed, so the key cannot be forwarded to another host.
 func onlineAIClient(host, key string) *http.Client {
 	return &http.Client{
-		Transport: &onlineAITransport{host: strings.ToLower(host), key: key, base: http.DefaultTransport},
+		Transport: &onlineAITransport{host: strings.ToLower(host), key: key, base: aiOnlineBaseTransport},
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
 	}
 }
+
+var aiOnlineBaseTransport = func() http.RoundTripper {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ForceAttemptHTTP2 = false
+	transport.TLSNextProto = make(map[string]func(string, *tls.Conn) http.RoundTripper)
+	if transport.TLSClientConfig == nil {
+		transport.TLSClientConfig = &tls.Config{}
+	} else {
+		transport.TLSClientConfig = transport.TLSClientConfig.Clone()
+	}
+	transport.TLSClientConfig.NextProtos = []string{"http/1.1"}
+	return transport
+}()
 
 type onlineAITransport struct {
 	host string

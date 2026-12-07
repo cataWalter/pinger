@@ -1,9 +1,9 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ROOM_DRAFTS_STORAGE_KEY } from './roomDrafts'
-import { harness, room, message, openMessageMenu, menuCommand, snapshot } from './appTestSetup'
+import { harness, message, snapshot } from './appTestSetup'
 
 vi.mock('@wailsio/runtime', async () => {
   const { clipboardSetText, harness } = await import('./appTestSetup')
@@ -179,111 +179,4 @@ describe('room history updates', () => {
     }
   })
 
-  it('schedules a reminder for a specific Matrix message', async () => {
-    const user = userEvent.setup()
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'schedule.default_reminder_minutes': '120' } })
-    const { container } = render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    openMessageMenu(container)
-    await user.click(await screen.findByRole('menuitem', { name: 'Set reminder for message' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Set reminder' })
-    const remindAt = within(dialog).getByLabelText('Remind me at') as HTMLInputElement
-    const defaultRemindAt = new Date(remindAt.value).getTime()
-    expect(defaultRemindAt).toBeGreaterThanOrEqual(Date.now() + 119 * 60_000)
-    expect(defaultRemindAt).toBeLessThanOrEqual(Date.now() + 121 * 60_000)
-    expect(within(dialog).getByRole('checkbox', { name: 'Archive room after setting reminder' }).getAttribute('checked')).toBeNull()
-    await user.click(within(dialog).getByRole('button', { name: 'Set reminder' }))
-
-    await waitFor(() => expect(harness.service.ScheduleReminder).toHaveBeenCalledWith(room.id, '$latest', '', expect.any(Number)))
-    expect(harness.service.SetBooleanPreference).not.toHaveBeenCalledWith(`room.archived.primary.${room.id}`, true)
-  })
-
-  it('archives the room after successfully setting a reminder when requested', async () => {
-    const user = userEvent.setup()
-    const unreadRoom = { ...room, unread: 1, lastEventId: '$latest' }
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [unreadRoom] })
-    const { container } = render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    openMessageMenu(container)
-    await user.click(await screen.findByRole('menuitem', { name: 'Set reminder for message' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Set reminder' })
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Archive room after setting reminder' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Set reminder' }))
-
-    await waitFor(() => {
-      expect(harness.service.ScheduleReminder).toHaveBeenCalledWith(room.id, '$latest', '', expect.any(Number))
-      expect(harness.service.MarkRead).toHaveBeenCalledWith(room.id, '$latest')
-      expect(harness.service.SetBooleanPreference).toHaveBeenCalledWith(`room.archived.primary.${room.id}`, true)
-    })
-    expect(container.querySelector('.room-list .room-button')).toBeNull()
-  })
-
-  it('does not archive the room when setting a reminder fails', async () => {
-    const user = userEvent.setup()
-    harness.service.ScheduleReminder.mockRejectedValueOnce(new Error('schedule failed'))
-    const { container } = render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    openMessageMenu(container)
-    await user.click(await screen.findByRole('menuitem', { name: 'Set reminder for message' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Set reminder' })
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Archive room after setting reminder' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Set reminder' }))
-
-    const alert = await within(dialog).findByRole('alert')
-    expect(alert.textContent).toContain('schedule failed')
-    expect(harness.service.SetBooleanPreference).not.toHaveBeenCalledWith(`room.archived.primary.${room.id}`, true)
-  })
-
-  it('cancels a pending job from the scheduled queue', async () => {
-    const user = userEvent.setup()
-    harness.service.ScheduledJobs.mockResolvedValue([{
-      id: 'scheduled-1',
-      kind: 'message',
-      roomId: room.id,
-      text: 'scheduled text',
-      eventId: '',
-      dueAt: Date.now() + 60_000,
-      createdAt: Date.now(),
-      status: 'pending',
-      error: '',
-    }])
-    render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    await user.click(menuCommand('Scheduled messages and reminders'))
-    const dialog = await screen.findByRole('dialog', { name: 'Scheduled messages and reminders' })
-    expect(within(dialog).getByText('scheduled text')).toBeTruthy()
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-
-    await waitFor(() => expect(harness.service.CancelScheduledJob).toHaveBeenCalledWith('scheduled-1'))
-  })
-
-  it('surfaces a due reminder and keeps it available in the queue', async () => {
-    const user = userEvent.setup()
-    const reminder = {
-      id: 'reminder-1',
-      kind: 'reminder',
-      roomId: room.id,
-      text: 'Stand up',
-      eventId: '$latest',
-      dueAt: Date.now() - 1_000,
-      createdAt: Date.now() - 3_600_000,
-      status: 'fired',
-      error: '',
-    }
-    harness.service.ScheduledJobs.mockResolvedValue([reminder])
-    render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    act(() => harness.eventHandlers.get('scheduler:reminder')?.({ data: reminder }))
-    expect(await screen.findByText('Test room: Stand up')).toBeTruthy()
-    await user.click(await screen.findByRole('button', { name: 'View reminders' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Scheduled messages and reminders' })
-
-    expect(within(dialog).getByText('Stand up')).toBeTruthy()
-    expect(within(dialog).getByText('Due now')).toBeTruthy()
-  })
 })

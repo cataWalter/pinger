@@ -51,14 +51,11 @@ type AppService struct {
 	aiHealth               aiHealthTracker
 	imageEngine            imageEngine
 	workers                sync.WaitGroup
-	scheduled              *scheduledJobStore
-	scheduledMessageBusy   atomic.Bool
 	smokeSnapshot          chan struct{}
 	chatExportMu           sync.Mutex
 	chatExportCancel       context.CancelFunc
 
 	emitUpdate                 func(Update)
-	emitReminder               func(ScheduledJob)
 	emitLocalAIChatStream      func(LocalAIChatStreamEvent)
 	emitLocalAIImageProgress   func(LocalAIImageProgressEvent)
 	emitChatExportProgress     func(ChatExportProgress)

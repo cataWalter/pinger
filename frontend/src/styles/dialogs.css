@@ -63,7 +63,7 @@
 }
 
 .forward-message-actions button.is-primary {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -167,7 +167,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(11, 24, 18, 0.48);
+  background: var(--scrim);
 }
 
 .confirm-dialog {
@@ -349,7 +349,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(11, 24, 18, 0.44);
+  background: var(--scrim);
   animation: screen-enter var(--motion-fast) ease-out both;
 }
 
@@ -373,7 +373,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(11, 24, 18, 0.44);
+  background: var(--scrim);
   animation: screen-enter var(--motion-fast) ease-out both;
 }
 
@@ -575,7 +575,7 @@
   display: grid;
   gap: 5px;
   padding: 9px 0;
-  border-bottom: 1px solid #edf0ed;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .room-info-fact>span {
@@ -816,14 +816,14 @@
 
 .settings-command.is-danger {
   color: var(--danger);
-  background: #fff8f5;
-  border-color: #efd4cb;
+  background: color-mix(in srgb, var(--danger) 6%, var(--paper));
+  border-color: color-mix(in srgb, var(--danger) 24%, var(--paper));
 }
 
 .settings-command.is-danger:hover:not(:disabled) {
-  color: #813522;
-  background: #fff0ea;
-  border-color: #e7c0b3;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--paper));
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--paper));
 }
 
 .quick-switcher-scrim {
@@ -833,7 +833,7 @@
   display: grid;
   place-items: start center;
   padding: min(14vh, 96px) 16px 16px;
-  background: rgba(11, 24, 18, 0.48);
+  background: var(--scrim);
   backdrop-filter: blur(3px);
   animation: screen-enter var(--motion-fast) ease-out both;
 }
@@ -844,7 +844,7 @@
   overflow: hidden;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid #dce5df;
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: 0 24px 70px rgba(11, 24, 18, 0.28);
   animation: panel-enter var(--motion-standard) ease-out both;
@@ -874,7 +874,7 @@
 }
 
 .quick-switcher-input input::placeholder {
-  color: #929c96;
+  color: var(--faint);
 }
 
 .quick-switcher-results {
@@ -902,8 +902,8 @@
 
 .quick-switcher-option:hover,
 .quick-switcher-option.is-active {
-  background: #eff5f0;
-  border-color: #dfeae1;
+  background: var(--surface-hover);
+  border-color: var(--line-soft);
 }
 
 .quick-switcher-avatar {
@@ -911,7 +911,7 @@
   place-items: center;
   width: 32px;
   aspect-ratio: 1;
-  color: #e9f3eb;
+  color: var(--on-accent);
   background: var(--forest);
   border-radius: 50%;
   font-size: 0.5625rem;
@@ -926,7 +926,7 @@
 
 .quick-switcher-copy strong {
   overflow: hidden;
-  color: #2a3931;
+  color: var(--ink);
   font-size: 0.6875rem;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -944,7 +944,7 @@
 .quick-switcher-unread {
   min-width: 18px;
   padding: 2px 5px;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--green);
   border-radius: var(--radius-lg);
   font-size: 0.5625rem;
@@ -1467,7 +1467,7 @@
 }
 
 .local-ai-edit-actions button:last-child {
-  color: #f7fbf8;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -1775,7 +1775,7 @@
 }
 
 .local-ai-agent-actions button.is-confirming {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .local-ai-title-input {
@@ -1808,17 +1808,17 @@
 }
 
 .settings-command:hover:not(:disabled) {
-  color: var(--accent);
-  background: #edf1ff;
-  border-color: #c8d2ff;
+  color: var(--accent-text);
+  background: var(--surface-hover);
+  border-color: var(--control-border);
   transform: none;
   box-shadow: none;
 }
 
 .settings-command.is-danger {
   color: var(--danger);
-  background: #fff4f1;
-  border-color: #f0d0c8;
+  background: color-mix(in srgb, var(--danger) 6%, var(--paper));
+  border-color: color-mix(in srgb, var(--danger) 24%, var(--paper));
 }
 
 .room-info-header {
@@ -1884,7 +1884,7 @@
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border: 1px solid var(--paper);
   border-radius: var(--radius-xs);
@@ -1931,22 +1931,22 @@
 
 .scheduled-job-status {
   padding: 3px 5px;
-  color: #53635a;
-  background: #edf3ee;
+  color: var(--ink-soft);
+  background: var(--surface-hover);
   border-radius: var(--radius-xs);
   font-size: 0.5625rem;
   white-space: nowrap;
 }
 
 .scheduled-job-status.is-failed {
-  color: #963f32;
-  background: #fff0ea;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--paper));
 }
 
 .scheduled-job-status.is-fired,
 .scheduled-job-status.is-sent-late {
-  color: #70500f;
-  background: #f8f0d9;
+  color: var(--ink);
+  background: var(--signal-soft);
 }
 
 .scheduled-job p {
@@ -2084,7 +2084,7 @@
   inset: 0;
   display: flex;
   justify-content: flex-end;
-  background: rgba(11, 24, 18, 0.36);
+  background: var(--scrim);
   animation: screen-enter var(--motion-fast) ease-out both;
 }
 
@@ -2352,7 +2352,7 @@
 }
 
 .ai-result-scrim.language-tutor-scrim {
-  background: rgba(11, 24, 18, 0.12);
+  background: color-mix(in srgb, var(--scrim) 30%, transparent);
 }
 
 .language-tutor-workspace {
@@ -2559,7 +2559,7 @@
 }
 
 .scheduled-editor .settings-command.is-primary {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -3119,7 +3119,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(11, 24, 18, 0.42);
+  background: var(--scrim);
 }
 
 .dialog-scrim--drawer {
@@ -3127,7 +3127,7 @@
   align-items: stretch;
   justify-content: flex-end;
   padding: 10px;
-  background: rgba(11, 24, 18, 0.24);
+  background: var(--scrim-soft);
 }
 
 .dialog-modal-card {

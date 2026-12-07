@@ -1,24 +1,27 @@
 import { type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AppService } from '../bindings/mychat/desktop'
 import { parseCustomEmoticonReplacements, replaceEmoticons } from './composerText'
 import { createOptimisticMessage, describeError, preferenceBoolean, preferenceString, type CaptureKind, type StagedAttachment, mediaApprovalItemFromFile, maxVideoMessageMilliseconds, maxAttachmentBytes, preferredVideoMimeType, encodePcmWav, startPcmVoiceCapture, type PcmVoiceCapture } from './appShared'
+import { describeSendError } from './messages'
 import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
 import type { useMessageDispatch } from './useMessageDispatch'
 
 export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
+  const { t } = useTranslation()
   const { activeAccountID, busy, composeDraftStore, dispatchMessage, editTarget, markRoomSentLocally, mentionBindings, preferences, replyTarget, roomDrafts, scrollTimelineToBottom, selectedAudioInputDeviceId, selectedRoomID, selectedRoomRef, sendAttachmentFiles, sendableStagedAttachments, setAudioInputDevices, setBusy, setCaptureKind, setComposeText, setEditTarget, setError, setHistoryRevision, setMediaApproval, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setStagedAttachments, setVoiceCaptureStatus, setVolatileAIDrafts, snapshot, stickToBottomRef, uploadAttachmentFile, volatileAIDrafts, voiceCaptureStatus, voiceChunksRef, voicePcmRef, voiceRecorderRef, voiceRoomIDRef, voiceStreamRef, voiceTimeoutRef } = app
 
   function stageAttachmentFiles(files: File[]) {
     const roomID = selectedRoomID
     if (!roomID) {
-      setError('Select a room before attaching files.')
+      setError(t('errors.selectRoomBeforeUpload'))
       return
     }
     setError('')
     const staged: StagedAttachment[] = []
     for (const file of files) {
       if (file.size > maxAttachmentBytes) {
-        setError(`${file.name || 'Attachments'} cannot exceed 50 MiB.`)
+        setError(t('errors.attachmentTooLarge', { name: file.name || 'Attachments' }))
         continue
       }
       staged.push({
@@ -91,7 +94,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
       stickToBottomRef.current = true
       scrollTimelineToBottom()
     } catch (sendError) {
-      const errorText = describeError(sendError)
+      const errorText = describeSendError(sendError)
       if (optimisticID) {
         setMessages((current) => current.map((msg) => msg.transactionId === optimisticID ? { ...msg, sending: false, sendError: errorText } : msg))
       }
@@ -128,7 +131,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
       const { samples, sampleRate } = capture.stop()
       voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
       voiceStreamRef.current = null
-      if (samples.length === 0) throw new Error('No microphone audio was captured.')
+      if (samples.length === 0) throw new Error(t('workspace.errors.noMicrophoneAudio'))
       const durationMilliseconds = Math.max(1, Math.round((samples.length / sampleRate) * 1000))
       const file = new File([encodePcmWav(samples, sampleRate)], `voice-note-${Date.now()}.wav`, { type: 'audio/wav' })
       const previewURL = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : ''
@@ -168,7 +171,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
   async function startRecording(kind: CaptureKind) {
     if (!selectedRoomID || busy || voiceCaptureStatus) return
     if (!navigator.mediaDevices?.getUserMedia || (kind === 'video' ? typeof MediaRecorder === 'undefined' : typeof AudioContext === 'undefined')) {
-      setError(`${kind === 'video' ? 'Video' : 'Voice'} recording is not supported in this environment.`)
+      setError(t(kind === 'video' ? 'workspace.errors.videoRecordingUnsupported' : 'workspace.errors.voiceRecordingUnsupported'))
       return
     }
     let stream: MediaStream | null = null
@@ -236,7 +239,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
           if (voiceTimeoutRef.current !== null) window.clearTimeout(voiceTimeoutRef.current)
           voiceTimeoutRef.current = null
           setVoiceCaptureStatus(null)
-          setError('Camera recording failed.')
+          setError(t('workspace.errors.cameraRecordingFailed'))
         }
         recorder.start(250)
       }

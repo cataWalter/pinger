@@ -11,7 +11,7 @@ import (
 // primaryMatrixFiles lists the files that make up the primary account's Matrix database and key.
 var primaryMatrixFiles = []string{"matrix.db", "matrix.db-wal", "matrix.db-shm", "matrix.db-journal", "crypto.key"}
 
-// removeOtherAccounts deletes the preferences, scheduled jobs, databases, and cached media of every account except survivorID.
+// removeOtherAccounts deletes the preferences, databases, and cached media of every account except survivorID.
 // Failures are logged so that a partial cleanup does not block startup; the next launch retries it.
 func (s *AppService) removeOtherAccounts(dataDir, survivorID, mediaCacheRoot string) {
 	s.accountCleanupMu.Lock()
@@ -20,10 +20,6 @@ func (s *AppService) removeOtherAccounts(dataDir, survivorID, mediaCacheRoot str
 	if _, err := s.sharedPreferences.DeleteAccountsExcept(survivorID); err != nil {
 		pending = true
 		log.Printf("could not remove preferences for other accounts: %v", err)
-	}
-	if _, err := s.scheduled.keepOnlyAccount(survivorID); err != nil {
-		pending = true
-		log.Printf("could not remove scheduled jobs for other accounts: %v", err)
 	}
 	if err := removeOtherAccountDatabases(dataDir, survivorID); err != nil {
 		pending = true

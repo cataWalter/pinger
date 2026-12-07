@@ -26,7 +26,7 @@ async function roomIDsWithMessageMatches(query: string, isActive: () => boolean)
   const term = messageSearchTerm(query)
   let nextBatch = ''
   for (let page = 0; page < CONTENT_SEARCH_MAX_PAGES && isActive(); page++) {
-    const found = await AppService.SearchMessages({ query: term, roomID: '', sender: '', minTimestamp: 0, maxTimestamp: 0, limit: CONTENT_SEARCH_PAGE_SIZE, nextBatch })
+    const found = await AppService.SearchMessages({ source: 'local', query: term, roomID: '', sender: '', minTimestamp: 0, maxTimestamp: 0, limit: CONTENT_SEARCH_PAGE_SIZE, nextBatch })
     for (const result of found?.results ?? []) roomIDs.add(result.roomID)
     nextBatch = found?.nextBatch ?? ''
     if (!nextBatch) break

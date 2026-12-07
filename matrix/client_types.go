@@ -8,7 +8,15 @@ import (
 	"time"
 )
 
+type SearchSource string
+
+const (
+	SearchSourceLocal      SearchSource = "local"
+	SearchSourceHomeserver SearchSource = "homeserver"
+)
+
 type SearchRequest struct {
+	Source       SearchSource
 	Query        string
 	RoomID       string
 	Sender       string
@@ -21,6 +29,7 @@ type SearchRequest struct {
 type SearchResult struct {
 	RoomID  string
 	Message Message
+	Context []Message
 }
 
 type SearchPage struct {

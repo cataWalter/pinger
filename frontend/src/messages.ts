@@ -1,5 +1,6 @@
 import { type Member, type Message } from '../bindings/mychat/desktop/models.js'
 import { type ChatExportState } from './appTypes'
+import { i18n } from './i18n'
 
 export function newestPersistentMessage(messages: Message[]) {
   for (let index = messages.length - 1; index >= 0; index--) {
@@ -21,10 +22,13 @@ export function formatTypingStatus(userIDs: string[], members: Member[], message
     const senderName = messages.find((message) => message.sender === userID && message.senderName.trim())?.senderName.trim()
     if (senderName && !isMatrixUserID(senderName)) return senderName
     const roomName = directRoomName.trim()
-    return roomName && !isMatrixUserID(roomName) ? roomName : 'Someone'
+    return roomName && !isMatrixUserID(roomName) ? roomName : i18n.t('workspaceStatus.someone')
   })
-  if (names.length === 1) return `${names[0]} is typing`
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are typing`
+  if (names.length === 1) return i18n.t('workspaceStatus.typingOne', { name: names[0] })
+  const joinedNames = names.length === 2
+    ? `${names[0]} ${i18n.t('workspaceStatus.conjunction')} ${names[1]}`
+    : `${names.slice(0, -1).join(', ')} ${i18n.t('workspaceStatus.conjunction')} ${names[names.length - 1]}`
+  return i18n.t('workspaceStatus.typingMany', { names: joinedNames })
 }
 
 export function newestOtherAvatar(messages: Message[], currentUserID: string) {
@@ -39,16 +43,24 @@ export function describeError(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
 
+export function describeSendError(error: unknown) {
+  return i18n.t('workspace.errors.sendFailed', { details: describeError(error) })
+}
+
+export function describeUploadError(error: unknown) {
+  return i18n.t('workspace.errors.uploadFailed', { details: describeError(error) })
+}
+
 export function chatExportStatusText(state: ChatExportState) {
-  if (state.stage === 'finishing') return 'Writing text file'
-  if (state.stage === 'history') return 'Reading room history'
-  return 'Starting export'
+  if (state.stage === 'finishing') return i18n.t('workspaceStatus.writingTextFile')
+  if (state.stage === 'history') return i18n.t('workspaceStatus.readingRoomHistory')
+  return i18n.t('workspaceStatus.startingExport')
 }
 
 export function displayMessageBody(message: Message) {
-  if (message.redacted) return 'Message removed'
+  if (message.redacted) return i18n.t('workspaceStatus.messageRemoved')
   if (message.decryptionError || /^\s*Decrypting message from .+ failed, waiting for sender to re-send\b/i.test(message.body)) {
-    return "This message couldn't be opened. Ask the sender to resend it."
+    return i18n.t('workspaceStatus.messageUnavailable')
   }
   return message.body
 }

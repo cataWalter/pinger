@@ -56,12 +56,21 @@ type aiChatRequest struct {
 	Stop               []string          `json:"stop,omitempty"`
 	ResponseFormat     json.RawMessage   `json:"response_format,omitempty"`
 	ChatTemplateKwargs map[string]any    `json:"chat_template_kwargs,omitempty"`
+	Reasoning          map[string]any    `json:"reasoning,omitempty"`
 }
 
 type aiChatChoice struct {
 	Message struct {
-		Content string `json:"content"`
+		Content          string `json:"content"`
+		ReasoningContent string `json:"reasoning_content"`
+		Reasoning        string `json:"reasoning"`
 	} `json:"message"`
+	FinishReason string `json:"finish_reason"`
+}
+
+// hasReasoning reports whether the server returned hidden reasoning text alongside the reply.
+func (c aiChatChoice) hasReasoning() bool {
+	return c.Message.ReasoningContent != "" || c.Message.Reasoning != ""
 }
 
 type aiChatResponse struct {

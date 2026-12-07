@@ -74,7 +74,6 @@ type Client struct {
 	closeOnce       sync.Once
 	eventMu         sync.Mutex
 	sendMu          sync.Mutex
-	scheduledSends  map[string]chan error
 	startMu         sync.Mutex
 	directChatMu    sync.Mutex
 	slidingSyncMu   sync.RWMutex

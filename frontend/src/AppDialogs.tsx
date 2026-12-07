@@ -11,12 +11,12 @@ import { DialogPresence } from './DialogPresence'
 import { useOverlays } from './AppDomainContexts'
 import { useSettings } from './SettingsContext'
 import { useQuickSwitcherOpen } from './uiOverlayStore'
-import { SettingsDialog, AIResultDialogs, ScheduledJobsDialog, ScheduledDraftDialog, MediaApprovalDialog, GeneratedImageDialog, LeaveRoomDialog, RedactDialog, ForwardMessageDialog, MediaGalleryDialog, ImproveDraftDialog } from './appLazyDialogs'
+import { SettingsDialog, AIResultDialogs, MediaApprovalDialog, GeneratedImageDialog, LeaveRoomDialog, RedactDialog, ForwardMessageDialog, MediaGalleryDialog, ImproveDraftDialog } from './appLazyDialogs'
 
 export const AppDialogs = memo(function AppDialogs() {
   const app = useOverlays()
   const { settingsOpen, settingsTab } = useSettings()
-  const { acceptAIResult, activeAccountID, activeThread, agentEditor, agentSettingsError, aiEnabled, aiPanel, analyzeWithLanguageTutor, applyImprovedDraft, approveGeneratedImage, archiveInactiveRooms, audioInputDevices, busy, closeAIResult, closeImproveDraft, closeLanguageTutor, closeMediaGallery, confirmMessageForward, createAgentProfile, deleteAgentProfile, editTarget, forwardBusy, forwardError, forwardTargetRoomID, forwardingMessage, generatedImageReview, historyRevision, inferChatGoal, improveDraft, inviteToSelectedRoom, languageRoles, languageTutorState, leaveConfirmOpen, leaveRoomError, leaveSelectedRoom, leavingRoom, manageScheduledJob, mediaApproval, mediaGalleryError, mediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryOpen, mediaGalleryScanned, messages, openMediaGallery, persistRoomAgents, preferences, profilePhotoPreview, quickSwitcherIndex, quickSwitcherInputRef, quickSwitcherQuery, quickSwitcherRooms, redactMessage, redactTarget, regenerateAIResult, resetAccountWorkspace, resolveMediaApproval, roomAgents, roomChatGoal, roomDrafts, roomInfoOpen, roomMembers, roomMembersError, roomMembersLoading, rooms, runImproveDraft, saveAgentProfile, saveChatGoal, scheduleTimeSuggestions, scheduledBusyID, scheduledDialogError, scheduledDraft, scheduledDueAt, scheduledJobs, scheduledJobsError, scheduledJobsOpen, scheduledLoading, scheduledSaving, scheduledTimes, selectedAudioInputDeviceId, selectedRoom, selectedRoomID, sendAIFollowUp, setAIFollowUp, setAgentEditor, setAgentSettingsError, setForwardTargetRoomID, setForwardingMessage, setGeneratedImageReview, setImproveDraftGoal, setLeaveConfirmOpen, setLeaveRoomError, setMediaGalleryFilter, setOpenThread, setPreference, setPreferenceWithTransition, setPreferences, setProfilePhotoPreview, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRedactTarget, setRoomInfoOpen, setScheduledDraft, setScheduledDueAt, setScheduledJobsOpen, setScheduledTimes, setSettingsOpen, setSettingsTab, setStagedAttachments, showRoom, snapshot, snippets, stopAIRequest, stopImproveReview, submitScheduledDraft, uiOverlayStore, updateSnippets, useLanguageTutorDraft } = app
+  const { acceptAIResult, activeAccountID, activeThread, agentEditor, agentSettingsError, aiEnabled, aiPanel, analyzeWithLanguageTutor, applyImprovedDraft, approveGeneratedImage, archiveInactiveRooms, audioInputDevices, busy, closeAIResult, closeImproveDraft, closeLanguageTutor, closeMediaGallery, confirmMessageForward, createAgentProfile, deleteAgentProfile, editTarget, forwardBusy, forwardError, forwardTargetRoomID, forwardingMessage, generatedImageReview, historyRevision, inferChatGoal, improveDraft, inviteToSelectedRoom, languageRoles, languageTutorState, leaveConfirmOpen, leaveRoomError, leaveSelectedRoom, leavingRoom, mediaApproval, mediaGalleryError, mediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryOpen, mediaGalleryScanned, messages, openMediaGallery, persistRoomAgents, preferences, profilePhotoPreview, quickSwitcherIndex, quickSwitcherInputRef, quickSwitcherQuery, quickSwitcherRooms, redactMessage, redactTarget, regenerateAIResult, resetAccountWorkspace, resolveMediaApproval, roomAgents, roomChatGoal, roomDrafts, roomInfoOpen, roomMembers, roomMembersError, roomMembersLoading, rooms, runImproveDraft, saveAgentProfile, saveChatGoal, selectedAudioInputDeviceId, selectedRoom, selectedRoomID, sendAIFollowUp, setAIFollowUp, setAgentEditor, setAgentSettingsError, setForwardTargetRoomID, setForwardingMessage, setGeneratedImageReview, setImproveDraftGoal, setLeaveConfirmOpen, setLeaveRoomError, setMediaGalleryFilter, setOpenThread, setPreference, setPreferenceWithTransition, setPreferences, setProfilePhotoPreview, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRedactTarget, setRoomInfoOpen, setSettingsOpen, setSettingsTab, setStagedAttachments, showRoom, snapshot, snippets, stopAIRequest, stopImproveReview, uiOverlayStore, updateSnippets, useLanguageTutorDraft } = app
   const quickSwitcherOpen = useQuickSwitcherOpen(uiOverlayStore)
   return (
     <>
@@ -87,37 +87,6 @@ export const AppDialogs = memo(function AppDialogs() {
         />
       </Suspense>
     )}
-    </DialogPresence>
-    <DialogPresence open={scheduledJobsOpen}>
-    {scheduledJobsOpen && <Suspense fallback={null}>
-      <ScheduledJobsDialog
-        rooms={rooms}
-        jobs={scheduledJobs}
-        loading={scheduledLoading}
-        error={scheduledJobsError}
-        times={scheduledTimes}
-        setTimes={setScheduledTimes}
-        busyID={scheduledBusyID}
-        onManage={(id, action) => void manageScheduledJob(id, action)}
-        onClose={() => setScheduledJobsOpen(false)}
-      />
-    </Suspense>}
-    </DialogPresence>
-    <DialogPresence open={!!scheduledDraft}>
-    {scheduledDraft && <Suspense fallback={null}>
-      <ScheduledDraftDialog
-        draft={scheduledDraft}
-        rooms={rooms}
-        dueAt={scheduledDueAt}
-        setDueAt={setScheduledDueAt}
-        setDraft={setScheduledDraft}
-        saving={scheduledSaving}
-        error={scheduledDialogError}
-        suggestions={scheduleTimeSuggestions}
-        onSubmit={submitScheduledDraft}
-        onClose={() => setScheduledDraft(null)}
-      />
-    </Suspense>}
     </DialogPresence>
     <DialogPresence open={roomInfoOpen && !!selectedRoom}>
     {roomInfoOpen && selectedRoom && <RoomInfoDialog

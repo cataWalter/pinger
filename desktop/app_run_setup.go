@@ -190,9 +190,6 @@ func startNotifier(ctx context.Context, notifier notifications.Notifier) {
 
 func wireLifecycleHooks(service *AppService, app *application.App) {
 	service.quit = app.Quit
-	service.emitReminder = func(reminder ScheduledJob) {
-		app.Event.Emit(scheduledReminderEventName, reminder)
-	}
 	service.setAutostart = func(enabled bool) error {
 		if enabled {
 			return app.Autostart.Enable()
