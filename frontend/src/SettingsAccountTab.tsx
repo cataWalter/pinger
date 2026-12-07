@@ -5,6 +5,7 @@ import { type Device, type Snapshot } from '../bindings/mychat/desktop/models.js
 import { describeError, preferenceBoolean, requestLocalAsset, Avatar, type PreferenceValues } from './appShared'
 import { activeLocale } from './i18n'
 import { PreferenceToggle, SettingsGroup, SettingsSection } from './SettingsControls'
+import { ErrorNotice } from './ErrorNotice'
 
 type AccountSettingsTabProps = {
   profile: Snapshot['profile']
@@ -110,7 +111,7 @@ export function DevicesSettingsTab({ profile, onClose }: { profile: Snapshot['pr
     <SettingsSection title="Active devices">
       {profile.verified && <button className="settings-command" type="button" disabled={verificationStarting} onClick={() => void startSessionVerification()}><ShieldCheck size={15} />{verificationStarting ? 'Starting verification…' : 'Verify another session'}</button>}
       {devicesLoading && <p className="settings-note">Loading devices…</p>}
-      {devicesError && <p className="settings-error" role="alert">{devicesError}</p>}
+      {devicesError && <ErrorNotice message={devicesError} onDismiss={() => setDevicesError('')} />}
       {!devicesLoading && !devicesError && devices.length === 0 && <p className="settings-note">No devices were returned by the homeserver.</p>}
       {devices.map((device) => (
         <article className="device-row" key={device.id}>

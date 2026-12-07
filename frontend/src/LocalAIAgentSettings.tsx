@@ -8,6 +8,7 @@ import {
     type ChatAgentProfile,
 } from './aiPrompts'
 import { localAIErrorMessage } from './localAIChats'
+import { ErrorNotice } from './ErrorNotice'
 
 type AgentDraft = {
     id: string
@@ -102,7 +103,7 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
                 </button>
             </div>
             <p className="settings-note">Agents give a private model chat a role. Each agent's instructions are sent with its chats. Choose an agent when you start a chat, or set a default for new chats.</p>
-            {status && <p className="settings-note" role="alert">{status}</p>}
+            {status && <ErrorNotice message={status} onDismiss={() => setStatus('')} />}
             <label className="local-ai-default-agent">
                 <span>Default agent for new chats</span>
                 <select

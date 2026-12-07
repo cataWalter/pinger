@@ -504,32 +504,6 @@
   text-align: center;
 }
 
-.inline-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 24px 0;
-  padding: 9px 11px;
-  color: var(--warning);
-  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
-  border: 1px solid color-mix(in srgb, var(--danger) 26%, transparent);
-  border-radius: var(--radius-sm);
-  font-size: 0.6875rem;
-}
-
-.inline-error svg {
-  flex: 0 0 auto;
-}
-
-.inline-error button {
-  margin-left: auto;
-  color: inherit;
-  background: none;
-  border: 0;
-  font-size: 1.0625rem;
-  cursor: pointer;
-}
-
 .timeline {
   display: flex;
   flex: 1;
@@ -861,14 +835,6 @@
   background: color-mix(in srgb, var(--on-bubble) 18%, transparent);
 }
 
-.message-link-error {
-  display: block;
-  margin-top: 6px;
-  color: var(--danger);
-  font-size: 0.6875rem;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 520px) {
   .message-translation {
     padding: 7px 8px;
@@ -877,10 +843,6 @@
   .message-translation p {
     font-size: 0.6875rem;
   }
-}
-
-.message-row.is-own .message-link-error {
-  color: color-mix(in srgb, var(--on-bubble) 85%, var(--danger));
 }
 
 .message-row.is-own .message-body {

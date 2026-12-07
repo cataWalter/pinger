@@ -430,18 +430,50 @@ a:focus-visible,
   color: var(--green);
 }
 
-.form-error {
+.error-notice {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: var(--warning);
+  padding: 9px 11px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--danger) 26%, transparent);
+  border-radius: var(--radius-sm);
   font-size: 0.75rem;
   line-height: 1.45;
 }
 
-.form-error svg {
+.error-notice > svg {
   flex: 0 0 auto;
-  margin-top: 1px;
+  margin-top: 2px;
+}
+
+.error-notice-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.error-notice-action {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  color: inherit;
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-xs);
+  font: inherit;
+  cursor: pointer;
+}
+
+.error-notice-dismiss {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .auth-side {
@@ -866,14 +898,6 @@ a:focus-visible,
   background: #29323c;
 }
 
-.code-copy-error {
-  display: block;
-  padding: 4px 10px 7px;
-  color: #ff9585;
-  font-size: 0.5625rem;
-  overflow-wrap: anywhere;
-}
-
 .media-reveal {
   max-width: 100%;
   padding: 0;
@@ -1025,12 +1049,6 @@ a:focus-visible,
 .voice-speed:hover {
   color: var(--accent);
   border-color: var(--accent);
-}
-
-.media-error {
-  color: var(--warning);
-  font-size: 0.625rem;
-  overflow-wrap: anywhere;
 }
 
 .media-viewer-scrim {

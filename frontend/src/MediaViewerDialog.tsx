@@ -6,6 +6,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { matrixMediaPreviewURL, matrixMediaURL, matrixMXCMediaURL } from './ChatMediaRenderer'
 import { DialogSurface } from './DialogSurface'
+import { ErrorNotice } from './ErrorNotice'
 import { mediaGalleryCategory } from './mediaGallery'
 import { describeError } from './messages'
 import { clampMediaPan, clampMediaZoom, MAX_MEDIA_ZOOM, MIN_MEDIA_ZOOM, stepMediaZoom, zoomAroundPointer, type MediaNavigation, type MediaPoint } from './mediaViewer'
@@ -373,7 +374,7 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
         </header>
         {copyFeedback && <span className="media-viewer-feedback" role="status">{copyFeedback}</span>}
         {savedPath && <span className="media-viewer-feedback" role="status"><SavedMediaPath path={savedPath} onError={setActionError} /></span>}
-        {actionError && <span className="media-error" role="alert">{actionError}</span>}
+        {actionError && <ErrorNotice message={actionError} onDismiss={() => setActionError('')} />}
         <div
           className={`media-viewer-image-wrap${view.zoom > MIN_MEDIA_ZOOM ? ' is-zoomed' : ''}${panning ? ' is-panning' : ''}`}
           ref={wrapRef}
@@ -384,7 +385,7 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
         >
           {failed || !src
             ? <div className="media-viewer-error">
-              <p className="media-error" role="alert">{t(isVideo ? 'workspaceDialogTools.videoCouldNotPlay' : 'workspaceDialogTools.imageCouldNotLoad')}</p>
+              <ErrorNotice message={t(isVideo ? 'workspaceDialogTools.videoCouldNotPlay' : 'workspaceDialogTools.imageCouldNotLoad')} />
               <button className="media-load" type="button" onClick={retryMedia}><RotateCcw size={14} />{t('workspaceDialogTools.retryMedia', { media: mediaNoun })}</button>
             </div>
             : isVideo

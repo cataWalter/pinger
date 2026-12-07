@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, Sparkles, X } from 'lucide-react'
 import { MAX_CHAT_GOAL_LENGTH } from './aiPrompts'
 import { isApplePlatform } from './dom'
+import { ErrorNotice } from './ErrorNotice'
 
 export type SuggestedReplyOption = {
   tone: string
@@ -160,7 +161,7 @@ export function SuggestedRepliesPicker({ state, hasDraft, explanationLanguage, c
             <button type="button" className="composer-assist-button" onClick={() => setEditingGoal(false)}>Cancel goal</button>
             <button type="button" className="composer-assist-button" disabled={savingGoal || goalDraft.trim() === chatGoal.trim()} onClick={() => void saveGoal()}>{savingGoal ? 'Saving…' : 'Save goal'}</button>
           </div>
-          {goalError && <p className="suggested-replies-status" role="alert">{goalError}</p>}
+          {goalError && <ErrorNotice message={goalError} onDismiss={() => setGoalError('')} />}
         </div>
       )}
       {loading && (
@@ -197,7 +198,7 @@ export function SuggestedRepliesPicker({ state, hasDraft, explanationLanguage, c
       )}
       {state.status === 'error' && (
         <div className="suggested-replies-body">
-          <p className="suggested-replies-status" role="alert">{state.error}</p>
+          <ErrorNotice message={state.error} />
           <button type="button" className="composer-assist-button" onClick={regenerate}><RefreshCw size={12} /><span>Try again</span></button>
         </div>
       )}

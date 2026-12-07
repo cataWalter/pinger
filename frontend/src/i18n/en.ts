@@ -236,6 +236,16 @@ const en = {
     selectRoomBeforeUpload: 'Select a room before uploading files.',
     attachmentTooLarge: '{{name}} cannot exceed 50 MiB.',
   },
+  notificationAlerts: {
+    newMessage: 'New message',
+    newActivity: 'New activity',
+    batch_one: '{{count}} new message',
+    batch_other: '{{count}} new messages',
+    batchFrom_one: '{{count}} new message from {{senders}}',
+    batchFrom_other: '{{count}} new messages from {{senders}}',
+    stillUnreadTitle: 'Still unread · {{room}}',
+    stillUnreadBody: 'You still have unread messages.',
+  },
   workspace: {
     connection: {
       browserOffline: 'No internet connection. Pinger will reconnect automatically.',

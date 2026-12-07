@@ -73,6 +73,7 @@ export const settingsEntries: SettingsEntry[] = [
   { id: 'notifications.direct', tab: 'Notifications', title: 'Direct message alerts', description: 'Alert for one-to-one chats.', keywords: 'notification dm direct message' },
   { id: 'notifications.mentions', tab: 'Notifications', title: 'Mention alerts', description: 'Alert when someone mentions you.', keywords: 'notification mention' },
   { id: 'notifications.group', tab: 'Notifications', title: 'Group message alerts', description: 'Alert for group chats.', keywords: 'notification group room' },
+  { id: 'notifications.badge', tab: 'Notifications', title: 'Show unread count on app icon', description: 'Show the unread message count on the Dock or taskbar icon. On by default.', keywords: 'badge dock taskbar unread count icon' },
   { id: 'notifications.sound-direct', tab: 'Notifications', title: 'Direct message tone', description: 'Sound played for this kind of alert.', keywords: 'sound tone direct chime' },
   { id: 'notifications.sound-mention', tab: 'Notifications', title: 'Mention tone', description: 'Sound played for this kind of alert.', keywords: 'sound tone mention chime' },
   { id: 'notifications.sound-group', tab: 'Notifications', title: 'Group message tone', description: 'Sound played for this kind of alert.', keywords: 'sound tone group chime' },

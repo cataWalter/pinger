@@ -3,6 +3,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import type { LinkPreview } from '../bindings/mychat/desktop/models.js'
 import { matrixMXCMediaURL } from './ChatMediaRenderer'
 import { diskCacheModeEnabled } from './dom'
+import { ErrorNotice } from './ErrorNotice'
 
 const MAX_CACHED_PREVIEWS = 200
 const previewRequests = new Map<string, Promise<LinkPreview | null>>()
@@ -105,7 +106,7 @@ export function LinkPreviewCard({ url, showImage }: { url: string; showImage: bo
         </span>
         {image && <img className="link-preview-image" src={image} alt="" loading="lazy" decoding="async" />}
       </a>
-      {linkError && <span className="message-error" role="alert">{linkError}</span>}
+      {linkError && <ErrorNotice message={linkError} onDismiss={() => setLinkError('')} />}
     </>
   )
 }

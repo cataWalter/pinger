@@ -206,4 +206,33 @@ describe('batch suggested replies for unanswered chats', () => {
     expect(await screen.findByText('All chats have suggestions')).toBeTruthy()
     expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1)
   })
+
+  it('drafts replies when a message arrives in an unanswered chat, before the chat is opened', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({
+      ...snapshot,
+      rooms: [room, { ...secondRoom, unanswered: true, needsReply: true }],
+      preferences: { 'ai.endpoint': 'http://localhost:8080' },
+    })
+    render(<App />)
+
+    expect(await screen.findByText('latest message')).toBeTruthy()
+    harness.eventHandlers.get('matrix:batch_update')?.({
+      data: {
+        new_messages: [{ roomId: secondRoom.id, message: message('$arrival', 'are you free today?', Date.now()) }],
+        read_receipts: [],
+        typing_updates: [],
+        room_deltas: [],
+      },
+    })
+
+    await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    expect(harness.service.AISuggestReplies.mock.calls[0][0]).toBe(secondRoom.id)
+
+    await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
+    await user.click(screen.getByRole('button', { name: /Second room/ }))
+    const picker = await screen.findByRole('group', { name: 'Suggested replies' })
+    expect(within(picker).getByRole('button', { name: /Sounds good!/ })).toBeTruthy()
+    expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1)
+  }, 10000)
 })

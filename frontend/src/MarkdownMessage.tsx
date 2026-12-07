@@ -1,6 +1,7 @@
 import { Call, Clipboard } from '@wailsio/runtime'
 import { isValidElement, memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy } from 'lucide-react'
+import { ErrorNotice } from './ErrorNotice'
 import ReactMarkdown from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeKatex from 'rehype-katex'
@@ -76,14 +77,14 @@ function MarkdownMessage({ body, className = 'message-body', lowSpec = false }: 
                 </button>
               </div>
               <pre>{children}</pre>
-              {copyError && <span className="code-copy-error" role="status">{copyError}</span>}
+              {copyError && <ErrorNotice message={copyError} onDismiss={() => setCopyError('')} />}
             </div>
           },
         }}
       >
         {body}
       </ReactMarkdown>
-      {linkError && <span className="message-link-error" role="status">{linkError}</span>}
+      {linkError && <ErrorNotice message={linkError} onDismiss={() => setLinkError('')} />}
     </div>
   )
 }

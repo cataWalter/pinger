@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowDown, Check, ChevronDown, CircleAlert, Download, Eye, EyeOff, LockKeyhole, MessageCircleMore, ShieldCheck } from 'lucide-react'
+import { ArrowDown, Check, ChevronDown, Download, Eye, EyeOff, LockKeyhole, MessageCircleMore, ShieldCheck } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { describeError } from './appShared'
+import { ErrorNotice } from './ErrorNotice'
 
 function AuthSide() {
   return (
@@ -23,7 +24,7 @@ export function BootScreen({ error }: { error: string }) {
         <span className="boot-mark" aria-hidden="true"><MessageCircleMore size={26} /></span>
       </div>
       <span className="boot-wordmark">Pinger</span>
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorNotice message={error} />}
     </main>
   )
 }
@@ -74,7 +75,7 @@ export function SignInScreen({ homeserver, setHomeserver, username, setUsername,
               </button>
             </div>
           </div>
-          {error && <div className="form-error" role="alert"><CircleAlert size={16} />{error}</div>}
+          {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
           <button className="primary-button auth-submit" type="submit" disabled={busy}>
             {busy ? 'Connecting…' : 'Continue'}
             {!busy && <ArrowDown className="button-arrow" size={17} />}
@@ -125,7 +126,7 @@ export function DeviceVerificationScreen({ recoveryKey, setRecoveryKey, error, b
             <span>Recovery key or passphrase</span>
             <input value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} type="password" autoComplete="off" required />
           </label>
-          {error && <div className="form-error" role="alert"><CircleAlert size={16} />{error}</div>}
+          {error && <ErrorNotice message={error} />}
           <button className="primary-button auth-submit" type="submit" disabled={busy}>
             {busy ? 'Verifying…' : 'Verify device'}
             {!busy && <ShieldCheck size={17} />}

@@ -10,6 +10,7 @@ import { observeMediaVisibility } from './avatar'
 import { describeError } from './messages'
 import { formatBytes } from './format'
 import { primaryShiftShortcutLabel } from './actionMenu'
+import { ErrorNotice } from './ErrorNotice'
 
 function clampedAspectRatio(width: number, height: number, fallback?: string) {
   if (width > 0 && height > 0) {
@@ -272,7 +273,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
         <small>{aiEnabled ? 'Audio is transcribed by the local AI endpoint on this computer.' : 'Set a local AI endpoint in Settings > AI to transcribe audio.'}</small>
       </div>}
       {transcriptionLoading && <p className="audio-transcription-status" role="status">Transcribing audio…</p>}
-      {transcriptionError && <span className="media-error" role="alert">{transcriptionError}</span>}
+      {transcriptionError && <ErrorNotice message={transcriptionError} onDismiss={() => setTranscriptionError('')} />}
       {transcription && <section className="audio-transcript" aria-label="Audio transcript">
         <header className="audio-transcript-header">
           <strong>Transcript</strong>
@@ -310,7 +311,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
           </div>
         </button>
       )}
-      {error && <span className="media-error" role="status">{error}</span>}
+      {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
       {source && isImage && !manualImage && <div className={`media-frame is-image${imageLoaded ? ' is-loaded' : ''}`} style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}>
         {previewRetrying && <div className="media-status-card" role="status"><span className="loading-mark" />Retrying image…</div>}
         {previewFailed && <button className="media-load media-retry-card" type="button" onClick={retryPreview}><RotateCcw size={15} />Retry image</button>}

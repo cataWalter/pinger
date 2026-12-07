@@ -3,6 +3,7 @@ import { FileText, ImagePlus, Paperclip, Send, Square, X } from 'lucide-react'
 import type { LocalAIChatAttachment } from '../bindings/mychat/desktop/models.js'
 import { LOCAL_AI_ATTACHMENT_LIMIT, LOCAL_AI_ATTACHMENT_ACCEPT } from './localAIChats'
 import { localAIImageURL } from './localAIChatUtils'
+import { ErrorNotice } from './ErrorNotice'
 
 type LocalAIComposerProps = {
   composerRef: RefObject<HTMLTextAreaElement | null>
@@ -51,7 +52,7 @@ export default function LocalAIComposer({
 }: LocalAIComposerProps) {
   return (
     <form className="local-ai-composer" onSubmit={onSubmit}>
-      {composerError && <p className="local-ai-composer-error" role="alert">{composerError}</p>}
+      {composerError && <ErrorNotice message={composerError} />}
       {runElsewhere && <p className="local-ai-notice" role="status">AI is replying in another chat.</p>}
       {imageElsewhere && <p className="local-ai-notice" role="status">Image generation is running in another chat.</p>}
       <div className="local-ai-composer-row">

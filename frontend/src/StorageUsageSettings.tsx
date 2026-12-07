@@ -8,6 +8,7 @@ import { describeError, formatBytes, preferenceString } from './appShared'
 import { SettingRow, SettingsAdvanced, SettingsSection } from './SettingsControls'
 import { storageMediaOptions, storageAgeOptions, storageChatLimit } from './storageSettingsConstants'
 import { RecentMessagesExport } from './RecentMessagesExport'
+import { ErrorNotice } from './ErrorNotice'
 
 export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
   preferences?: Record<string, unknown>
@@ -89,7 +90,7 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
       </>}
       {cleanupStatus && <p className="settings-note" role="status">{cleanupStatus}</p>}
       {storageLoading && <p className="settings-note">Reading storage usage…</p>}
-      {storageError && <p className="settings-error" role="alert">{storageError}</p>}
+      {storageError && <ErrorNotice message={storageError} onDismiss={() => setStorageError('')} />}
       {storage && <div className="storage-summary">
         <div><HardDrive size={16} /><span>Matrix database</span><strong>{formatBytes(storage.database.databaseBytes)}</strong></div>
         <div><HardDrive size={16} /><span>Database WAL</span><strong>{formatBytes(storage.database.walBytes)}</strong></div>
@@ -183,7 +184,7 @@ export function ChatStorageSettings() {
       <h4>Storage by chat</h4>
       <p className="settings-note">Text sizes are approximate. Cleanup removes cached media files only; messages are not removed.</p>
       {loading && <p className="settings-note">Reading chat storage…</p>}
-      {error && <p className="settings-error" role="alert">{error}</p>}
+      {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
       {!loading && !error && rows.length === 0 && <p className="settings-note">No chats have stored messages on this device yet.</p>}
       {rows.length > 0 && (
         <table className="storage-table" aria-label="Storage used by each chat">

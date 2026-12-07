@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH } from './aiPrompts'
 import type { LocalAIAgentDraft } from './localAIChatTypes'
+import { ErrorNotice } from './ErrorNotice'
 
 type LocalAIAgentFormProps = {
   agentDraft: LocalAIAgentDraft
@@ -41,7 +42,7 @@ export default function LocalAIAgentForm({ agentDraft, agentError, busy, savingA
           onChange={(event) => onChange({ ...agentDraft, instructions: event.currentTarget.value })}
         />
       </label>
-      {agentError && <p className="local-ai-composer-error" role="alert">{agentError}</p>}
+      {agentError && <ErrorNotice message={agentError} />}
       <div className="ai-settings-actions">
         <button className="settings-command" type="button" onClick={onCancel}>Cancel</button>
         <button className="settings-command" type="submit" disabled={busy || savingAgent || agentDraft.name.trim() === '' || agentDraft.instructions.trim() === ''}>Save agent</button>

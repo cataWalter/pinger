@@ -3,6 +3,7 @@ import { Loader2, Pause, Play } from 'lucide-react'
 import { WAVEFORM_BARS, decodeWaveformPeaks, placeholderWaveform } from './audioWaveform'
 import { decodeOggOpusToWavURL } from './audioFallback'
 import { diskCacheModeEnabled } from './dom'
+import { ErrorNotice } from './ErrorNotice'
 
 const PLAYBACK_RATES = [1, 1.5, 2]
 const SEEK_STEP_SECONDS = 5
@@ -279,7 +280,7 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
           if (event.currentTarget.error?.code !== MEDIA_ERR_SRC_NOT_SUPPORTED) setPlayerError('This audio file could not be played.')
         }}
       />
-      {playerError && <span className="media-error" role="status">{playerError}</span>}
+      {playerError && <ErrorNotice message={playerError} onDismiss={() => setPlayerError('')} />}
     </div>
   )
 }

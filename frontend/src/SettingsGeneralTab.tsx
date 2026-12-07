@@ -7,6 +7,7 @@ import { builtInQuickReactions } from './appConstants'
 import { customQuickReactionsError } from './preferences'
 import { describeError, preferenceBoolean, preferenceString } from './appShared'
 import { PreferenceToggle, SettingRow, SettingsGroup, SettingsSection, type PreferenceTabProps } from './SettingsControls'
+import { ErrorNotice } from './ErrorNotice'
 
 function defaultReactionChoices(saved: string) {
   return builtInQuickReactions.includes(saved) ? builtInQuickReactions : [saved, ...builtInQuickReactions]
@@ -16,7 +17,7 @@ function CustomQuickReactionsRow({ value, onCommit }: { value: string; onCommit:
   const [draft, setDraft] = useState(value)
   const [error, setError] = useState('')
   return (
-    <SettingRow label="Custom quick reactions" hint={error ? <span className="settings-error" role="alert">{error}</span> : 'Up to 6 emoji, separated by spaces.'}>
+    <SettingRow label="Custom quick reactions" hint={error ? <ErrorNotice message={error} onDismiss={() => setError('')} /> : 'Up to 6 emoji, separated by spaces.'}>
       <input
         type="text"
         aria-label="Custom quick reactions"
@@ -101,7 +102,7 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
             {downloadFolder && <button type="button" className="settings-command" onClick={() => onPreferenceChange('downloads.folder', '')}>Use default</button>}
           </span>
         </SettingRow>
-        {downloadError && <p className="settings-error" role="alert">{downloadError}</p>}
+        {downloadError && <ErrorNotice message={downloadError} onDismiss={() => setDownloadError('')} />}
         <PreferenceToggle label="Ask where to save each download" checked={preferenceBoolean(preferences, 'downloads.ask_each_time')} onChange={(value) => onPreferenceChange('downloads.ask_each_time', value)} />
       </SettingsGroup>
 
@@ -148,7 +149,7 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
         <SettingRow label="Inactive room age" hint="Archive rooms without activity for this long.">
           <input type="number" min="1" max="3650" step="1" value={archiveAgeDraft} aria-label="Inactive room age" aria-invalid={Boolean(archiveAgeError)} onChange={(event) => { setArchiveAgeDraft(event.target.value); setArchiveAgeError('') }} onBlur={() => saveArchiveAge(archiveAgeDraft)} />
         </SettingRow>
-        {archiveAgeError && <p className="form-error" role="alert">{archiveAgeError}</p>}
+        {archiveAgeError && <ErrorNotice message={archiveAgeError} onDismiss={() => setArchiveAgeError('')} />}
         <button className="settings-command" type="button" onClick={() => void onArchiveInactiveRooms()}><Archive size={15} />Archive inactive rooms</button>
       </SettingsGroup>
 
