@@ -9,7 +9,7 @@ import type { VolatileAIDraftState } from './volatileAIDrafts'
 import type { VolatileSuggestedRepliesState } from './volatileSuggestedReplies'
 
 export function useAuthFormState(app: ReturnType<typeof useShellState> & VolatileAIDraftState & VolatileSuggestedRepliesState) {
-  const { captureKind, scheduledNoticeTimerRef, selectedRoomID, snapshot, undoToastTimerRef, voiceCaptureStatus, workspaceGenerationRef } = app
+  const { captureKind, scheduledNoticeTimerRef, selectedRoomID, snapshot, undoToastTimerRef, voiceCaptureStatus } = app
   const [audioInputDevices, setAudioInputDevices] = useState<MediaDeviceInfo[]>([])
   const [selectedAudioInputDeviceId, setSelectedAudioInputDeviceId] = useState<string>(preferenceString(snapshot?.preferences ?? {}, 'audio.input_device', ''))
   // The unread count is captured when a room opens, so the divider stays put after the room is marked read.
@@ -31,7 +31,7 @@ export function useAuthFormState(app: ReturnType<typeof useShellState> & Volatil
     setError: setScheduledJobsError,
     refresh: refreshScheduledJobs,
     openDialog: openScheduledJobs,
-  } = useScheduledJobs(workspaceGenerationRef)
+  } = useScheduledJobs()
   const selectedRoomRef = useRef('')
   const roomListRef = useRef<HTMLElement | null>(null)
   const editTargetRef = useRef<Message | null>(null)
