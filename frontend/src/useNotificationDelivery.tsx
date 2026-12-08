@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
-import { type MatrixUpdate, type MatrixNotification, type PreferenceValues, describeError, preferenceBoolean, preferenceString, preferenceNumber, notificationAllowed, notificationText, detectOneTimeCode, type NotificationText } from './appShared'
+import { type MatrixUpdate, type MatrixNotification, type PreferenceValues, describeError, preferenceBoolean, preferenceString, preferenceNumber, notificationAllowed, notificationSoundEnabled, notificationText, detectOneTimeCode, type NotificationText } from './appShared'
 import { i18n } from './i18n'
 import { unreadBadgeCount } from './notifications'
 import type { useAccountWorkspace } from './useAccountWorkspace'
@@ -16,15 +16,15 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
       : preferencesRef.current
   }
 
-  function notificationRoomIsSelected(notification: MatrixNotification) {
-    return (!notification.accountId || notification.accountId === matrixUpdateHandlersRef.current.activeAccountID) && notification.roomId === selectedRoomRef.current
+  function notificationRoomIsVisible(notification: MatrixNotification) {
+    return (!notification.accountId || notification.accountId === matrixUpdateHandlersRef.current.activeAccountID) && notification.roomId === selectedRoomRef.current && document.hasFocus()
   }
 
   function deliverMatrixNotifications(update: MatrixUpdate) {
     for (const item of update.notifications ?? []) {
       const notification = { ...item, accountId: item.accountId ?? update.accountId, preferences: update.notificationPreferences }
       const currentPreferences = notificationPreferences(notification)
-      if (!notificationAllowed(currentPreferences, notification.roomId, notification.category) || notificationRoomIsSelected(notification)) continue
+      if (!notificationAllowed(currentPreferences, notification.roomId, notification.category) || notificationRoomIsVisible(notification)) continue
       if (preferenceBoolean(currentPreferences, 'notifications.only_when_unfocused', true) && document.hasFocus()) continue
       const oneTimeCode = detectOneTimeCode(notification.body)
       if (oneTimeCode && preferenceBoolean(currentPreferences, 'notifications.otp_copy')) {
@@ -42,6 +42,7 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
 
   function deliverNotification(preferences: PreferenceValues, notification: MatrixNotification, text: NotificationText, scheduleRepeat = true) {
     if (nativeNotificationsRef.current) {
+      // The banner carries the alert sound, so no in-app tone plays for it.
       void AppService.SendNotification({
         title: text.title,
         subtitle: text.subtitle,
@@ -49,10 +50,8 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
         roomId: notification.roomId,
         accountId: notification.accountId ?? '',
         senderAvatar: preferenceString(preferences, 'notifications.privacy', 'Sender and message preview') === 'Hidden content' ? '' : notification.senderAvatar ?? '',
+        sound: notificationSoundEnabled(preferences, notification.category),
       })
-        .then((delivered) => {
-          if (delivered) playNotificationAlert(preferences, notification.category)
-        })
         .catch((notificationError: unknown) => setError(describeError(notificationError)))
     } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
@@ -87,7 +86,7 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
     if (!batch || batch.notifications.length === 0) return
     const [first] = batch.notifications
     const preferences = notificationPreferences(first)
-    if (notificationRoomIsSelected(first)) return
+    if (notificationRoomIsVisible(first)) return
     if (!notificationAllowed(preferences, first.roomId, first.category)) return
     if (batch.notifications.length === 1) {
       deliverNotification(preferences, first, notificationText(preferences, first, notificationRoomName(first)))
@@ -118,7 +117,7 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
       reminders.delete(key)
       const current = notificationPreferences(notification)
       const room = roomsRef.current.find((item) => item.id === notification.roomId)
-      if (!room || (room.unread <= 0 && !room.markedUnread) || notificationRoomIsSelected(notification)) return
+      if (!room || (room.unread <= 0 && !room.markedUnread) || notificationRoomIsVisible(notification)) return
       if (!notificationAllowed(current, notification.roomId, notification.category)) return
       const roomName = notificationRoomName(notification)
       const hidden = preferenceString(current, 'notifications.privacy', 'Sender and message preview') === 'Hidden content'
@@ -131,5 +130,5 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
     AppService.SetUnreadBadge(badgeCount).catch((badgeError: unknown) => setError(describeError(badgeError)))
   }, [badgeCount, setError])
   matrixUpdateHandlersRef.current = { archivedPreferenceKey, deliverNotification, queueNotificationBatch, showRoom, deliverMatrixNotifications, activeAccountID }
-  return { ...app, matrixUpdateHandlersRef, notificationPreferences, notificationRoomIsSelected, deliverMatrixNotifications, deliverNotification, queueNotificationBatch, flushNotificationBatch, scheduleRepeatReminder }
+  return { ...app, matrixUpdateHandlersRef, notificationPreferences, notificationRoomIsVisible, deliverMatrixNotifications, deliverNotification, queueNotificationBatch, flushNotificationBatch, scheduleRepeatReminder }
 }

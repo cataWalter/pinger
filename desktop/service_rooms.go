@@ -259,6 +259,7 @@ type NotificationAlert struct {
 	RoomID       string `json:"roomId"`
 	AccountID    string `json:"accountId"`
 	SenderAvatar string `json:"senderAvatar"`
+	Sound        bool   `json:"sound"`
 }
 
 func (s *AppService) SendNotification(alert NotificationAlert) (bool, error) {
@@ -286,6 +287,7 @@ func (s *AppService) SendNotification(alert NotificationAlert) (bool, error) {
 		Body:      body,
 		RoomID:    alert.RoomID,
 		AccountID: alert.AccountID,
+		Sound:     alert.Sound,
 	}
 	avatarPath, cleanup := s.notificationAvatarFile(alert.AccountID, alert.SenderAvatar)
 	defer cleanup()

@@ -147,11 +147,85 @@ describe('room history updates', () => {
       roomId: secondRoom.id,
       accountId: 'acct-1',
       senderAvatar: 'mxc://example.org/alice',
+      sound: false,
     }))
     act(() => {
       harness.eventHandlers.get('notification:open-room')?.({ data: secondRoom.id })
     })
     await waitFor(() => expect(harness.service.History).toHaveBeenCalledWith(secondRoom.id, 0))
+  })
+
+  it('sends alerts for the open room only while Pinger is unfocused', async () => {
+    harness.service.NativeNotificationsSupported.mockResolvedValue(true)
+    harness.service.SendNotification.mockClear()
+    harness.service.Snapshot.mockResolvedValue({
+      ...snapshot,
+      rooms: [room, secondRoom],
+      preferences: { 'notifications.only_when_unfocused': false },
+    })
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    try {
+      render(<App />)
+      expect(await screen.findByText('latest message')).toBeTruthy()
+      act(() => {
+        emitMatrixUpdate({
+          notifications: [{ roomId: room.id, room: room.name, sender: 'Alice', body: 'open room in background', category: 'direct' }],
+        })
+      })
+      await waitFor(() => expect(harness.service.SendNotification).toHaveBeenCalledWith(expect.objectContaining({ roomId: room.id, body: 'open room in background' })))
+
+      harness.service.SendNotification.mockClear()
+      hasFocus.mockReturnValue(true)
+      act(() => {
+        emitMatrixUpdate({
+          notifications: [{ roomId: room.id, room: room.name, sender: 'Alice', body: 'open room in focus', category: 'direct' }],
+        })
+      })
+      expect(harness.service.SendNotification).not.toHaveBeenCalled()
+    } finally {
+      hasFocus.mockRestore()
+    }
+  })
+
+  it('sends the alert sound with the banner and plays no in-app tone', async () => {
+    harness.service.NativeNotificationsSupported.mockResolvedValue(true)
+    harness.service.SendNotification.mockClear()
+    harness.service.SendNotification.mockResolvedValue(true)
+    harness.service.Snapshot.mockResolvedValue({
+      ...snapshot,
+      rooms: [room, secondRoom],
+      preferences: { 'notifications.only_when_unfocused': false, 'notifications.sound': true },
+    })
+    const createOscillator = vi.fn(() => ({
+      type: 'sine',
+      frequency: { setValueAtTime: vi.fn() },
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      onended: null,
+    }))
+    class MockAudioContext {
+      currentTime = 1
+      destination = {}
+      createOscillator = createOscillator
+      createGain = vi.fn(() => ({ gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() }))
+      resume = vi.fn().mockResolvedValue(undefined)
+      close = vi.fn().mockResolvedValue(undefined)
+    }
+    vi.stubGlobal('AudioContext', MockAudioContext)
+    render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+    createOscillator.mockClear()
+    act(() => {
+      emitMatrixUpdate({
+        notifications: [{ roomId: secondRoom.id, room: secondRoom.name, sender: 'Alice', body: 'banner sound', category: 'direct' }],
+      })
+    })
+    await waitFor(() => expect(harness.service.SendNotification).toHaveBeenCalledWith(expect.objectContaining({ body: 'banner sound', sound: true })))
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(createOscillator).not.toHaveBeenCalled()
   })
 
   it('sets the app icon badge to the unread message count across rooms', async () => {
