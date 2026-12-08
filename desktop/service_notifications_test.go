@@ -26,6 +26,20 @@ func TestAppServiceSendNotificationWithoutOpenAccountSendsWithoutAvatar(t *testi
 	}
 }
 
+func TestAppServiceSendNotificationPassesSoundToNotifier(t *testing.T) {
+	notifier := &recordingNotifier{permission: "granted"}
+	service := &AppService{notifier: notifier}
+
+	for _, sound := range []bool{true, false} {
+		if _, err := service.SendNotification(NotificationAlert{Title: "Alice", Body: "hello", Sound: sound}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(notifier.sent) != 2 || !notifier.sent[0].sound || notifier.sent[1].sound {
+		t.Fatalf("sent = %+v, want sound on for the first alert and off for the second", notifier.sent)
+	}
+}
+
 func TestNotificationAvatarExtension(t *testing.T) {
 	tests := map[string][]byte{
 		".png": []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"),

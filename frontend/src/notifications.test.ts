@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { i18n } from './i18n'
-import { notificationText, unreadBadgeCount } from './notifications'
+import { notificationSoundEnabled, notificationText, unreadBadgeCount } from './notifications'
 import { type MatrixNotification, type PreferenceValues } from './appTypes'
 
 const roomWith = (overrides: Partial<Room>) => ({ id: '!room:example.org', unread: 0, muted: false, ...overrides }) as Room
@@ -37,6 +37,20 @@ describe('unreadBadgeCount', () => {
   it('returns zero when the badge preference is disabled', () => {
     const rooms = [roomWith({ unread: 9 })]
     expect(unreadBadgeCount(rooms, { 'notifications.badge': false })).toBe(0)
+  })
+})
+
+describe('notificationSoundEnabled', () => {
+  it.each([
+    ['the sound toggle is off', { 'notifications.sound': false }],
+    ['the volume is zero', { 'notifications.sound': true, 'notifications.volume': 0 }],
+    ['the category tone is Silent', { 'notifications.sound': true, 'notifications.sound_direct': 'Silent' }],
+  ])('is false when %s', (_, preferences) => {
+    expect(notificationSoundEnabled(preferences, 'direct')).toBe(false)
+  })
+
+  it('is true when sound is on with a playable tone', () => {
+    expect(notificationSoundEnabled({ 'notifications.sound': true }, 'direct')).toBe(true)
   })
 })
 

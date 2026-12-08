@@ -117,6 +117,7 @@ export function NotificationsSettingsTab({ preferences, onPreferenceChange }: Pr
             </select>
           </SettingRow>
         ))}
+        <p className="settings-note">Banners play the system notification sound. Only Silent, a volume of 0, or the sound toggle mutes them; the other tones do not change it. Focus or Do Not Disturb can also silence banners.</p>
         <SettingRow label="Sound effects" hint="Chat sounds play while Pinger is focused.">
           <select aria-label="Sound effects" value={preferenceString(preferences, 'sounds.effects', 'Off')} onChange={(event) => onPreferenceChange('sounds.effects', event.target.value)}>
             <option value="Off">Off</option>

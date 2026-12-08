@@ -2,7 +2,7 @@ import { type MatrixNotification, type NotificationText, type PreferenceValues }
 import { notificationTones } from './appConstants'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { i18n } from './i18n'
-import { preferenceBoolean, preferenceString } from './preferences'
+import { preferenceBoolean, preferenceNumber, preferenceString } from './preferences'
 
 export function playNotificationSound(volume: number, tone = 'Chime') {
   const profile = notificationTones[tone]
@@ -42,6 +42,10 @@ export function notificationAllowed(preferences: PreferenceValues, roomID: strin
 export function notificationTone(preferences: PreferenceValues, category: string) {
   const keys: Record<string, string> = { direct: 'notifications.sound_direct', mention: 'notifications.sound_mention', group: 'notifications.sound_group' }
   return preferenceString(preferences, keys[category] ?? 'notifications.sound_mention', 'Chime')
+}
+
+export function notificationSoundEnabled(preferences: PreferenceValues, category: string) {
+  return preferenceBoolean(preferences, 'notifications.sound') && preferenceNumber(preferences, 'notifications.volume', 50) > 0 && Boolean(notificationTones[notificationTone(preferences, category)])
 }
 
 export function notificationText(preferences: PreferenceValues, notification: MatrixNotification, roomName: string): NotificationText {
