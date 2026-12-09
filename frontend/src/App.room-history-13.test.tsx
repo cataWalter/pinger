@@ -182,10 +182,10 @@ describe('room history updates', () => {
     expect(harness.service.React).toHaveBeenCalledTimes(2)
   })
 
-  it('starts a reply on double-click when configured', async () => {
+  it('ignores double-click on a message even if an old double-click setting is saved', async () => {
     harness.service.Snapshot.mockResolvedValue({
       ...snapshot,
-      preferences: { 'messages.double_click': 'Reply' },
+      preferences: { 'messages.double_click': 'React' },
     })
     const { container } = render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
@@ -193,7 +193,8 @@ describe('room history updates', () => {
     const row = container.querySelector<HTMLElement>('[data-event-id="$latest"]')
     if (!row) throw new Error('Missing timeline row for $latest')
     fireEvent.doubleClick(row)
-    expect(await screen.findByText('Replying to Alice')).toBeTruthy()
+    expect(screen.queryByLabelText('Quick reactions')).toBeNull()
+    expect(screen.queryByText('Replying to Alice')).toBeNull()
   })
 
   it('shows the bridge network label only when the setting is on', async () => {

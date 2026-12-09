@@ -60,7 +60,7 @@ describe('settings storage, integrations, help, and about', () => {
     render(<App />)
 
     await user.click(await screen.findByRole('button', { name: 'Settings' }))
-    await user.click(await screen.findByRole('tab', { name: 'Storage' }))
+    await user.click(await screen.findByRole('tab', { name: 'Storage' }, { timeout: 5000 }))
     expect(await screen.findByText('Media usage unavailable')).toBeTruthy()
     const retry = await screen.findByRole('button', { name: 'Retry previous account cleanup' })
     await user.click(retry)

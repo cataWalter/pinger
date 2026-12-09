@@ -89,7 +89,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 A searchable dialog with eight tabs. Press `/` (outside a text field) to jump to the search field. Enter opens the best match, ArrowDown moves into the results, and Escape clears the search. Matching words are highlighted, and each tab shows how many settings match.
 
-- **General** — launch at login, tray behavior (minimize to tray, start minimized, quit on close, menu bar icon), download folder and "ask where to save", double-click action, quick-reaction options, navigation after read/archive, inactive-room age and Archive inactive rooms, voice-note microphone and autoplay.
+- **General** — launch at login, tray behavior (minimize to tray, start minimized, quit on close, menu bar icon), download folder and "ask where to save", quick-reaction options, navigation after read/archive, inactive-room age and Archive inactive rooms, voice-note microphone and autoplay.
 - **Account** — profile details, typing indicators, content blur (read receipts are still sent when you open a room), log out. An advanced section lists active devices with last-seen details (revoke them, or start an emoji comparison with another verified session), device verification status, room-key export/import protected with a passphrase, and detected chat networks (WhatsApp, Telegram, Instagram, Signal, iMessage, Discord, Slack, SMS).
 - **Appearance** — theme, accent, wallpaper, font size, app zoom, message and sidebar layout, link previews, timestamps.
 - **Notifications** — permission, enable/focus, sound and volume, content privacy, per-category alerts and tones, batching, repeat reminder, one-time-code handling, sound effects, and a button that opens the OS notification settings for Pinger.

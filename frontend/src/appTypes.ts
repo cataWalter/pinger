@@ -86,7 +86,6 @@ export type ScheduledDraft =
 export type MediaGalleryFilter = 'all' | 'images' | 'videos' | 'audio' | 'files'
 
 export type TimelineMessageActions = {
-  onDoubleClick: (message: Message) => void
   onOpenContextMenu: (message: Message, x: number, y: number) => void
   onFocusMessage: (eventID: string) => void
   onAudioEnded: (messageID: string) => void

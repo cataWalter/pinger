@@ -67,7 +67,6 @@ export function useAuthFormState(app: ReturnType<typeof useShellState> & Volatil
   const pendingReactionsRef = useRef(new Set<string>())
   const reactionErrorRef = useRef('')
   const timelineMessageActionsRef = useRef<TimelineMessageActions>({
-    onDoubleClick: () => { },
     onOpenContextMenu: () => { },
     onFocusMessage: () => { },
     onAudioEnded: () => { },

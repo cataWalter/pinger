@@ -32,7 +32,6 @@ func TestPreferenceStoreAcceptsNotificationAndReactionSettings(t *testing.T) {
 		{key: "reactions.quick_source", value: "Custom"},
 		{key: "reactions.custom_emojis", value: "\U0001F44D \U0001F389"},
 		{key: "reactions.default_emoji", value: "\U0001F44D"},
-		{key: "messages.double_click", value: "Reply"},
 		{key: "window.start_minimized", value: true},
 		{key: "window.quit_on_close", value: true},
 		{key: "sounds.effects", value: "Sent messages"},
@@ -63,7 +62,6 @@ func TestPreferenceStoreRejectsInvalidNotificationAndReactionSettings(t *testing
 		{key: "reactions.custom_emojis", value: "a b c d e f g"},
 		{key: "reactions.default_emoji", value: ""},
 		{key: "reactions.default_emoji", value: "a b"},
-		{key: "messages.double_click", value: "Edit"},
 		{key: "sounds.effects", value: "Always"},
 	}
 	for _, item := range invalid {

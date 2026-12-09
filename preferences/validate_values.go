@@ -225,10 +225,6 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 		if !validEmojiList(value) || strings.Contains(value.(string), " ") {
 			return errors.New("reactions.default_emoji must be a single emoji")
 		}
-	case "messages.double_click":
-		if !oneOf(value, "None", "Reply", "React") {
-			return errors.New("messages.double_click has an unsupported value")
-		}
 	case "sounds.effects":
 		if !oneOf(value, "Off", "Sent messages", "Incoming and sent messages") {
 			return errors.New("sounds.effects has an unsupported value")
