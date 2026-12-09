@@ -9,21 +9,6 @@ import (
 	"testing"
 )
 
-type testNeedsReplyDockBadge struct {
-	label   string
-	removed bool
-}
-
-func (badge *testNeedsReplyDockBadge) SetBadge(label string) error {
-	badge.label = label
-	return nil
-}
-
-func (badge *testNeedsReplyDockBadge) RemoveBadge() error {
-	badge.removed = true
-	return nil
-}
-
 func TestNeedsReplyCountersShowNumbersAndClearAtZero(t *testing.T) {
 	for _, test := range []struct {
 		count int
@@ -38,13 +23,6 @@ func TestNeedsReplyCountersShowNumbersAndClearAtZero(t *testing.T) {
 		t.Run(fmt.Sprint(test.count), func(t *testing.T) {
 			if label := needsReplyCounterLabel(test.count); label != test.label {
 				t.Fatalf("menu-bar label = %q, want %q", label, test.label)
-			}
-			badge := &testNeedsReplyDockBadge{}
-			if err := setNeedsReplyDockBadge(badge, test.count); err != nil {
-				t.Fatal(err)
-			}
-			if badge.label != test.label || badge.removed != (test.count <= 0) {
-				t.Fatalf("Dock badge: label=%q removed=%v", badge.label, badge.removed)
 			}
 		})
 	}

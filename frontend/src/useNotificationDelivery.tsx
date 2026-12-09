@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type MatrixUpdate, type MatrixNotification, type PreferenceValues, describeError, preferenceBoolean, preferenceString, preferenceNumber, notificationAllowed, notificationSoundEnabled, notificationText, detectOneTimeCode, type NotificationText } from './appShared'
 import { i18n } from './i18n'
-import { unreadBadgeCount } from './notifications'
+import { needsReplyBadgeCount } from './notifications'
 import type { useAccountWorkspace } from './useAccountWorkspace'
 
 export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspace>) {
@@ -125,9 +125,9 @@ export function useNotificationDelivery(app: ReturnType<typeof useAccountWorkspa
     }, minutes * 60_000)
     reminders.set(key, timer)
   }
-  const badgeCount = unreadBadgeCount(app.rooms, app.preferences)
+  const badgeCount = needsReplyBadgeCount(app.rooms, app.preferences, archivedPreferenceKey)
   useEffect(() => {
-    AppService.SetUnreadBadge(badgeCount).catch((badgeError: unknown) => setError(describeError(badgeError)))
+    AppService.SetNeedsReplyBadge(badgeCount).catch((badgeError: unknown) => setError(describeError(badgeError)))
   }, [badgeCount, setError])
   matrixUpdateHandlersRef.current = { archivedPreferenceKey, deliverNotification, queueNotificationBatch, showRoom, deliverMatrixNotifications, activeAccountID }
   return { ...app, matrixUpdateHandlersRef, notificationPreferences, notificationRoomIsVisible, deliverMatrixNotifications, deliverNotification, queueNotificationBatch, flushNotificationBatch, scheduleRepeatReminder }

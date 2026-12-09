@@ -112,23 +112,11 @@ func (s *AppService) SetMenuState(state MenuState) {
 	}
 }
 
-type needsReplyDockBadge interface {
-	SetBadge(string) error
-	RemoveBadge() error
-}
-
 func needsReplyCounterLabel(count int) string {
 	if count <= 0 {
 		return ""
 	}
 	return strconv.Itoa(count)
-}
-
-func setNeedsReplyDockBadge(badge needsReplyDockBadge, count int) error {
-	if count <= 0 {
-		return badge.RemoveBadge()
-	}
-	return badge.SetBadge(needsReplyCounterLabel(count))
 }
 
 // trayMenu builds the menu-bar icon menu.

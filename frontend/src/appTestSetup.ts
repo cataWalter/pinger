@@ -34,7 +34,7 @@ export const harness = {
     NotificationPermission: vi.fn(),
     RequestNotificationPermission: vi.fn(),
     OpenNotificationSettings: vi.fn(),
-    SetUnreadBadge: vi.fn(() => Promise.resolve()),
+    SetNeedsReplyBadge: vi.fn(() => Promise.resolve()),
     SendNotification: vi.fn(),
     SendMessage: vi.fn(),
     SendReply: vi.fn(),

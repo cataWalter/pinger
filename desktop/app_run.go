@@ -117,7 +117,7 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	shell.setupTray()
 	shell.wireNotificationClicks()
 	shell.setupMenus()
-	shell.setupDockBadge()
+	shell.setupNeedsReplyCounter()
 	shell.wireMenuCallbacks()
 	shell.wireMenuBarAndDialogs()
 	shell.wireWindowHooks()
