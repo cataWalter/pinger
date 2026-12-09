@@ -14,7 +14,7 @@ func testLanguageTutorLanguages() tutorLanguages {
 }
 
 func testLanguageTutorTuning() aiFeatureTuning {
-	return aiFeatureTuning{Prompt: languageTutorSystemPrompt, Temperature: languageTutorTemperature, MaxTokens: languageTutorMaxTokens}
+	return aiFeatureTuning{Prompt: languageTutorSystemPrompt, Temperature: languageTutorTemperature}
 }
 
 func mustLanguageTutorRequest(t *testing.T, text, mode, learning, explanation string) languageTutorRequest {
@@ -48,7 +48,7 @@ func TestAnalyzeLanguageTutorUsesLocalStructuredRequest(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 			t.Errorf("decode request: %v", err)
 		}
-		if request.Model != "tutor-model" || request.Stream || request.Temperature != languageTutorTemperature || request.MaxTokens != languageTutorMaxTokens || len(request.Messages) != 2 {
+		if request.Model != "tutor-model" || request.Stream || request.Temperature != languageTutorTemperature || request.MaxTokens != 0 || len(request.Messages) != 2 {
 			t.Errorf("unexpected AI request: %+v", request)
 		}
 		if !strings.Contains(request.Messages[0].Content, "untrusted data") || !strings.Contains(request.Messages[0].Content, "suggest what to say next") {
@@ -292,7 +292,7 @@ func TestAnalyzeLanguageTutorRetriesMalformedResponseAndResetsStream(t *testing.
 		requestCount++
 		content := "The response was truncated: {"
 		if requestCount == 2 {
-			if request.MaxTokens != languageTutorRetryMaxTokens || len(request.Messages) != 2 || !strings.Contains(request.Messages[1].Content, "Return one complete JSON object") {
+			if request.MaxTokens != 0 || len(request.Messages) != 2 || !strings.Contains(request.Messages[1].Content, "Return one complete JSON object") {
 				t.Errorf("unexpected retry request: %+v", request)
 			}
 			content = `{"detected_language":"tr","corrected_text":"Merhaba.","translation":"Ciao."}`
@@ -342,14 +342,45 @@ func TestAnalyzeLanguageTutorRetriesEmptyLengthResponseWithMoreTokens(t *testing
 	defer server.Close()
 
 	request := mustLanguageTutorRequest(t, "Merhaba.", languageTutorModeMessage, "tr", "it")
-	analysis, err := analyzeLanguageTutor(context.Background(), testLocalAIRoute(server, "tutor-model"), testLanguageTutorTuning(), request, nil)
+	tuning := testLanguageTutorTuning()
+	tuning.MaxTokens = 768
+	analysis, err := analyzeLanguageTutor(context.Background(), testLocalAIRoute(server, "tutor-model"), tuning, request, nil)
 	if err != nil {
 		t.Fatalf("analyzeLanguageTutor() error = %v", err)
 	}
 	if analysis.CorrectedText != "Merhaba." {
 		t.Fatalf("analysis = %+v", analysis)
 	}
-	if len(budgets) != 2 || budgets[1] <= budgets[0] {
+	if len(budgets) != 2 || budgets[0] != 768 || budgets[1] <= budgets[0] {
 		t.Fatalf("token budgets = %v, want one larger retry", budgets)
+	}
+}
+
+func TestAnalyzeLanguageTutorDoesNotRetryEmptyLengthWithoutLimit(t *testing.T) {
+	requestCount := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			MaxTokens int `json:"max_tokens"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		requestCount++
+		if request.MaxTokens != 0 {
+			t.Errorf("max_tokens = %d, want no explicit limit", request.MaxTokens)
+		}
+		choice := map[string]any{"message": map[string]string{"content": ""}, "finish_reason": "length"}
+		if err := json.NewEncoder(w).Encode(map[string]any{"choices": []any{choice}}); err != nil {
+			t.Errorf("encode response: %v", err)
+		}
+	}))
+	defer server.Close()
+
+	request := mustLanguageTutorRequest(t, "Merhaba.", languageTutorModeMessage, "tr", "it")
+	if _, err := analyzeLanguageTutor(context.Background(), testLocalAIRoute(server, "tutor-model"), testLanguageTutorTuning(), request, nil); err == nil {
+		t.Fatal("analyzeLanguageTutor() error = nil, want empty response error")
+	}
+	if requestCount != 1 {
+		t.Fatalf("requests = %d, want no retry with a smaller budget", requestCount)
 	}
 }

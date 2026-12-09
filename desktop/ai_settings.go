@@ -58,7 +58,6 @@ var aiBackendFeatureDefaults = []AIFeatureDefault{
 		Description: "Translation and corrected text for messages you read and drafts you write.",
 		Prompt:      languageTutorSystemPrompt,
 		Temperature: languageTutorTemperature,
-		MaxTokens:   languageTutorMaxTokens,
 	},
 	{
 		ID:          aiFeatureSuggestedReplies,
