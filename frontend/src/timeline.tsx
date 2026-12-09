@@ -1,7 +1,7 @@
 import { Fragment, lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Virtuoso, type ListItem, type VirtuosoHandle } from 'react-virtuoso'
-import { CheckCheck, MessagesSquare, MoreHorizontal, Reply, Smile } from 'lucide-react'
+import { CheckCheck, MessagesSquare } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { firstPreviewableURL, LinkPreviewCard } from './LinkPreview'
 import { type ThreadSummary } from './threads'
@@ -301,17 +301,6 @@ export const TimelineMessageList = memo(function TimelineMessageList({
         }}>
           {showSender && <Avatar uri={message.avatar} label={senderName} className="message-sender-avatar" deferLoad />}
           <div className="message-body-wrap">
-            {messageID && !message.redacted && (
-              <div className="message-hover-actions" role="group" aria-label={t('workspace.timeline.quickActions')}>
-                <button type="button" aria-label={t('workspace.timeline.react')} title={t('workspace.messageMenu.react')} disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReact(message)}><Smile size={13} /></button>
-                <button type="button" aria-label={t('workspace.timeline.reply')} title={t('workspace.messageMenu.reply')} disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onReply(message)}><Reply size={13} /></button>
-                <button type="button" aria-label={t('workspace.timeline.replyThread')} title={t('workspace.messageMenu.thread')} disabled={!message.id || message.id.startsWith('~') || message.sending} onClick={() => actionsRef.current.onOpenThread(message.threadRootId || message.id)}><MessagesSquare size={13} /></button>
-                <button type="button" aria-label={t('workspace.timeline.moreActions')} title={t('workspaceAccessible.moreActionsTitle')} onClick={(event) => {
-                  const bounds = event.currentTarget.getBoundingClientRect()
-                  actionsRef.current.onOpenContextMenu(message, bounds.left, bounds.bottom + 4)
-                }}><MoreHorizontal size={13} /></button>
-              </div>
-            )}
             {!grouped && <div className="message-meta">
               {showSender && <button className="message-sender-name" type="button" title={t('workspace.timeline.startDirectChat', { sender: senderName })} aria-label={t('workspace.timeline.startDirectChat', { sender: senderName })} onClick={() => actionsRef.current.onStartDirectChat(message)}>{senderName}</button>}
               {message.timestamp > 0 && preferenceBoolean(preferences, 'appearance.show_timestamps', true) && <time>{formatTimestamp(message.timestamp)}</time>}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ROOM_DRAFTS_STORAGE_KEY } from './roomDrafts'
-import { emitMatrixUpdate, harness, room, secondRoom, message, snapshot } from './appTestSetup'
+import { emitMatrixUpdate, harness, openMessageMenu, room, secondRoom, message, snapshot } from './appTestSetup'
 
 vi.mock('@wailsio/runtime', async () => {
   const { clipboardSetText, harness } = await import('./appTestSetup')
@@ -208,8 +208,9 @@ describe('room history updates', () => {
       const rooms = screen.getByRole('navigation', { name: 'Rooms' })
       await user.click(within(rooms).getByRole('button', { name: new RegExp(secondRoom.name) }))
     }
-    const replyMessage = (await screen.findByText('Please reply here')).closest<HTMLElement>('[data-event-id]')!
-    await user.click(within(replyMessage).getByRole('button', { name: 'Reply to message' }))
+    await screen.findByText('Please reply here')
+    openMessageMenu(document.body, '$reply-target')
+    await user.click(await screen.findByRole('menuitem', { name: 'Reply to Bob' }))
     expect(await screen.findByText('Replying to Bob')).toBeTruthy()
 
     await act(async () => finishSend())
