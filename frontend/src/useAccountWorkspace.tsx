@@ -209,16 +209,22 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
 
   // generateUnansweredSuggestions asks Local AI for ten suggested replies for every chat in the Unanswered view,
   // stores them per room, and leaves the existing picker to show them when a chat is opened.
+  // Chats still in their automatic draft wait are skipped; the automatic draft covers them when the wait ends.
   async function generateUnansweredSuggestions() {
     if (!aiEnabled || busy || editTarget || suggestionBatchRef.current) return
     const candidates = rooms.filter((room) => isUnansweredRoom(room)
       && !isArchivedRoom(room.accountId, room.id)
+      && !autoDrafts.isWaiting(room.id)
       && !autoDrafts.isDrafting(room.id)
       && !getStoredSuggestedReplies(volatileSuggestedReplies, activeAccountID, room.id))
       .sort((left, right) => roomActivityAt(left) - roomActivityAt(right))
     if (candidates.length === 0) {
-      const alreadySuggested = rooms.some((room) => isUnansweredRoom(room) && !isArchivedRoom(room.accountId, room.id))
-      setAISuggestionBatch({ status: 'complete', completed: 0, total: 0, failures: [], notice: alreadySuggested ? 'All chats have suggestions' : 'No unanswered chats' })
+      const unansweredRooms = rooms.filter((room) => isUnansweredRoom(room) && !isArchivedRoom(room.accountId, room.id))
+      const waiting = unansweredRooms.filter((room) => autoDrafts.isWaiting(room.id)).length
+      const notice = waiting > 0
+        ? `${waiting} ${waiting === 1 ? 'chat is' : 'chats are'} waiting for automatic drafts`
+        : unansweredRooms.length > 0 ? 'All chats have suggestions' : 'No unanswered chats'
+      setAISuggestionBatch({ status: 'complete', completed: 0, total: 0, failures: [], notice })
       return
     }
 

@@ -275,4 +275,31 @@ describe('batch suggested replies for unanswered chats', () => {
       vi.useRealTimers()
     }
   })
+
+  it('skips chats still waiting for their automatic draft, which drafts them when the wait ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      harness.service.Snapshot.mockResolvedValue({
+        ...snapshot,
+        rooms: [room, { ...secondRoom, unanswered: true, needsReply: true }],
+        preferences: { 'ai.endpoint': 'http://localhost:8080' },
+      })
+      render(<App />)
+
+      expect(await screen.findByText('latest message')).toBeTruthy()
+      await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
+      emitArrival('are you free today?')
+      await user.click(screen.getByRole('button', { name: 'Generate AI suggested replies' }))
+
+      expect(await screen.findByText('1 chat is waiting for automatic drafts')).toBeTruthy()
+      expect(harness.service.AISuggestReplies).not.toHaveBeenCalled()
+
+      await act(async () => { vi.advanceTimersByTime(AUTO_DRAFT_SETTLE_MS) })
+      await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1))
+      expect(harness.service.AISuggestReplies.mock.calls[0][0]).toBe(secondRoom.id)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

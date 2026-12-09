@@ -61,6 +61,11 @@ export class AutoSuggestedReplies<T> {
     return this.inFlight.has(roomID) || this.queue.includes(roomID)
   }
 
+  // isWaiting reports whether a room's settle wait is still running, before its draft is queued.
+  isWaiting(roomID: string) {
+    return this.settling.has(roomID)
+  }
+
   private abort(roomID: string) {
     const timer = this.settling.get(roomID)
     if (timer !== undefined) {
