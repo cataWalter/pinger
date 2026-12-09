@@ -9,7 +9,7 @@ import { textAIConfigured } from './aiProvider'
 import type { useComposerActions } from './useComposerActions'
 
 export function useMessageReactions(app: ReturnType<typeof useComposerActions>) {
-  const { archivedPreferenceKey, busy, composeDraftStore, editTarget, emojiMatch, localAIChatId, localAIChatOpen, needsReplyCount, pendingReactionsRef, preferences, preferencesRef, reactionErrorRef, redactTarget, roomRefinements, roomScope, selectedRoom, selectedRoomID, setBusy, setEditTarget, setEmojiActiveIndex, setEmojiMatch, setError, setHistoryRevision, setMentionActiveIndex, setMentionEnd, setMentionQuery, setMentionStart, setReactingMessageID, setRedactTarget, setReplyTarget, setRoomInfoOpen, setRoomRefinements, setRoomScope, setSnapshot, showRoom, stageAttachmentFiles, startingDirectChatRef } = app
+  const { archivedPreferenceKey, busy, composeDraftStore, editTarget, emojiMatch, localAIChatId, localAIChatOpen, needsReplyCount, pendingReactionsRef, preferences, preferencesRef, reactionErrorRef, redactTarget, roomRefinements, roomScope, selectedRoom, selectedRoomID, setBusy, setEmojiActiveIndex, setEmojiMatch, setError, setHistoryRevision, setMentionActiveIndex, setMentionEnd, setMentionQuery, setMentionStart, setReactingMessageID, setRedactTarget, setRoomInfoOpen, setRoomRefinements, setRoomScope, setSnapshot, showRoom, stageAttachmentFiles, startingDirectChatRef } = app
 
   function handleComposerPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const imageItem = Array.from(event.clipboardData.items).find((item) => item.type.startsWith('image/'))
@@ -65,19 +65,6 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
       return
     }
     void sendReaction(message, preferenceString(preferences, 'reactions.default_emoji', '') || '👍')
-  }
-
-  function handleMessageDoubleClick(message: Message) {
-    if (!message.id || message.id.startsWith('~') || message.redacted || message.sending) return
-    switch (preferenceString(preferencesRef.current, 'messages.double_click', 'None')) {
-      case 'Reply':
-        setEditTarget(null)
-        setReplyTarget(message)
-        break
-      case 'React':
-        startReaction(message)
-        break
-    }
   }
 
   async function startDirectChat(message: Message) {
@@ -208,5 +195,5 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
       favorite: refinement === 'favorite' ? !current.favorite : false,
     }))
   }
-  return { ...app, startReaction, handleMessageDoubleClick, handleComposerPaste, changeReaction, sendReaction, startDirectChat, removeReaction, redactMessage, retryMessage, openRoomInfo, emojiOptions, updateMentionQuery, updateEmojiQuery, aiEnabled, menuRoom, menuRoomSelected, menuRoomUnread, menuRoomArchived, menuRoomFavorite, menuRoomUnanswered, menuRoomNeedsReply, menuPrivateChatOpen, menuPrivateChatInAll, menuDraftReady, menuFilter, applyMenuFilter, toggleRoomRefinement }
+  return { ...app, startReaction, handleComposerPaste, changeReaction, sendReaction, startDirectChat, removeReaction, redactMessage, retryMessage, openRoomInfo, emojiOptions, updateMentionQuery, updateEmojiQuery, aiEnabled, menuRoom, menuRoomSelected, menuRoomUnread, menuRoomArchived, menuRoomFavorite, menuRoomUnanswered, menuRoomNeedsReply, menuPrivateChatOpen, menuPrivateChatInAll, menuDraftReady, menuFilter, applyMenuFilter, toggleRoomRefinement }
 }

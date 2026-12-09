@@ -9,7 +9,7 @@ import { deleteStoredSuggestedReplies } from './volatileSuggestedReplies'
 import type { useMessageAIActions } from './useMessageAIActions'
 
 export function useComposerSnippets(app: ReturnType<typeof useMessageAIActions>) {
-  const { activeAccountID, aiPanel, closeLanguageTutor, composeDraftStore, composeTextRef, composerEmojiSelectionRef, composerInputRef, editTarget, emojiMatch, emojiOptions, focusTimelineMessage, handleMessageDoubleClick, handleTimelineAudioEnded, inviteBusyRoomID, languageTutorState, mentionEnd, mentionOptions, mentionStart, openMessageContextMenu, openThreadPanel, removeReaction, roomDrafts, selectedRoomID, selectedRoomRef, sendReaction, setAIPanel, setComposeText, setEditTarget, setEmojiMatch, setEmojiPickerOpen, setError, setInviteBusyRoomID, setMentionBindings, setMentionQuery, setMentionStart, setReplyTarget, setSnapshot, setSnippets, setSuggestedReplies, setVolatileAIDrafts, setVolatileSuggestedReplies, showRoom, snippets, startDirectChat, timelineMessageActionsRef, updateEmojiQuery, updateMentionQuery, volatileAIDrafts } = app
+  const { activeAccountID, aiPanel, closeLanguageTutor, composeDraftStore, composeTextRef, composerEmojiSelectionRef, composerInputRef, editTarget, emojiMatch, emojiOptions, focusTimelineMessage, handleTimelineAudioEnded, inviteBusyRoomID, languageTutorState, mentionEnd, mentionOptions, mentionStart, openMessageContextMenu, openThreadPanel, removeReaction, roomDrafts, selectedRoomID, selectedRoomRef, sendReaction, setAIPanel, setComposeText, setEditTarget, setEmojiMatch, setEmojiPickerOpen, setError, setInviteBusyRoomID, setMentionBindings, setMentionQuery, setMentionStart, setReplyTarget, setSnapshot, setSnippets, setSuggestedReplies, setVolatileAIDrafts, setVolatileSuggestedReplies, showRoom, snippets, startDirectChat, timelineMessageActionsRef, updateEmojiQuery, updateMentionQuery, volatileAIDrafts } = app
 
   function setComposeDraft(text: string) {
     composeTextRef.current = text
@@ -23,7 +23,6 @@ export function useComposerSnippets(app: ReturnType<typeof useMessageAIActions>)
   }
 
   timelineMessageActionsRef.current = {
-    onDoubleClick: handleMessageDoubleClick,
     onOpenContextMenu: openMessageContextMenu,
     onFocusMessage: focusTimelineMessage,
     onAudioEnded: handleTimelineAudioEnded,

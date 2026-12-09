@@ -22,7 +22,6 @@ export const settingsEntries: SettingsEntry[] = [
   { id: 'general.menu-bar-icon', tab: 'General', title: 'Show menu bar icon', description: 'Show the Pinger icon in the system menu bar.', keywords: 'menu bar status tray icon' },
   { id: 'general.download-folder', tab: 'General', title: 'Download folder', description: 'Where downloaded media and files are saved.', keywords: 'downloads save location directory path' },
   { id: 'general.ask-where-to-save', tab: 'General', title: 'Ask where to save each download', description: 'Choose a folder for every download.', keywords: 'downloads save ask location' },
-  { id: 'general.double-click-message', tab: 'General', title: 'Double-click a message', description: 'Choose what a double-click on a message does.', keywords: 'double click reply react' },
   { id: 'general.quick-reaction-picker', tab: 'General', title: 'Show quick reaction picker', description: 'Open a small emoji picker on a message.', keywords: 'reaction emoji picker quick' },
   { id: 'general.default-reaction', tab: 'General', title: 'Default reaction', description: 'Sent directly when the quick picker is turned off.', keywords: 'reaction emoji thumbs up default' },
   { id: 'general.quick-reaction-set', tab: 'General', title: 'Quick reaction set', description: 'Use the built-in frequent set or your own emoji.', keywords: 'reaction emoji frequent custom set' },

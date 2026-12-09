@@ -107,13 +107,6 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
       </SettingsGroup>
 
       <SettingsGroup title="Messages and reactions">
-        <SettingRow label="Double-click a message" hint="Choose what a double-click on a message does.">
-          <select aria-label="Double-click a message" value={preferenceString(preferences, 'messages.double_click', 'None')} onChange={(event) => onPreferenceChange('messages.double_click', event.target.value)}>
-            <option value="None">Nothing</option>
-            <option value="Reply">Reply</option>
-            <option value="React">Add reaction</option>
-          </select>
-        </SettingRow>
         <PreferenceToggle label="Show quick reaction picker" checked={preferenceBoolean(preferences, 'reactions.quick_enabled', true)} onChange={(value) => onPreferenceChange('reactions.quick_enabled', value)} />
         <SettingRow label="Default reaction" hint="Sent directly when the quick picker is turned off.">
           <select aria-label="Default reaction" value={preferenceString(preferences, 'reactions.default_emoji', '👍')} onChange={(event) => onPreferenceChange('reactions.default_emoji', event.target.value)}>
