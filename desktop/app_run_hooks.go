@@ -2,29 +2,25 @@ package desktop
 
 import (
 	"fmt"
-	"log"
 	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
-	"github.com/wailsapp/wails/v3/pkg/services/dock"
 )
 
-func (s *desktopShell) setupDockBadge() {
-	if runtime.GOOS == "darwin" {
-		s.dockBadge = dock.New()
+// needsReplyTrayLabelEnabled limits the menu-bar Needs reply label to macOS.
+const needsReplyTrayLabelEnabled = runtime.GOOS == "darwin"
+
+func (s *desktopShell) setupNeedsReplyCounter() {
+	if !needsReplyTrayLabelEnabled {
+		return
 	}
-	if s.dockBadge != nil {
-		s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(_ *application.ApplicationEvent) {
-			go s.refreshNeedsReplyCounter()
-		})
-	}
+	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(_ *application.ApplicationEvent) {
+		go s.refreshNeedsReplyCounter()
+	})
 }
 
 func (s *desktopShell) refreshNeedsReplyCounter() {
-	if s.dockBadge == nil {
-		return
-	}
 	s.counterMu.Lock()
 	defer s.counterMu.Unlock()
 	if s.ctx.Err() != nil {
@@ -35,16 +31,12 @@ func (s *desktopShell) refreshNeedsReplyCounter() {
 		return
 	}
 	s.tray.SetLabel(needsReplyCounterLabel(count))
-	if badgeErr := setNeedsReplyDockBadge(s.dockBadge, count); badgeErr != nil {
-		log.Printf("update Needs reply Dock badge: %v", badgeErr)
-		return
-	}
 	s.lastNeedsReply = count
 }
 
 func (s *desktopShell) wireMenuCallbacks() {
 	s.service.menuStateChanged = func(state MenuState) {
-		if s.dockBadge != nil {
+		if needsReplyTrayLabelEnabled {
 			s.needsReplyCount.Store(int64(max(0, state.NeedsReplyCount)))
 			go s.refreshNeedsReplyCounter()
 		}

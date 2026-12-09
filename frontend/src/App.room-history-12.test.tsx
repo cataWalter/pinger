@@ -228,14 +228,18 @@ describe('room history updates', () => {
     expect(createOscillator).not.toHaveBeenCalled()
   })
 
-  it('sets the app icon badge to the unread message count across rooms', async () => {
+  it('sets the app icon badge to the number of chats in Needs reply', async () => {
     harness.service.Snapshot.mockResolvedValue({
       ...snapshot,
-      rooms: [{ ...room, unread: 2 }, { ...secondRoom, unread: 3 }],
+      rooms: [
+        { ...room, unanswered: true, needsReply: true, unread: 2 },
+        { ...secondRoom, unread: 3 },
+        { ...room, id: '!unread-only:example.org', name: 'Unread only', unread: 4 },
+      ],
     })
     render(<App />)
 
-    await waitFor(() => expect(harness.service.SetUnreadBadge).toHaveBeenLastCalledWith(5))
+    await waitFor(() => expect(harness.service.SetNeedsReplyBadge).toHaveBeenLastCalledWith(2))
   })
 
   it('keeps group alerts off by default and sends them when enabled', async () => {

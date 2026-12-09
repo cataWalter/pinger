@@ -3,6 +3,7 @@ import { notificationTones } from './appConstants'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { i18n } from './i18n'
 import { preferenceBoolean, preferenceNumber, preferenceString } from './preferences'
+import { isNeedsReplyRoom } from './rooms'
 
 export function playNotificationSound(volume: number, tone = 'Chime') {
   const profile = notificationTones[tone]
@@ -67,10 +68,10 @@ export function notificationText(preferences: PreferenceValues, notification: Ma
   return { title, subtitle, body }
 }
 
-// unreadBadgeCount totals unread messages in unmuted rooms for the dock/taskbar badge. It returns 0 when the badge is disabled.
-export function unreadBadgeCount(rooms: Room[], preferences: PreferenceValues) {
+// needsReplyBadgeCount counts the chats in Needs reply, the same number the sidebar shows, and skips archived chats. It returns 0 when the badge is disabled.
+export function needsReplyBadgeCount(rooms: Room[], preferences: PreferenceValues, archivedPreferenceKey: (roomID: string, accountID?: string) => string) {
   if (!preferenceBoolean(preferences, 'notifications.badge', true)) return 0
-  return rooms.reduce((total, room) => room.muted || preferenceBoolean(preferences, `room.muted.${room.id}`) ? total : total + room.unread, 0)
+  return rooms.filter((room) => isNeedsReplyRoom(room) && !preferenceBoolean(preferences, archivedPreferenceKey(room.id, room.accountId))).length
 }
 
 export function detectOneTimeCode(body: string) {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { i18n } from './i18n'
-import { notificationSoundEnabled, notificationText, unreadBadgeCount } from './notifications'
+import { needsReplyBadgeCount, notificationSoundEnabled, notificationText } from './notifications'
 import { type MatrixNotification, type PreferenceValues } from './appTypes'
 
 const roomWith = (overrides: Partial<Room>) => ({ id: '!room:example.org', unread: 0, muted: false, ...overrides }) as Room
@@ -19,24 +19,29 @@ afterEach(async () => {
   await i18n.changeLanguage('en')
 })
 
-describe('unreadBadgeCount', () => {
-  it('sums unread messages across rooms', () => {
-    const rooms = [roomWith({ id: '!a', unread: 3 }), roomWith({ id: '!b', unread: 4 })]
-    expect(unreadBadgeCount(rooms, {})).toBe(7)
+describe('needsReplyBadgeCount', () => {
+  const archivedKey = (roomID: string, accountID = '') => `room.archived.${accountID || 'primary'}.${roomID}`
+  const needsReplyRoom = (overrides: Partial<Room>) => roomWith({ direct: true, unanswered: true, needsReply: true, accountId: 'primary', ...overrides })
+
+  it('counts chats in Needs reply rather than unread messages', () => {
+    const rooms = [
+      needsReplyRoom({ id: '!a', unread: 3 }),
+      needsReplyRoom({ id: '!b', unread: 1 }),
+      roomWith({ id: '!unread-only', direct: true, unread: 9 }),
+      roomWith({ id: '!answered', direct: true, unanswered: true, needsReply: false, unread: 5 }),
+      needsReplyRoom({ id: '!group', direct: false, unread: 4 }),
+    ]
+    expect(needsReplyBadgeCount(rooms, {}, archivedKey)).toBe(2)
   })
 
-  it('skips rooms muted on the room or by a local mute preference', () => {
-    const rooms = [
-      roomWith({ id: '!server-muted', unread: 5, muted: true }),
-      roomWith({ id: '!local-muted', unread: 6 }),
-      roomWith({ id: '!open', unread: 2 }),
-    ]
-    expect(unreadBadgeCount(rooms, { 'room.muted.!local-muted': true })).toBe(2)
+  it('skips archived chats', () => {
+    const rooms = [needsReplyRoom({ id: '!open' }), needsReplyRoom({ id: '!archived' })]
+    expect(needsReplyBadgeCount(rooms, { [archivedKey('!archived', 'primary')]: true }, archivedKey)).toBe(1)
   })
 
   it('returns zero when the badge preference is disabled', () => {
-    const rooms = [roomWith({ unread: 9 })]
-    expect(unreadBadgeCount(rooms, { 'notifications.badge': false })).toBe(0)
+    const rooms = [needsReplyRoom({ id: '!open' })]
+    expect(needsReplyBadgeCount(rooms, { 'notifications.badge': false }, archivedKey)).toBe(0)
   })
 })
 

@@ -10,7 +10,6 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
-	"github.com/wailsapp/wails/v3/pkg/services/dock"
 )
 
 // desktopShell holds the native window, tray, menu, and Dock state that Run wires to AppService.
@@ -27,7 +26,6 @@ type desktopShell struct {
 	menus           *applicationMenus
 	trayHasUnread   atomic.Bool
 	trayDarkMode    atomic.Bool
-	dockBadge       *dock.DockService
 	needsReplyCount atomic.Int64
 	counterMu       sync.Mutex
 	lastNeedsReply  int

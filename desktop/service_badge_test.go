@@ -2,7 +2,7 @@ package desktop
 
 import "testing"
 
-func TestUnreadBadgeLabel(t *testing.T) {
+func TestBadgeCountLabel(t *testing.T) {
 	tests := []struct {
 		count int
 		want  string
@@ -15,18 +15,18 @@ func TestUnreadBadgeLabel(t *testing.T) {
 		{count: 250, want: "99+"},
 	}
 	for _, tt := range tests {
-		if got := unreadBadgeLabel(tt.count); got != tt.want {
-			t.Errorf("unreadBadgeLabel(%d) = %q, want %q", tt.count, got, tt.want)
+		if got := badgeCountLabel(tt.count); got != tt.want {
+			t.Errorf("badgeCountLabel(%d) = %q, want %q", tt.count, got, tt.want)
 		}
 	}
 }
 
-func TestSetUnreadBadgeWithoutDockServiceIsNoop(t *testing.T) {
+func TestSetNeedsReplyBadgeWithoutDockServiceIsNoop(t *testing.T) {
 	s := &AppService{}
-	if err := s.SetUnreadBadge(5); err != nil {
-		t.Fatalf("SetUnreadBadge() error = %v, want nil", err)
+	if err := s.SetNeedsReplyBadge(5); err != nil {
+		t.Fatalf("SetNeedsReplyBadge() error = %v, want nil", err)
 	}
-	if err := s.SetUnreadBadge(0); err != nil {
-		t.Fatalf("SetUnreadBadge(0) error = %v, want nil", err)
+	if err := s.SetNeedsReplyBadge(0); err != nil {
+		t.Fatalf("SetNeedsReplyBadge(0) error = %v, want nil", err)
 	}
 }
