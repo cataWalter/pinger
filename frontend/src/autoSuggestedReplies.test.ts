@@ -32,16 +32,16 @@ describe('AutoSuggestedReplies', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  it('drafts once after a burst of arrivals settles', async () => {
+  it('drafts once, a fixed delay after the first arrival of a burst', async () => {
     const { scheduler, hooks } = setup()
 
     scheduler.arrive('a')
     await vi.advanceTimersByTimeAsync(2000)
     scheduler.arrive('a')
-    await vi.advanceTimersByTimeAsync(2000)
+    await vi.advanceTimersByTimeAsync(settleMs - 2000 - 1)
     expect(hooks.draft).not.toHaveBeenCalled()
 
-    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(1)
     expect(hooks.draft).toHaveBeenCalledOnce()
     expect(hooks.draft).toHaveBeenCalledWith('a', 'request-1')
   })
@@ -93,7 +93,7 @@ describe('AutoSuggestedReplies', () => {
     expect(hooks.draft).not.toHaveBeenCalled()
     expect(hooks.onSkip).toHaveBeenCalledOnce()
     expect(hooks.onSkip).toHaveBeenCalledWith('b')
-    expect(scheduler.isPending('a')).toBe(false)
+    expect(scheduler.isDrafting('a')).toBe(false)
   })
 
   it('cancels in-flight and pending drafts on cancelAll', async () => {
@@ -107,6 +107,6 @@ describe('AutoSuggestedReplies', () => {
 
     expect(hooks.cancelRequest).toHaveBeenCalledWith('request-1')
     expect(hooks.draft).toHaveBeenCalledOnce()
-    expect(scheduler.isPending('b')).toBe(false)
+    expect(scheduler.isDrafting('b')).toBe(false)
   })
 })

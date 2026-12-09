@@ -146,10 +146,6 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     const manualRequestID = suggestedRepliesRequestRef.current
     suggestedRepliesRequestRef.current = ''
     cancelAIRequest(manualRequestID)
-    if (drafting && isAutoDraftEligible(roomID)) {
-      showAutoDraftLoading(roomID)
-      return
-    }
     // A manual request cancelled here would leave the picker loading forever, so it is closed along with the stale automatic suggestions.
     setSuggestedReplies((current) => current?.roomId === roomID && (current.requestId === '' || current.requestId === manualRequestID) ? null : current)
   }
@@ -217,7 +213,7 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     if (!aiEnabled || busy || editTarget || suggestionBatchRef.current) return
     const candidates = rooms.filter((room) => isUnansweredRoom(room)
       && !isArchivedRoom(room.accountId, room.id)
-      && !autoDrafts.isPending(room.id)
+      && !autoDrafts.isDrafting(room.id)
       && !getStoredSuggestedReplies(volatileSuggestedReplies, activeAccountID, room.id))
       .sort((left, right) => roomActivityAt(left) - roomActivityAt(right))
     if (candidates.length === 0) {
@@ -312,7 +308,7 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     const stored = getStoredSuggestedReplies(volatileSuggestedReplies, activeAccountID, selectedRoomID)
     if (stored) {
       setSuggestedReplies({ roomId: selectedRoomID, requestId: '', status: 'ready', language: stored.language, inferredGoal: stored.inferredGoal, suggestions: stored.suggestions, error: '' })
-    } else if (autoDrafts.isPending(selectedRoomID) && isAutoDraftEligible(selectedRoomID)) {
+    } else if (autoDrafts.isDrafting(selectedRoomID) && isAutoDraftEligible(selectedRoomID)) {
       setSuggestedReplies({ roomId: selectedRoomID, requestId: '', status: 'loading', language: '', inferredGoal: '', suggestions: [], error: '' })
     } else {
       setSuggestedReplies(null)

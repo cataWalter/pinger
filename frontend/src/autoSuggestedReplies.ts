@@ -1,4 +1,4 @@
-export const AUTO_DRAFT_SETTLE_MS = 3000
+export const AUTO_DRAFT_SETTLE_MS = 10 * 60 * 1000
 export const AUTO_DRAFT_CONCURRENCY = 2
 
 export type AutoSuggestedRepliesHooks<T> = {
@@ -13,7 +13,7 @@ export type AutoSuggestedRepliesHooks<T> = {
 
 type Timer = ReturnType<typeof setTimeout>
 
-// AutoSuggestedReplies drafts replies for rooms that received messages. Each arrival restarts a settle timer so bursts draft once, and a draft is cancelled when its room changes again.
+// AutoSuggestedReplies drafts replies for rooms that received messages. The first arrival starts a wait and later arrivals do not restart it, so a draft runs a fixed time after the first message. A draft is cancelled when its room changes again.
 export class AutoSuggestedReplies<T> {
   private readonly getHooks: () => AutoSuggestedRepliesHooks<T>
   private readonly settleMs: number
@@ -33,6 +33,8 @@ export class AutoSuggestedReplies<T> {
   }
 
   arrive(roomID: string) {
+    // The wait already running was started by the first message, so it keeps its deadline.
+    if (this.settling.has(roomID)) return
     this.abort(roomID)
     this.settling.set(roomID, setTimeout(() => {
       this.settling.delete(roomID)
@@ -54,8 +56,9 @@ export class AutoSuggestedReplies<T> {
     this.inFlight.clear()
   }
 
-  isPending(roomID: string) {
-    return this.settling.has(roomID) || this.inFlight.has(roomID) || this.queue.includes(roomID)
+  // isDrafting reports whether a draft is queued or running, not whether it is still waiting to start.
+  isDrafting(roomID: string) {
+    return this.inFlight.has(roomID) || this.queue.includes(roomID)
   }
 
   private abort(roomID: string) {
