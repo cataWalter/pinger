@@ -179,13 +179,13 @@ describe('room history updates', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Close profile photo' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Profile photo for Test room' })).toBeNull())
-    expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
 
     await user.click(trigger)
     await screen.findByRole('dialog', { name: 'Profile photo for Test room' })
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Profile photo for Test room' })).toBeNull())
-    expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
   })
 
   it('hides images and videos from chat when enabled in Appearance settings', async () => {

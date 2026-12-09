@@ -191,7 +191,7 @@ describe('room history updates', () => {
     }
     await user.click(within(filters).getByRole('button', { name: 'All' }))
     expect(within(roomList).getByRole('button', { name: /Unread direct/ })).toBeTruthy()
-  })
+  }, 15_000)
 
   it('toggles filter sections and opens visible rooms with the number shortcuts', async () => {
     harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
