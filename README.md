@@ -43,7 +43,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 **Messaging**
 
-- Reply and quick-reaction controls stay visible; replying opens a quoted reply composer; reactions show as chips. The message **context menu** offers Reply, Reply in thread, React, Bookmark, Mark as unread, Copy (plain or with timestamp), Forward…, a "Received at" timestamp, and — when a text AI provider is configured — Translate, Draft reply with AI, and Explain message; your own messages add Edit and Delete, and failed sends add Retry sending.
+- Right-click a message, or press the Context Menu key or Shift+F10, to open its actions; replying opens a quoted reply composer; reactions show as chips. The message **context menu** offers Reply, Reply in thread, React, Bookmark, Mark as unread, Copy (plain or with timestamp), Forward…, a "Received at" timestamp, and — when a text AI provider is configured — Translate, Draft reply with AI, and Explain message; your own messages add Edit and Delete, and failed sends add Retry sending.
 - **Forward** text messages to any other room; bookmarks and read-state changes are stored locally.
 - In direct chats, your own messages show a **Seen at** timestamp derived from the other person's read receipt.
 - The composer accepts pasted images and files dropped onto the window (50 MiB per attachment), completes `@` mentions from the room member list, suggests emoji for `:shortcodes:`, and optionally replaces emoticons as you type. The composer toolbar holds every formatting action (Bold, Italic, Strike, Code, Link, Heading, lists, Quote, and code block) under captioned icons; each one wraps the selected draft text. On narrow windows the tools wrap onto more lines and drop their captions, and each icon keeps its tooltip.
