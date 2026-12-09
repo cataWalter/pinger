@@ -319,3 +319,37 @@ func TestAnalyzeLanguageTutorRetriesMalformedResponseAndResetsStream(t *testing.
 		t.Fatalf("stream events = %+v", events)
 	}
 }
+
+func TestAnalyzeLanguageTutorRetriesEmptyLengthResponseWithMoreTokens(t *testing.T) {
+	var budgets []int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			MaxTokens int `json:"max_tokens"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		budgets = append(budgets, request.MaxTokens)
+		// The first reply spends the whole budget on hidden reasoning and stops before any reply text.
+		choice := map[string]any{"message": map[string]string{"content": ""}, "finish_reason": "length"}
+		if len(budgets) > 1 {
+			choice = map[string]any{"message": map[string]string{"content": `{"detected_language":"tr","corrected_text":"Merhaba.","translation":"Ciao."}`}, "finish_reason": "stop"}
+		}
+		if err := json.NewEncoder(w).Encode(map[string]any{"choices": []any{choice}}); err != nil {
+			t.Errorf("encode response: %v", err)
+		}
+	}))
+	defer server.Close()
+
+	request := mustLanguageTutorRequest(t, "Merhaba.", languageTutorModeMessage, "tr", "it")
+	analysis, err := analyzeLanguageTutor(context.Background(), testLocalAIRoute(server, "tutor-model"), testLanguageTutorTuning(), request, nil)
+	if err != nil {
+		t.Fatalf("analyzeLanguageTutor() error = %v", err)
+	}
+	if analysis.CorrectedText != "Merhaba." {
+		t.Fatalf("analysis = %+v", analysis)
+	}
+	if len(budgets) != 2 || budgets[1] <= budgets[0] {
+		t.Fatalf("token budgets = %v, want one larger retry", budgets)
+	}
+}

@@ -244,6 +244,12 @@ func analyzeLanguageTutor(ctx context.Context, route aiRoute, tuning aiFeatureTu
 	}
 
 	response, err := complete(messages, maxTokens, false)
+	if isAIEmptyResponseLength(err) {
+		// Hidden reasoning can use the whole budget before any reply text, so retry once with more room.
+		if retryTokens := min(max(maxTokens*2, languageTutorRetryMaxTokens), aiFeatureMaxTokens); retryTokens > maxTokens {
+			response, err = complete(messages, retryTokens, false)
+		}
+	}
 	if err != nil {
 		return TutorAnalysis{}, fmt.Errorf("analyze text with Language Tutor: %w", err)
 	}

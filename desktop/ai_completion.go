@@ -51,6 +51,12 @@ func (e *aiEmptyResponseError) Is(target error) bool {
 	return target == errAIEmptyResponse
 }
 
+// isAIEmptyResponseLength reports whether the endpoint hit the token limit before producing any reply text.
+func isAIEmptyResponseLength(err error) bool {
+	var emptyErr *aiEmptyResponseError
+	return errors.As(err, &emptyErr) && emptyErr.finishReason == "length"
+}
+
 func doAIRequest(client *http.Client, endpoint string, request *http.Request) (*http.Response, error) {
 	if err := validateAIEndpoint(endpoint); err != nil {
 		return nil, err
