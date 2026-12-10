@@ -1,34 +1,37 @@
 package desktop
 
 import (
-	"encoding/json"
+	"context"
 	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"mychat/desktop/internal/imageengine"
 )
 
 func TestImageEngineValidatesBinaryAndModelBeforeStart(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
+	engine := &imageengine.Engine{}
 	missing := settings
 	missing.BinaryPath = filepath.Join(t.TempDir(), "missing-sd-server")
-	if err := validateImageSettings(missing); err == nil {
+	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, missing, "a fox", nil); err == nil {
 		t.Fatal("validateImageSettings accepted a missing binary")
 	}
 	missing = settings
 	missing.ModelPath = filepath.Join(t.TempDir(), "missing.safetensors")
-	if err := validateImageSettings(missing); err == nil {
+	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, missing, "a fox", nil); err == nil {
 		t.Fatal("validateImageSettings accepted a missing model")
 	}
-	if err := validateImageSettings(imageSettings{Width: 512, Height: 512}); !errors.Is(err, errImageEngineNotConfigured) {
-		t.Fatalf("unset paths error = %v, want errImageEngineNotConfigured", err)
+	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, imageengine.Settings{Width: 512, Height: 512}, "a fox", nil); !errors.Is(err, imageengine.ErrNotConfigured) {
+		t.Fatalf("unset paths error = %v, want imageengine.ErrNotConfigured", err)
 	}
 }
 
 func TestImageSettingsFromPreferencesUsesDefaults(t *testing.T) {
-	if _, err := imageSettingsFromPreferences(map[string]any{}); !errors.Is(err, errImageEngineNotConfigured) {
-		t.Fatalf("empty preferences error = %v, want errImageEngineNotConfigured", err)
+	if _, err := imageSettingsFromPreferences(map[string]any{}); !errors.Is(err, imageengine.ErrNotConfigured) {
+		t.Fatalf("empty preferences error = %v, want imageengine.ErrNotConfigured", err)
 	}
 	settings, err := imageSettingsFromPreferences(map[string]any{
 		"ai.image.binary_path": "/opt/sd/sd-server",
@@ -37,7 +40,7 @@ func TestImageSettingsFromPreferencesUsesDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("imageSettingsFromPreferences() error = %v", err)
 	}
-	if settings.IdleTimeout != imageEngineDefaultIdle || settings.Width != imageEngineDefaultSize || settings.Height != imageEngineDefaultSize {
+	if settings.IdleTimeout != imageengine.DefaultIdleTimeout || settings.Width != imageengine.DefaultSize || settings.Height != imageengine.DefaultSize {
 		t.Fatalf("defaults = %+v", settings)
 	}
 	settings, err = imageSettingsFromPreferences(map[string]any{
@@ -86,39 +89,6 @@ func TestImageSettingsFromPreferencesReadsSamplingOptions(t *testing.T) {
 	if defaults.Steps != 0 || defaults.CFGScale != 0 || defaults.SampleMethod != "" || defaults.NegativePrompt != "" {
 		t.Fatalf("unset sampling settings = %+v, want engine defaults", defaults)
 	}
-	if params := defaults.sampleParams(); params != nil {
-		t.Fatalf("sampleParams() = %+v, want nil so the engine defaults apply", params)
-	}
-}
-
-func TestImageGenerationRequestEncodesSamplingOptions(t *testing.T) {
-	plain, err := json.Marshal(imageGenerationRequest{Prompt: "a fox", Width: 512, Height: 512, SampleParams: imageSettings{}.sampleParams()})
-	if err != nil {
-		t.Fatalf("Marshal() error = %v", err)
-	}
-	if strings.Contains(string(plain), "sample_params") || strings.Contains(string(plain), "negative_prompt") {
-		t.Fatalf("request without sampling options = %s, want no sample_params or negative_prompt", plain)
-	}
-
-	settings := imageSettings{Steps: 8, CFGScale: 1, SampleMethod: "lcm", NegativePrompt: "blurry"}
-	encoded, err := json.Marshal(imageGenerationRequest{
-		Prompt:         "a fox",
-		NegativePrompt: settings.NegativePrompt,
-		Width:          512,
-		Height:         512,
-		SampleParams:   settings.sampleParams(),
-	})
-	if err != nil {
-		t.Fatalf("Marshal() error = %v", err)
-	}
-	want := `"negative_prompt":"blurry"`
-	if !strings.Contains(string(encoded), want) {
-		t.Fatalf("request = %s, want %s", encoded, want)
-	}
-	want = `"sample_params":{"sample_method":"lcm","sample_steps":8,"guidance":{"txt_cfg":1}}`
-	if !strings.Contains(string(encoded), want) {
-		t.Fatalf("request = %s, want %s", encoded, want)
-	}
 }
 
 func TestLocalAIChatGenerateImageSavesPromptAndImageTurns(t *testing.T) {
@@ -134,7 +104,7 @@ func TestLocalAIChatGenerateImageSavesPromptAndImageTurns(t *testing.T) {
 		t.Fatalf("Set(ai.image.model_path) error = %v", err)
 	}
 	service := &AppService{dataDir: t.TempDir(), preferences: preferences}
-	defer service.imageEngine.stop()
+	defer service.imageEngine.Stop()
 	chat, err := service.CreateLocalAIChat("", "chat")
 	if err != nil {
 		t.Fatalf("CreateLocalAIChat() error = %v", err)
@@ -180,8 +150,8 @@ func TestLocalAIChatGenerateImageRequiresConfiguredEngine(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateLocalAIChat() error = %v", err)
 	}
-	if _, err := service.LocalAIChatGenerateImage(chat.ID, "a fox", ""); !errors.Is(err, errImageEngineNotConfigured) {
-		t.Fatalf("LocalAIChatGenerateImage() error = %v, want errImageEngineNotConfigured", err)
+	if _, err := service.LocalAIChatGenerateImage(chat.ID, "a fox", ""); !errors.Is(err, imageengine.ErrNotConfigured) {
+		t.Fatalf("LocalAIChatGenerateImage() error = %v, want imageengine.ErrNotConfigured", err)
 	}
 }
 
@@ -194,8 +164,8 @@ func TestGenerateRoomImageValidatesPromptBeforeGenerating(t *testing.T) {
 	if _, err := service.GenerateRoomImage("   ", ""); err == nil {
 		t.Fatal("empty prompt was accepted")
 	}
-	if _, err := service.GenerateRoomImage("a fox", ""); !errors.Is(err, errImageEngineNotConfigured) {
-		t.Fatalf("GenerateRoomImage() error = %v, want errImageEngineNotConfigured", err)
+	if _, err := service.GenerateRoomImage("a fox", ""); !errors.Is(err, imageengine.ErrNotConfigured) {
+		t.Fatalf("GenerateRoomImage() error = %v, want imageengine.ErrNotConfigured", err)
 	}
 }
 
@@ -230,7 +200,7 @@ func TestGenerateRoomImageReturnsGeneratedImage(t *testing.T) {
 		t.Fatalf("Set(ai.image.model_path) error = %v", err)
 	}
 	service := &AppService{dataDir: t.TempDir(), preferences: preferences}
-	defer service.imageEngine.stop()
+	defer service.imageEngine.Stop()
 
 	encoded, err := service.GenerateRoomImage("  a red fox  ", "")
 	if err != nil {
@@ -239,7 +209,7 @@ func TestGenerateRoomImageReturnsGeneratedImage(t *testing.T) {
 	if encoded != testImagePNG {
 		t.Fatalf("encoded image = %q, want the generated image", encoded)
 	}
-	if !service.imageEngine.running() {
+	if !service.imageEngine.Running() {
 		t.Fatal("image engine was not started")
 	}
 }

@@ -250,6 +250,8 @@ const fr = {
     connection: {
       browserOffline: 'Aucune connexion Internet. Pinger se reconnectera automatiquement.',
       serverUnreachable: 'Impossible de joindre le serveur Matrix. Nouvelle tentative…',
+      pendingSingle: '1 message en attente, nouvelle tentative…',
+      pendingPlural: '{{count}} messages en attente, nouvelle tentative…',
     },
     notices: {
       notifications: 'Notifications', cancelExport: 'Annuler l’exportation', exportedMessages: '{{count}} messages exportés.', showExport: 'Afficher dans le gestionnaire de fichiers', dismissExport: 'Fermer l’avis d’exportation', dismissExportError: 'Fermer l’erreur d’exportation', markedAnswered: '{{room}} marquée comme traitée', undo: 'Annuler', dismiss: 'Fermer la notification',

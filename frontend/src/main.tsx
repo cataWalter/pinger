@@ -10,11 +10,25 @@ import 'katex/dist/katex.min.css'
 import './style.css'
 import App from './App'
 import { markLiquidGlassWhenReady } from './nativeBackdrop'
+import { AppService } from '../bindings/mychat/desktop'
+import { restorePendingProfileWebStorage } from './profileWebStorage'
 
 markLiquidGlassWhenReady()
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-)
+async function startApplication() {
+  const root = document.getElementById('root')
+  if (!root) throw new Error('Pinger application root is missing')
+  await restorePendingProfileWebStorage(window.localStorage, AppService)
+  ReactDOM.createRoot(root).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  )
+}
+
+void startApplication().catch((error: unknown) => {
+  const detail = error instanceof Error ? error.message : String(error)
+  const root = document.getElementById('root')
+  if (root) root.textContent = `Could not restore profile browser storage: ${detail}`
+  console.error('start Pinger frontend:', error)
+})

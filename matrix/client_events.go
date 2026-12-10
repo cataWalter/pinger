@@ -164,6 +164,13 @@ func (c *Client) publish(changed []string, errMessage string) {
 		Verification:          c.Verification(),
 		ConnectionState:       c.ConnectionState(),
 	}
+	if pendingEvents, err := c.PendingEvents(context.Background()); err != nil {
+		if c.engine != nil && c.engine.Client != nil {
+			c.engine.Client.Log.Error().Err(err).Msg("Failed to count queued Matrix messages")
+		}
+	} else {
+		update.PendingEvents = &pendingEvents
+	}
 	c.mu.Lock()
 	if c.pendingTimelineRooms == nil {
 		c.pendingTimelineRooms = make(map[string]struct{})

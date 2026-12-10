@@ -56,6 +56,7 @@ export function DevicesSettingsTab({ profile, onClose }: { profile: Snapshot['pr
   const [devicesLoading, setDevicesLoading] = useState(false)
   const [devicesError, setDevicesError] = useState('')
   const [verificationStarting, setVerificationStarting] = useState(false)
+  const [deviceTrustBusyID, setDeviceTrustBusyID] = useState('')
   const [deviceRevokeID, setDeviceRevokeID] = useState('')
   const [deviceRevokePassword, setDeviceRevokePassword] = useState('')
   const [deviceRevokeBusy, setDeviceRevokeBusy] = useState(false)
@@ -86,6 +87,19 @@ export function DevicesSettingsTab({ profile, onClose }: { profile: Snapshot['pr
     }
   }
 
+  async function setDeviceBlocked(device: Device, blocked: boolean) {
+    setDeviceTrustBusyID(device.id)
+    setDevicesError('')
+    try {
+      await AppService.SetDeviceBlocked(device.id, blocked)
+      setDevices((current) => current.map((item) => item.id === device.id ? { ...item, blocked } : item))
+    } catch (trustError) {
+      setDevicesError(describeError(trustError))
+    } finally {
+      setDeviceTrustBusyID('')
+    }
+  }
+
   function cancelDeviceRevoke() {
     setDeviceRevokeID('')
     setDeviceRevokePassword('')
@@ -110,20 +124,26 @@ export function DevicesSettingsTab({ profile, onClose }: { profile: Snapshot['pr
   return (
     <SettingsSection title="Active devices">
       {profile.verified && <button className="settings-command" type="button" disabled={verificationStarting} onClick={() => void startSessionVerification()}><ShieldCheck size={15} />{verificationStarting ? 'Starting verification…' : 'Verify another session'}</button>}
+      <p className="settings-note">Blocking a device prevents new encryption keys from being shared with it. It does not sign it out or revoke keys it already received.</p>
       {devicesLoading && <p className="settings-note">Loading devices…</p>}
       {devicesError && <ErrorNotice message={devicesError} onDismiss={() => setDevicesError('')} />}
       {!devicesLoading && !devicesError && devices.length === 0 && <p className="settings-note">No devices were returned by the homeserver.</p>}
       {devices.map((device) => (
         <article className="device-row" key={device.id}>
-          <div><strong>{device.displayName || '(unnamed device)'}</strong><span>{device.id}{device.current ? ' · this device' : ''}</span><small>{device.lastSeenAt > 0 ? `Last active ${new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'medium' }).format(new Date(device.lastSeenAt))}` : device.lastSeenIp || 'Last active time unavailable'}</small></div>
-          {!device.current && (deviceRevokeID === device.id ? (
+          <div className="device-details"><strong>{device.displayName || '(unnamed device)'}</strong><span>{device.id}{device.current ? ' · this device' : ''}</span><small>{device.blocked ? 'Blocked from encryption' : device.verified ? 'Verified' : 'Unverified'} · {device.lastSeenAt > 0 ? `Last active ${new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'medium' }).format(new Date(device.lastSeenAt))}` : device.lastSeenIp || 'Last active time unavailable'}</small></div>
+          {!device.current && deviceRevokeID === device.id ? (
             <form className="logout-confirm device-revoke-confirm" aria-label={`Confirm revoking ${device.displayName || device.id}`} onSubmit={(event) => { event.preventDefault(); void revokeDevice(device) }}>
               <span>Enter your Matrix account password to revoke this device.</span>
               <label className="security-field"><span>Account password</span><input aria-label="Account password" type="password" autoComplete="current-password" required value={deviceRevokePassword} onChange={(event) => setDeviceRevokePassword(event.target.value)} /></label>
               <button type="button" disabled={deviceRevokeBusy} onClick={cancelDeviceRevoke}>Cancel</button>
               <button className="is-danger" type="submit" disabled={deviceRevokeBusy}>{deviceRevokeBusy ? 'Revoking…' : 'Revoke device'}</button>
             </form>
-          ) : <button className="settings-command is-danger" type="button" onClick={() => { setDevicesError(''); setDeviceRevokePassword(''); setDeviceRevokeID(device.id) }}>Revoke</button>)}
+          ) : !device.current && (
+            <div className="device-actions">
+              {!device.verified && <button className="settings-command" type="button" disabled={deviceTrustBusyID === device.id || deviceRevokeBusy} onClick={() => void setDeviceBlocked(device, !device.blocked)}>{deviceTrustBusyID === device.id ? 'Updating…' : device.blocked ? 'Unblock' : 'Block'}</button>}
+              <button className="settings-command is-danger" type="button" onClick={() => { setDevicesError(''); setDeviceRevokePassword(''); setDeviceRevokeID(device.id) }}>Revoke</button>
+            </div>
+          )}
         </article>
       ))}
     </SettingsSection>

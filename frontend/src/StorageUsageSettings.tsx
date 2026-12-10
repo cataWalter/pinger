@@ -9,6 +9,7 @@ import { SettingRow, SettingsAdvanced, SettingsSection } from './SettingsControl
 import { storageMediaOptions, storageAgeOptions, storageChatLimit } from './storageSettingsConstants'
 import { RecentMessagesExport } from './RecentMessagesExport'
 import { ErrorNotice } from './ErrorNotice'
+import { ProfileBackupSettings } from './ProfileBackupSettings'
 
 export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
   preferences?: Record<string, unknown>
@@ -99,6 +100,7 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
       <button className="settings-command" type="button" disabled={storageLoading || storageAction !== ''} onClick={() => void runStorageAction('clear')}><HardDrive size={15} />{storageAction === 'clear' ? 'Clearing cache…' : 'Clear media cache'}</button>
       <button className="settings-command" type="button" disabled={storageLoading || storageAction !== ''} onClick={() => void runStorageAction('optimize')}><HardDrive size={15} />{storageAction === 'optimize' ? 'Optimizing database…' : 'Optimize database'}</button>
       <p className="settings-note">Clearing the media cache does not remove messages or encryption keys.</p>
+      <ProfileBackupSettings />
       {onPreferenceChange && <>
         <SettingRow label="Media cache size limit" hint="Automatically trim oldest cached media files when total size exceeds this limit.">
           <select aria-label="Media cache size limit" value={maxCacheSize} onChange={(event) => onPreferenceChange('storage.media_max_size_mb', event.currentTarget.value)}>

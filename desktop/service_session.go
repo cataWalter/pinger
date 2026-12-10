@@ -16,6 +16,10 @@ func (s *AppService) Snapshot() (Snapshot, error) {
 		return Snapshot{}, err
 	}
 	profile := client.Profile()
+	pendingEvents, err := client.PendingEvents(s.ctx)
+	if err != nil {
+		return Snapshot{}, err
+	}
 	preferences := s.preferenceValues()
 	rooms := mapRoomsWithPreferences(client.Rooms(), preferences)
 	tagRooms(rooms, s.currentAccountID())
@@ -32,6 +36,7 @@ func (s *AppService) Snapshot() (Snapshot, error) {
 		Verification:          mapVerification(client.Verification()),
 		SyncReady:             client.SyncReady(),
 		ConnectionState:       string(client.ConnectionState()),
+		PendingEvents:         pendingEvents,
 		SlidingSyncListCounts: client.SlidingSyncListCounts(),
 		Profile: AccountProfile{
 			UserID:      profile.UserID,

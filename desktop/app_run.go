@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"mychat/desktop/internal/imageengine"
 	"mychat/notifications"
 	"os"
 	"path/filepath"
@@ -31,6 +32,9 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	if err != nil {
 		return fmt.Errorf("open embedded frontend assets: %w", err)
 	}
+	if err = applyPendingProfileRestore(dataDir, mediaCacheRoot); err != nil {
+		return fmt.Errorf("apply pending profile restore: %w", err)
+	}
 	sharedPreferences, err := openSharedPreferences(dataDir, preferencesPath)
 	if err != nil {
 		return err
@@ -43,8 +47,9 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	notifier := notifications.New()
 	service := &AppService{dataDir: dataDir, defaultDataDir: defaultDataDir, sharedPreferences: sharedPreferences, notifier: notifier, dockService: dock.New(), ctx: ctx, cancel: cancel}
 	service.smokeSnapshot = smokeSnapshot
-	service.imageEngine.stateFile = imageEngineRecordPath(defaultDataDir)
-	if reapErr := reapOrphanedImageEngine(service.imageEngine.stateFile); reapErr != nil {
+	imageEngineRecordPath := imageengine.RecordPath(defaultDataDir)
+	service.imageEngine.SetRecordPath(imageEngineRecordPath)
+	if reapErr := imageengine.ReapOrphanedEngine(imageEngineRecordPath); reapErr != nil {
 		log.Printf("reap orphaned image engine: %v", reapErr)
 	}
 	if err = service.initializeAccounts(dataDir, mediaCacheRoot); err != nil {
@@ -53,6 +58,10 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 		return fmt.Errorf("initialize Matrix account: %w", err)
 	}
 	shutdown := newShutdown(service, notifier)
+	if err = finishPendingProfileRestore(dataDir, mediaCacheRoot); err != nil {
+		shutdown()
+		return fmt.Errorf("finish profile restore: %w", err)
+	}
 	if smokeSnapshot != nil {
 		closeService := shutdown
 		shutdown = func() {

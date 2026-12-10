@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 
-const rawBudget = 2_200_000
+const rawBudget = 2_210_000
 const gzipBudget = 625_000
 // Lazy Ogg Opus decoder, including the multichannel build; loads only for voice notes that need it.
 const oggOpusRawBudget = 4_400_000

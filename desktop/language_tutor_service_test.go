@@ -14,7 +14,7 @@ func testLanguageTutorLanguages() tutorLanguages {
 }
 
 func testLanguageTutorTuning() aiFeatureTuning {
-	return aiFeatureTuning{Prompt: languageTutorSystemPrompt, Temperature: languageTutorTemperature}
+	return aiFeatureTuning{Prompt: languageTutorSystemPrompt, Temperature: languageTutorTemperature, MaxTokens: languageTutorDefaultMaxTokens}
 }
 
 func mustLanguageTutorRequest(t *testing.T, text, mode, learning, explanation string) languageTutorRequest {
@@ -48,7 +48,7 @@ func TestAnalyzeLanguageTutorUsesLocalStructuredRequest(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 			t.Errorf("decode request: %v", err)
 		}
-		if request.Model != "tutor-model" || request.Stream || request.Temperature != languageTutorTemperature || request.MaxTokens != 0 || len(request.Messages) != 2 {
+		if request.Model != "tutor-model" || request.Stream || request.Temperature != languageTutorTemperature || request.MaxTokens != languageTutorDefaultMaxTokens || len(request.Messages) != 2 {
 			t.Errorf("unexpected AI request: %+v", request)
 		}
 		if !strings.Contains(request.Messages[0].Content, "untrusted data") || !strings.Contains(request.Messages[0].Content, "suggest what to say next") {
@@ -292,7 +292,7 @@ func TestAnalyzeLanguageTutorRetriesMalformedResponseAndResetsStream(t *testing.
 		requestCount++
 		content := "The response was truncated: {"
 		if requestCount == 2 {
-			if request.MaxTokens != 0 || len(request.Messages) != 2 || !strings.Contains(request.Messages[1].Content, "Return one complete JSON object") {
+			if request.MaxTokens != languageTutorDefaultMaxTokens || len(request.Messages) != 2 || !strings.Contains(request.Messages[1].Content, "Return one complete JSON object") {
 				t.Errorf("unexpected retry request: %+v", request)
 			}
 			content = `{"detected_language":"tr","corrected_text":"Merhaba.","translation":"Ciao."}`
@@ -356,8 +356,8 @@ func TestAnalyzeLanguageTutorRetriesEmptyLengthResponseWithMoreTokens(t *testing
 	}
 }
 
-func TestAnalyzeLanguageTutorDoesNotRetryEmptyLengthWithoutLimit(t *testing.T) {
-	requestCount := 0
+func TestAnalyzeLanguageTutorDefaultBudgetRetriesEmptyLengthUnderTwoThousandTokens(t *testing.T) {
+	var budgets []int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			MaxTokens int `json:"max_tokens"`
@@ -365,10 +365,7 @@ func TestAnalyzeLanguageTutorDoesNotRetryEmptyLengthWithoutLimit(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 			t.Errorf("decode request: %v", err)
 		}
-		requestCount++
-		if request.MaxTokens != 0 {
-			t.Errorf("max_tokens = %d, want no explicit limit", request.MaxTokens)
-		}
+		budgets = append(budgets, request.MaxTokens)
 		choice := map[string]any{"message": map[string]string{"content": ""}, "finish_reason": "length"}
 		if err := json.NewEncoder(w).Encode(map[string]any{"choices": []any{choice}}); err != nil {
 			t.Errorf("encode response: %v", err)
@@ -380,7 +377,66 @@ func TestAnalyzeLanguageTutorDoesNotRetryEmptyLengthWithoutLimit(t *testing.T) {
 	if _, err := analyzeLanguageTutor(context.Background(), testLocalAIRoute(server, "tutor-model"), testLanguageTutorTuning(), request, nil); err == nil {
 		t.Fatal("analyzeLanguageTutor() error = nil, want empty response error")
 	}
-	if requestCount != 1 {
-		t.Fatalf("requests = %d, want no retry with a smaller budget", requestCount)
+	if len(budgets) != 2 || budgets[0] != languageTutorDefaultMaxTokens || budgets[1] != languageTutorRetryCeiling {
+		t.Fatalf("token budgets = %v, want default budget then retry capped below 2000", budgets)
 	}
+}
+
+func TestAnalyzeLanguageTutorRetriesPaymentRequiredWithAffordableBudget(t *testing.T) {
+	budgets := []int{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			MaxTokens int `json:"max_tokens"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		budgets = append(budgets, request.MaxTokens)
+		if len(budgets) == 1 {
+			w.WriteHeader(http.StatusPaymentRequired)
+			if err := json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{
+				"message": "This request requires more credits, or fewer max_tokens. You requested up to 1024 tokens, but can only afford 300. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account",
+			}}); err != nil {
+				t.Errorf("encode response: %v", err)
+			}
+			return
+		}
+		if err := json.NewEncoder(w).Encode(map[string]any{"choices": []any{
+			map[string]any{"message": map[string]string{"content": `{"detected_language":"tr","corrected_text":"Merhaba.","translation":"Ciao."}`}},
+		}}); err != nil {
+			t.Errorf("encode response: %v", err)
+		}
+	}))
+	defer server.Close()
+
+	request := mustLanguageTutorRequest(t, "Merhaba.", languageTutorModeMessage, "tr", "it")
+	analysis, err := analyzeLanguageTutor(context.Background(), testLocalAIRoute(server, "tutor-model"), testLanguageTutorTuning(), request, nil)
+	if err != nil {
+		t.Fatalf("analyzeLanguageTutor() error = %v", err)
+	}
+	if analysis.CorrectedText != "Merhaba." {
+		t.Fatalf("analysis = %+v", analysis)
+	}
+	if len(budgets) != 2 || budgets[0] != languageTutorDefaultMaxTokens || budgets[1] != 300 {
+		t.Fatalf("token budgets = %v, want the default budget then the affordable budget", budgets)
+	}
+}
+
+func FuzzParseTutorAnalysis(f *testing.F) {
+	request, err := newLanguageTutorRequest("Merhaba.", languageTutorModeMessage, "tr", "it", testLanguageTutorLanguages())
+	if err != nil {
+		f.Fatalf("newLanguageTutorRequest() error = %v", err)
+	}
+	f.Add(`{"detected_language":"tr","corrected_text":"Merhaba.","translation":"Hello."}`)
+	f.Add(`prefix {"detected_language":"tr","corrected_text":"Merhaba } {","translation":"Hello."} suffix`)
+	f.Add("")
+	f.Fuzz(func(t *testing.T, response string) {
+		analysis, err := parseTutorAnalysis(response, request)
+		if err != nil {
+			return
+		}
+		if analysis.DetectedLanguage == "" || analysis.Translation == "" {
+			t.Fatalf("successful parse returned incomplete analysis: %+v", analysis)
+		}
+	})
 }

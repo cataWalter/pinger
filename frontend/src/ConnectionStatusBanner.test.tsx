@@ -37,6 +37,15 @@ afterEach(async () => {
 })
 
 describe('ConnectionStatusBanner localization', () => {
+  it('renders singular and plural queued-send states', async () => {
+    const singular = render(<ConnectionStatusBanner problem="server-unreachable" pendingEvents={1} />)
+    expect(screen.getByText('1 message queued, retrying…')).toBeTruthy()
+    singular.unmount()
+
+    render(<ConnectionStatusBanner problem="server-unreachable" pendingEvents={3} />)
+    expect(screen.getByText('3 messages queued, retrying…')).toBeTruthy()
+  })
+
   it.each(connectionCopy)('renders both connection states in $locale', async ({ locale, browserOffline, serverUnreachable }) => {
     await i18n.changeLanguage(locale)
     const offline = render(<ConnectionStatusBanner problem="browser-offline" />)

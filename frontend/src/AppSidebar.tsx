@@ -194,7 +194,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
     <aside className="sidebar">
       {/* Empty drag strip under the macOS traffic lights; the window title bar is transparent. */}
       <div className="sidebar-titlebar" aria-hidden="true" style={{ '--wails-draggable': 'drag' } as React.CSSProperties} />
-      <ConnectionStatusBanner problem={connectionProblem} />
+      <ConnectionStatusBanner problem={connectionProblem} pendingEvents={app.snapshot.pendingEvents ?? 0} />
       <AIStatusBanner />
       {!app.snapshot.syncReady && !connectionProblem && app.snapshot.connectionState !== 'offline' && (
         <div className="connection-banner" role="status">Syncing your Matrix chats...</div>

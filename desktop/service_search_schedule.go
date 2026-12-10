@@ -139,9 +139,19 @@ func (s *AppService) Devices() ([]Device, error) {
 			LastSeenIP:  device.LastSeenIP,
 			LastSeenAt:  lastSeenAt,
 			Current:     device.Current,
+			Verified:    device.Verified,
+			Blocked:     device.Blocked,
 		})
 	}
 	return mapped, nil
+}
+
+func (s *AppService) SetDeviceBlocked(deviceID string, blocked bool) error {
+	client, err := s.requireClient()
+	if err != nil {
+		return err
+	}
+	return client.SetDeviceBlocked(s.ctx, deviceID, blocked)
 }
 
 func (s *AppService) RevokeDevice(deviceID, password string) error {

@@ -8,7 +8,49 @@ import (
 
 	"go.mau.fi/gomuks/pkg/hicli"
 	"go.mau.fi/gomuks/pkg/hicli/database"
+	"maunium.net/go/mautrix/id"
 )
+
+func TestDeviceTrustFlags(t *testing.T) {
+	tests := []struct {
+		name     string
+		trust    id.TrustState
+		verified bool
+		blocked  bool
+	}{
+		{name: "verified", trust: id.TrustStateVerified, verified: true},
+		{name: "cross-signed verified", trust: id.TrustStateCrossSignedVerified, verified: true},
+		{name: "unverified", trust: id.TrustStateUnset},
+		{name: "blacklisted", trust: id.TrustStateBlacklisted, blocked: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			verified, blocked := deviceTrustFlags(test.trust)
+			if verified != test.verified || blocked != test.blocked {
+				t.Fatalf("deviceTrustFlags(%v) = (%v, %v), want (%v, %v)", test.trust, verified, blocked, test.verified, test.blocked)
+			}
+		})
+	}
+}
+
+func TestSetBlockedDeviceTrust(t *testing.T) {
+	unverified := &id.Device{Trust: id.TrustStateUnset}
+	if err := setBlockedDeviceTrust(unverified, true); err != nil {
+		t.Fatalf("block unverified device: %v", err)
+	}
+	if unverified.Trust != id.TrustStateBlacklisted {
+		t.Fatalf("blocked trust = %v, want blacklisted", unverified.Trust)
+	}
+	if err := setBlockedDeviceTrust(unverified, false); err != nil {
+		t.Fatalf("unblock device: %v", err)
+	}
+	if unverified.Trust != id.TrustStateUnset {
+		t.Fatalf("unblocked trust = %v, want unset", unverified.Trust)
+	}
+	if err := setBlockedDeviceTrust(&id.Device{Trust: id.TrustStateCrossSignedVerified}, true); err == nil {
+		t.Fatal("blocking verified device succeeded")
+	}
+}
 
 func TestNeedsVerificationWaitsForDeviceCheck(t *testing.T) {
 	engine := &hicli.HiClient{Account: &database.Account{}}

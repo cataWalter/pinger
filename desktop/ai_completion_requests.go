@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -198,6 +200,28 @@ func aiStatusError(response *http.Response) error {
 		}
 	}
 	return &aiHTTPStatusError{statusCode: response.StatusCode}
+}
+
+var aiAffordableTokensPattern = regexp.MustCompile(`(?i)afford\s+(\d+)`)
+
+// aiAffordableTokenBudget extracts a completion budget from a payment-required error, such as OpenRouter's
+// "You requested up to 65536 tokens, but can only afford 2043." Providers that read a missing max_tokens as
+// the model's full context window reject requests their credit balance cannot cover up front; the hint lets
+// callers retry within an affordable budget instead of failing outright.
+func aiAffordableTokenBudget(err error) (int, bool) {
+	var statusErr *aiHTTPStatusError
+	if !errors.As(err, &statusErr) || statusErr.statusCode != http.StatusPaymentRequired {
+		return 0, false
+	}
+	match := aiAffordableTokensPattern.FindStringSubmatch(statusErr.message)
+	if match == nil {
+		return 0, false
+	}
+	budget, convErr := strconv.Atoi(match[1])
+	if convErr != nil || budget <= 0 {
+		return 0, false
+	}
+	return min(budget, aiFeatureMaxTokens), true
 }
 
 func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, error) {

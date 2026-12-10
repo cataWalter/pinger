@@ -9,7 +9,7 @@ const problemKeys: Record<ConnectionProblem, string> = {
   'server-unreachable': 'workspace.connection.serverUnreachable',
 }
 
-export function ConnectionStatusBanner({ problem }: { problem: ConnectionProblem | null }) {
+export function ConnectionStatusBanner({ problem, pendingEvents = 0 }: { problem: ConnectionProblem | null; pendingEvents?: number }) {
   const { t } = useTranslation()
   // Keep the most recent problem so the banner still has text while it fades out.
   const [lastProblem, setLastProblem] = useState(problem)
@@ -20,7 +20,9 @@ export function ConnectionStatusBanner({ problem }: { problem: ConnectionProblem
   return (
     <div className="connection-banner" role="status" data-closing={exit.closing ? 'true' : undefined}>
       <WifiOff size={15} aria-hidden="true" />
-      <span>{t(problemKeys[shown])}</span>
+      <span>{pendingEvents > 0
+        ? t(pendingEvents === 1 ? 'workspace.connection.pendingSingle' : 'workspace.connection.pendingPlural', { count: pendingEvents })
+        : t(problemKeys[shown])}</span>
     </div>
   )
 }
