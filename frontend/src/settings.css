@@ -366,10 +366,18 @@
   margin: 0;
 }
 
-.device-row>div {
+.device-details {
   display: grid;
   gap: 4px;
   min-width: 0;
+}
+
+.device-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .device-row strong {

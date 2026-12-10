@@ -187,13 +187,27 @@ func (c *Client) Devices(ctx context.Context) ([]Device, error) {
 		return nil, fmt.Errorf("list Matrix devices: %w", err)
 	}
 	profile := c.Profile()
+	if c.engine.Crypto == nil || c.engine.Crypto.CryptoStore == nil {
+		return nil, errors.New("Matrix encryption device store is unavailable")
+	}
+	cryptoDevices, err := c.engine.Crypto.CryptoStore.GetDevices(ctx, c.engine.Client.UserID)
+	if err != nil {
+		return nil, fmt.Errorf("read Matrix device trust: %w", err)
+	}
 	devices := make([]Device, 0, len(response.Devices))
 	for _, device := range response.Devices {
+		trust := id.TrustStateUnknownDevice
+		if cryptoDevice := cryptoDevices[device.DeviceID]; cryptoDevice != nil {
+			trust = cryptoDevice.Trust
+		}
+		verified, blocked := deviceTrustFlags(trust)
 		deviceInfo := Device{
 			ID:          string(device.DeviceID),
 			DisplayName: device.DisplayName,
 			LastSeenIP:  device.LastSeenIP,
 			Current:     device.DeviceID.String() == profile.DeviceID,
+			Verified:    verified || (device.DeviceID.String() == profile.DeviceID && profile.Verified),
+			Blocked:     blocked,
 		}
 		if device.LastSeenTS > 0 {
 			deviceInfo.LastSeenAt = time.UnixMilli(device.LastSeenTS)
@@ -207,6 +221,73 @@ func (c *Client) Devices(ctx context.Context) ([]Device, error) {
 		return devices[i].LastSeenAt.After(devices[j].LastSeenAt)
 	})
 	return devices, nil
+}
+
+func deviceTrustFlags(trust id.TrustState) (verified, blocked bool) {
+	verified = trust == id.TrustStateVerified || trust == id.TrustStateCrossSignedVerified
+	blocked = trust == id.TrustStateBlacklisted
+	return
+}
+
+func setBlockedDeviceTrust(device *id.Device, blocked bool) error {
+	if device == nil {
+		return errors.New("Matrix device has no encryption keys to block")
+	}
+	if blocked {
+		verified, _ := deviceTrustFlags(device.Trust)
+		if verified {
+			return errors.New("cannot block a verified Matrix device")
+		}
+		device.Trust = id.TrustStateBlacklisted
+	} else if device.Trust == id.TrustStateBlacklisted {
+		device.Trust = id.TrustStateUnset
+	}
+	return nil
+}
+
+func (c *Client) SetDeviceBlocked(ctx context.Context, deviceID string, blocked bool) error {
+	if strings.TrimSpace(deviceID) == "" {
+		return errors.New("Matrix device ID is empty")
+	}
+	if deviceID == c.Profile().DeviceID {
+		return errors.New("cannot block the current Matrix device")
+	}
+	ctx, finish, err := c.beginOperation(ctx)
+	if err != nil {
+		return err
+	}
+	defer finish()
+	if c.engine.Crypto == nil || c.engine.Crypto.CryptoStore == nil {
+		return errors.New("Matrix encryption device store is unavailable")
+	}
+
+	userID := c.engine.Client.UserID
+	deviceKey := id.DeviceID(deviceID)
+	devices, err := c.engine.Crypto.CryptoStore.GetDevices(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("read Matrix device trust: %w", err)
+	}
+	device := devices[deviceKey]
+	if device == nil {
+		if _, err = c.engine.Crypto.FetchKeys(ctx, []id.UserID{userID}, true); err != nil {
+			return fmt.Errorf("fetch Matrix device keys: %w", err)
+		}
+		devices, err = c.engine.Crypto.CryptoStore.GetDevices(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("read Matrix device trust: %w", err)
+		}
+		device = devices[deviceKey]
+	}
+	if device == nil {
+		return errors.New("Matrix device has no encryption keys to block")
+	}
+	if err = setBlockedDeviceTrust(device, blocked); err != nil {
+		return err
+	}
+	if err = c.engine.Crypto.CryptoStore.PutDevice(ctx, userID, device); err != nil {
+		return fmt.Errorf("update Matrix device trust: %w", err)
+	}
+	return nil
 }
 
 func (c *Client) RevokeDevice(ctx context.Context, deviceID, password string) error {

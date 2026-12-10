@@ -240,7 +240,7 @@ func (s *AppService) LocalAIChatGenerateImage(chatID, prompt, requestID string) 
 
 	ctx, release := s.aiRuns.begin(s.aiContext(), requestID)
 	defer release()
-	image, err := s.imageEngine.generate(ctx, settings, prompt, s.imageProgressFunc(requestID))
+	image, err := s.imageEngine.Generate(ctx, aiLocalHTTPClient, settings, prompt, s.imageProgressFunc(requestID))
 	if err != nil {
 		return nil, imageGenerationError(err)
 	}
@@ -273,7 +273,7 @@ func (s *AppService) GenerateRoomImage(prompt, requestID string) (string, error)
 
 	ctx, release := s.aiRuns.begin(s.aiContext(), requestID)
 	defer release()
-	encoded, err := s.imageEngine.generate(ctx, settings, prompt, s.imageProgressFunc(requestID))
+	encoded, err := s.imageEngine.Generate(ctx, aiLocalHTTPClient, settings, prompt, s.imageProgressFunc(requestID))
 	if err != nil {
 		return "", imageGenerationError(err)
 	}

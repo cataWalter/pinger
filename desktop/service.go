@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/dock"
+	"mychat/desktop/internal/imageengine"
 	"mychat/matrix"
 	"mychat/notifications"
 	sharedpreferences "mychat/preferences"
@@ -42,8 +43,11 @@ type AppService struct {
 	setMenuBarIcon         func(bool)
 	menuStateChanged       func(MenuState)
 	chooseSavePath         func(directory, filename string) (string, error)
+	chooseOpenPath         func() (string, error)
 	chooseDownloadFolder   func() (string, error)
 	revealFile             func(string) error
+	profileRestoreMu       sync.Mutex
+	profileRestoreStage    *profileRestoreStage
 	activeRoomMu           sync.RWMutex
 	activeRoomID           string
 	activeRoomClient       *matrix.Client
@@ -51,7 +55,7 @@ type AppService struct {
 	localAIChats           *localAIChatStore
 	aiRuns                 aiRunRegistry
 	aiHealth               aiHealthTracker
-	imageEngine            imageEngine
+	imageEngine            imageengine.Engine
 	workers                sync.WaitGroup
 	smokeSnapshot          chan struct{}
 	chatExportMu           sync.Mutex
@@ -84,6 +88,7 @@ type Snapshot struct {
 	Verification          *Verification  `json:"verification"`
 	SyncReady             bool           `json:"syncReady"`
 	ConnectionState       string         `json:"connectionState"`
+	PendingEvents         int            `json:"pendingEvents"`
 	SlidingSyncListCounts map[string]int `json:"slidingSyncListCounts"`
 	Profile               AccountProfile `json:"profile"`
 	Rooms                 []Room         `json:"rooms"`
@@ -195,6 +200,8 @@ type Device struct {
 	LastSeenIP  string `json:"lastSeenIp"`
 	LastSeenAt  int64  `json:"lastSeenAt"`
 	Current     bool   `json:"current"`
+	Verified    bool   `json:"verified"`
+	Blocked     bool   `json:"blocked"`
 }
 
 type RoomKeyImportResult struct {
@@ -236,6 +243,7 @@ type Update struct {
 	NeedsVerification       bool                `json:"needsVerification"`
 	Verification            *Verification       `json:"verification"`
 	ConnectionState         string              `json:"connectionState"`
+	PendingEvents           *int                `json:"pendingEvents,omitempty"`
 }
 
 type PreferenceDelta struct {

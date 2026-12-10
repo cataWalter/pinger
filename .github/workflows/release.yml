@@ -56,6 +56,39 @@ jobs:
             echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Require signing credentials for version tags
+        if: steps.version.outputs.tag != ''
+        shell: bash
+        env:
+          SIGN_MACOS: ${{ vars.PINGER_SIGN_MACOS }}
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_SIGNING_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          NOTARY_API_KEY: ${{ secrets.MACOS_NOTARY_API_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
+          SIGN_WINDOWS: ${{ vars.PINGER_SIGN_WINDOWS }}
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "$SIGN_MACOS" != "true" ]]; then
+            echo '::error::Version-tag releases require PINGER_SIGN_MACOS=true.'
+            exit 1
+          fi
+          if [[ -z "$MACOS_CERTIFICATE" || -z "$MACOS_CERTIFICATE_PASSWORD" || -z "$MACOS_SIGNING_IDENTITY" || -z "$NOTARY_API_KEY" || -z "$NOTARY_KEY_ID" || -z "$NOTARY_ISSUER" ]]; then
+            echo '::error::Version-tag releases require complete Developer ID signing and notarization credentials.'
+            exit 1
+          fi
+          if [[ "$SIGN_WINDOWS" != "true" ]]; then
+            echo '::error::Version-tag releases require PINGER_SIGN_WINDOWS=true.'
+            exit 1
+          fi
+          if [[ -z "$WINDOWS_CERTIFICATE" || -z "$WINDOWS_CERTIFICATE_PASSWORD" ]]; then
+            echo '::error::Version-tag releases require Windows Authenticode signing credentials.'
+            exit 1
+          fi
+
   test:
     name: Test and vet
     uses: ./.github/workflows/ci.yml

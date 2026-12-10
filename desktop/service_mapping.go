@@ -180,5 +180,6 @@ func mapUpdate(update matrix.Update, preferences map[string]any) Update {
 		NeedsVerification:     update.NeedsVerification,
 		Verification:          mapVerification(update.Verification),
 		ConnectionState:       string(update.ConnectionState),
+		PendingEvents:         update.PendingEvents,
 	}
 }

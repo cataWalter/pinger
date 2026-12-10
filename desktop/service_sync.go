@@ -153,8 +153,11 @@ func (s *AppService) startSync() {
 
 func (s *AppService) close() {
 	s.cancel()
-	s.imageEngine.stop()
+	s.imageEngine.Stop()
 	s.workers.Wait()
+	if err := s.cleanupUncommittedProfileRestore(); err != nil {
+		log.Printf("clean up staged profile restore: %v", err)
+	}
 	s.closeLocalAIChatStore()
 	if s.preferencesUnsubscribe != nil {
 		s.preferencesUnsubscribe()

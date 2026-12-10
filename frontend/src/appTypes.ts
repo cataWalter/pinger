@@ -17,6 +17,7 @@ export type MatrixUpdate = {
   needsVerification: boolean
   verification?: Verification | null
   connectionState: string
+  pendingEvents?: number
   error: string
 }
 

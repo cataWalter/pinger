@@ -39,6 +39,11 @@ const (
 	languageTutorTemperature = aiSamplingTemperature
 	// languageTutorRetryMaxTokens is the minimum budget for a retry when Settings sets an explicit token limit.
 	languageTutorRetryMaxTokens = 1024
+	// languageTutorDefaultMaxTokens is the built-in budget when Settings sets no explicit token limit. Translations are
+	// short, and a cap stops providers from reading a missing max_tokens as the full context window that credits cannot cover.
+	languageTutorDefaultMaxTokens = 1024
+	// languageTutorRetryCeiling keeps a retry under 2000 tokens unless Settings already asks for a larger budget.
+	languageTutorRetryCeiling = 1999
 )
 
 // languageTutorDraftSchema asks for the corrected draft and its meaning, so drafts skip notes and vocabulary.
@@ -211,6 +216,10 @@ func analyzeLanguageTutor(ctx context.Context, route aiRoute, tuning aiFeatureTu
 		return TutorAnalysis{}, err
 	}
 	maxTokens := tuning.MaxTokens
+	retryCeiling := aiFeatureMaxTokens
+	if maxTokens < languageTutorRetryCeiling {
+		retryCeiling = languageTutorRetryCeiling
+	}
 	schema := languageTutorSchema
 	if request.Mode == languageTutorModeDraft {
 		schema = languageTutorDraftSchema
@@ -240,11 +249,17 @@ func analyzeLanguageTutor(ctx context.Context, route aiRoute, tuning aiFeatureTu
 	}
 
 	response, err := complete(messages, maxTokens, false)
-	// Without an explicit limit, only the server's own cap can end the reply, so there is no budget to raise.
-	if maxTokens > 0 && isAIEmptyResponseLength(err) {
+	if isAIEmptyResponseLength(err) {
 		// Hidden reasoning can use the whole budget before any reply text, so retry once with more room.
-		if retryTokens := min(max(maxTokens*2, languageTutorRetryMaxTokens), aiFeatureMaxTokens); retryTokens > maxTokens {
+		if retryTokens := min(max(maxTokens*2, languageTutorRetryMaxTokens), retryCeiling); retryTokens > maxTokens {
 			response, err = complete(messages, retryTokens, false)
+		}
+	}
+	if err != nil {
+		// Providers that bill max_tokens against credits can reject budgets they cannot cover; retry once
+		// within the affordable budget the error names.
+		if budget, ok := aiAffordableTokenBudget(err); ok && budget < maxTokens {
+			response, err = complete(messages, budget, false)
 		}
 	}
 	if err != nil {
@@ -259,11 +274,7 @@ func analyzeLanguageTutor(ctx context.Context, route aiRoute, tuning aiFeatureTu
 		messages[0],
 		{Role: "user", Content: userPrompt + "\nYour previous response was not valid (" + parseErr.Error() + "). Return one complete JSON object matching the requested schema."},
 	}
-	retryTokens := maxTokens
-	if retryTokens > 0 {
-		retryTokens = max(retryTokens, languageTutorRetryMaxTokens)
-	}
-	response, err = complete(retryMessages, retryTokens, true)
+	response, err = complete(retryMessages, max(maxTokens, languageTutorRetryMaxTokens), true)
 	if err != nil {
 		return TutorAnalysis{}, fmt.Errorf("Language Tutor returned unusable output and the retry failed: %w", err)
 	}

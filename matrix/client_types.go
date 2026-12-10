@@ -116,6 +116,8 @@ type Device struct {
 	LastSeenIP  string
 	LastSeenAt  time.Time
 	Current     bool
+	Verified    bool
+	Blocked     bool
 }
 
 type AccountProfile struct {
@@ -187,6 +189,7 @@ type Update struct {
 	NeedsVerification     bool
 	Verification          *Verification
 	ConnectionState       ConnectionState
+	PendingEvents         *int
 }
 
 type Notification struct {

@@ -68,6 +68,9 @@ func (s *desktopShell) wireMenuBarAndDialogs() {
 		}
 		return dialog.PromptForSingleSelection()
 	}
+	s.service.chooseOpenPath = func() (string, error) {
+		return s.app.Dialog.OpenFile().CanChooseFiles(true).CanChooseDirectories(false).AttachToWindow(s.window).PromptForSingleSelection()
+	}
 	s.service.chooseDownloadFolder = func() (string, error) {
 		return s.app.Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).AttachToWindow(s.window).PromptForSingleSelection()
 	}

@@ -250,6 +250,8 @@ const en = {
     connection: {
       browserOffline: 'No internet connection. Pinger will reconnect automatically.',
       serverUnreachable: "Can't reach the Matrix server. Retrying…",
+      pendingSingle: '1 message queued, retrying…',
+      pendingPlural: '{{count}} messages queued, retrying…',
     },
     notices: {
       notifications: 'Notifications',

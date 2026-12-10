@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
+
+	"mychat/desktop/internal/imageengine"
 )
 
 // SendRoomImage sends an image from GenerateRoomImage to roomID after the user approves it.
@@ -27,11 +29,11 @@ func (s *AppService) SendRoomImage(roomID, encoded string) error {
 }
 
 // imageProgressFunc reports engine progress for requestID as local-ai:image-progress events. It returns nil when there is nothing to report.
-func (s *AppService) imageProgressFunc(requestID string) func(imageEngineProgress) {
+func (s *AppService) imageProgressFunc(requestID string) func(imageengine.Progress) {
 	if requestID == "" || s.emitLocalAIImageProgress == nil {
 		return nil
 	}
-	return func(update imageEngineProgress) {
+	return func(update imageengine.Progress) {
 		s.emitLocalAIImageProgress(LocalAIImageProgressEvent{RequestID: requestID, Stage: update.Stage, Step: update.Step, TotalSteps: update.TotalSteps, Preview: update.Preview})
 	}
 }

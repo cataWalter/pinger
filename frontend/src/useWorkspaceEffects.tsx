@@ -43,6 +43,7 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
           ? current.verification
           : update.verification
         const connectionState = update.connectionState || current.connectionState
+        const pendingEvents = update.pendingEvents ?? current.pendingEvents ?? 0
         const profile = current.profile.verified === !needsVerification
           ? current.profile
           : { ...current.profile, verified: !needsVerification }
@@ -55,8 +56,9 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
           && verification === current.verification
           && profile === current.profile
           && connectionState === current.connectionState
+          && pendingEvents === (current.pendingEvents ?? 0)
         ) return current
-        return { ...current, rooms, invites, slidingSyncListCounts, syncReady, needsVerification, verification, profile, connectionState }
+        return { ...current, rooms, invites, slidingSyncListCounts, syncReady, needsVerification, verification, profile, connectionState, pendingEvents }
       })
       if (update.typingUsers) {
         const nextTypingUsers = update.typingUsers[selectedRoomRef.current] ?? []

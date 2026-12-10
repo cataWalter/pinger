@@ -28,10 +28,19 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up build dependencies
         uses: ./.github/actions/setup-build
+
+      - name: Check Go formatting
+        run: |
+          unformatted=$(git ls-files '*.go' | while IFS= read -r file; do gofmt -l "$file"; done)
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted"
+            exit 1
+          fi
 
       - name: Validate workflow definitions
         run: |
@@ -44,7 +53,7 @@ jobs:
         run: |
           npm run icons
           npm run icons:check
-          npm run test
+          npm run test:coverage
           npm run bench
           npm run lint
           npm run build
@@ -65,12 +74,51 @@ jobs:
       - name: Test
         run: go test -tags "sqlite_fts5 goolm" ./...
 
+      - name: Measure Go coverage
+        run: |
+          mkdir -p coverage
+          go test -coverprofile=coverage/desktop.out -tags "sqlite_fts5 goolm" ./desktop
+          go test -coverprofile=coverage/matrix.out -tags "sqlite_fts5 goolm" ./matrix
+          {
+            echo "## Test coverage"
+            echo
+            echo "| Package | Coverage |"
+            echo "| --- | ---: |"
+            coverage_failed=0
+            for package in desktop matrix; do
+              percent=$(go tool cover -func="coverage/$package.out" | tail -n 1 | awk '{print $NF}')
+              minimum=60
+              if [ "$package" = matrix ]; then
+                minimum=61
+              fi
+              echo "| \`$package\` | $percent |"
+              if ! awk -v actual="$percent" -v minimum="$minimum" 'BEGIN {gsub("%", "", actual); exit !(actual + 0 >= minimum)}'; then
+                echo "::error::$package coverage is $percent; minimum is ${minimum}%"
+                coverage_failed=1
+              fi
+            done
+            node -e "const total = JSON.parse(require('node:fs').readFileSync('frontend/coverage/coverage-summary.json', 'utf8')).total; console.log('| \`frontend\` | ' + total.lines.pct + '% lines |')"
+            if [ "$coverage_failed" -ne 0 ]; then
+              exit 1
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Stateful package race tests
         timeout-minutes: 10
         run: go test -race -count=1 -tags "sqlite_fts5 goolm" ./desktop ./matrix ./preferences
 
       - name: Vet
         run: go vet -tags "sqlite_fts5 goolm" ./...
+
+      - name: Go lint
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            base_ref="origin/$GITHUB_BASE_REF"
+          else
+            base_ref=origin/main
+          fi
+          base_sha=$(git merge-base HEAD "$base_ref")
+          go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run --new-from-rev="$base_sha" --build-tags=sqlite_fts5,goolm ./...
 
       - name: Correctness static analysis
         run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -checks='SA*' -tags sqlite_fts5,goolm ./...
@@ -87,6 +135,7 @@ jobs:
           go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzNormalizePreviewURL$' -fuzztime=30s -parallel=2
           go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzSanitizeLinkPreview$' -fuzztime=30s -parallel=2
           go test -tags sqlite_fts5,goolm ./matrix -run '^$' -fuzz '^FuzzMentionsForUserIDs$' -fuzztime=30s -parallel=2
+          go test -tags sqlite_fts5,goolm ./desktop -run '^$' -fuzz '^FuzzParseTutorAnalysis$' -fuzztime=30s -parallel=2
 
       - name: Build
         run: go build -tags "sqlite_fts5 goolm private_mac_apis" .

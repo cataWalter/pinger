@@ -13,6 +13,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"mychat/desktop/internal/imageengine"
 )
 
 const (
@@ -80,7 +82,9 @@ func (s *imageEngineTestServer) handleStatus(w http.ResponseWriter, _ *http.Requ
 }
 
 func (s *imageEngineTestServer) handleSubmit(w http.ResponseWriter, r *http.Request) {
-	var request imageGenerationRequest
+	var request struct {
+		Prompt string `json:"prompt"`
+	}
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 		writeImageEngineTestJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -135,7 +139,7 @@ func writeImageEngineTestJSON(w http.ResponseWriter, status int, value any) {
 }
 
 // newImageEngineTestSettings points the engine at the test binary, which acts as sd-server through TestMain.
-func newImageEngineTestSettings(t *testing.T, idle time.Duration) imageSettings {
+func newImageEngineTestSettings(t *testing.T, idle time.Duration) imageengine.Settings {
 	t.Helper()
 	t.Setenv(imageEngineTestServerEnv, "1")
 	binary, err := filepath.Abs(os.Args[0])
@@ -146,16 +150,16 @@ func newImageEngineTestSettings(t *testing.T, idle time.Duration) imageSettings 
 	if err := os.WriteFile(model, []byte("test model"), 0o600); err != nil {
 		t.Fatalf("write test model: %v", err)
 	}
-	return imageSettings{BinaryPath: binary, ModelPath: model, IdleTimeout: idle, Width: 512, Height: 512}
+	return imageengine.Settings{BinaryPath: binary, ModelPath: model, IdleTimeout: idle, Width: 512, Height: 512}
 }
 
 func TestImageEngineGeneratesImageAndReportsProgress(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
-	engine := &imageEngine{}
-	defer engine.stop()
+	engine := &imageengine.Engine{}
+	defer engine.Stop()
 
-	var updates []imageEngineProgress
-	image, err := engine.generate(context.Background(), settings, "ok", func(update imageEngineProgress) {
+	var updates []imageengine.Progress
+	image, err := engine.Generate(context.Background(), aiLocalHTTPClient, settings, "ok", func(update imageengine.Progress) {
 		updates = append(updates, update)
 	})
 	if err != nil {
@@ -167,35 +171,35 @@ func TestImageEngineGeneratesImageAndReportsProgress(t *testing.T) {
 	if len(updates) != 2 || updates[0].Stage != "starting" || updates[1].Stage != "generating" || updates[1].Step != 1 || updates[1].TotalSteps != 2 {
 		t.Fatalf("progress = %+v, want starting then generating at step 1 of 2", updates)
 	}
-	if !engine.running() {
+	if !engine.Running() {
 		t.Fatal("engine stopped right after a job; want it kept warm for the idle timeout")
 	}
-	engine.stop()
-	if engine.running() {
+	engine.Stop()
+	if engine.Running() {
 		t.Fatal("stop() left the engine running")
 	}
 }
 
 func TestImageEngineReusesProcessAndStopsWhenIdle(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Second)
-	engine := &imageEngine{}
-	defer engine.stop()
+	engine := &imageengine.Engine{}
+	defer engine.Stop()
 
-	if _, err := engine.generate(context.Background(), settings, "ok", nil); err != nil {
+	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, settings, "ok", nil); err != nil {
 		t.Fatalf("first generate() error = %v", err)
 	}
-	first := engine.processID()
+	first := engine.ProcessID()
 	if first == 0 {
 		t.Fatal("no engine process after the first generation")
 	}
-	if _, err := engine.generate(context.Background(), settings, "ok", nil); err != nil {
+	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, settings, "ok", nil); err != nil {
 		t.Fatalf("second generate() error = %v", err)
 	}
-	if second := engine.processID(); second != first {
+	if second := engine.ProcessID(); second != first {
 		t.Fatalf("process ID changed from %d to %d, want the running engine reused", first, second)
 	}
 	deadline := time.Now().Add(10 * time.Second)
-	for engine.running() {
+	for engine.Running() {
 		if time.Now().After(deadline) {
 			t.Fatal("engine was still running after the idle timeout")
 		}
@@ -205,13 +209,13 @@ func TestImageEngineReusesProcessAndStopsWhenIdle(t *testing.T) {
 
 func TestImageEngineCancelStopsRemoteJob(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
-	engine := &imageEngine{}
-	defer engine.stop()
+	engine := &imageengine.Engine{}
+	defer engine.Stop()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	started := time.Now()
-	_, err := engine.generate(ctx, settings, "stall", func(update imageEngineProgress) {
+	_, err := engine.Generate(ctx, aiLocalHTTPClient, settings, "stall", func(update imageengine.Progress) {
 		if update.Stage == "generating" {
 			cancel()
 		}
@@ -220,17 +224,17 @@ func TestImageEngineCancelStopsRemoteJob(t *testing.T) {
 		t.Fatalf("generate() error = %v, want context.Canceled", err)
 	}
 	// Without a cancel request the job never reports cancelled, so the engine would wait out the full cancel timeout.
-	if elapsed := time.Since(started); elapsed >= imageEngineCancelTimeout/2 {
+	if elapsed := time.Since(started); elapsed >= 15*time.Second {
 		t.Fatalf("cancel took %s, want the engine to see the cancelled job promptly", elapsed)
 	}
 }
 
 func TestImageEngineReportsFailedJob(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
-	engine := &imageEngine{}
-	defer engine.stop()
+	engine := &imageengine.Engine{}
+	defer engine.Stop()
 
-	_, err := engine.generate(context.Background(), settings, "fail", nil)
+	_, err := engine.Generate(context.Background(), aiLocalHTTPClient, settings, "fail", nil)
 	if err == nil || !strings.Contains(err.Error(), "fake failure") {
 		t.Fatalf("generate() error = %v, want the engine failure message", err)
 	}
@@ -238,8 +242,8 @@ func TestImageEngineReportsFailedJob(t *testing.T) {
 
 func TestImageEngineRejectsSecondGenerationWhileBusy(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
-	engine := &imageEngine{}
-	defer engine.stop()
+	engine := &imageengine.Engine{}
+	defer engine.Stop()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -247,7 +251,7 @@ func TestImageEngineRejectsSecondGenerationWhileBusy(t *testing.T) {
 	var startedOnce sync.Once
 	done := make(chan error, 1)
 	go func() {
-		_, err := engine.generate(ctx, settings, "stall", func(update imageEngineProgress) {
+		_, err := engine.Generate(ctx, aiLocalHTTPClient, settings, "stall", func(update imageengine.Progress) {
 			if update.Stage == "generating" {
 				startedOnce.Do(func() { close(started) })
 			}
@@ -259,8 +263,8 @@ func TestImageEngineRejectsSecondGenerationWhileBusy(t *testing.T) {
 	case <-time.After(20 * time.Second):
 		t.Fatal("first generation did not start")
 	}
-	if _, err := engine.generate(context.Background(), settings, "ok", nil); !errors.Is(err, errImageEngineBusy) {
-		t.Fatalf("second generate() error = %v, want errImageEngineBusy", err)
+	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, settings, "ok", nil); !errors.Is(err, imageengine.ErrBusy) {
+		t.Fatalf("second generate() error = %v, want ErrBusy", err)
 	}
 	cancel()
 	if err := <-done; !errors.Is(err, context.Canceled) {

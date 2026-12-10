@@ -7,5 +7,10 @@ export default defineConfig({
     environment: 'jsdom',
     clearMocks: true,
     exclude: [...configDefaults.exclude, 'src/**/*.browser.test.tsx'],
+    coverage: {
+      thresholds: {
+        lines: 79.4,
+      },
+    },
   },
 })

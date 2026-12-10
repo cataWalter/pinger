@@ -250,6 +250,8 @@ const it = {
     connection: {
       browserOffline: 'Nessuna connessione a Internet. Pinger si riconnetterà automaticamente.',
       serverUnreachable: 'Impossibile raggiungere il server Matrix. Nuovo tentativo…',
+      pendingSingle: '1 messaggio in coda, nuovo tentativo…',
+      pendingPlural: '{{count}} messaggi in coda, nuovo tentativo…',
     },
     notices: {
       notifications: 'Notifiche',
