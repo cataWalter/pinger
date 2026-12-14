@@ -22,7 +22,7 @@ Matrix end-to-end encryption protects messages in transit. Pinger can cache decr
 
 ## Releases
 
-Push a protected `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH` tag for a stable release. Prefer a build-only dispatch first. The publish job verifies SHA-256 checksums and generates GitHub build provenance for the final packages; verify a downloaded file with `gh attestation verify <asset> --repo cataWalter/pinger`. Keep AGPL source and notices available with distributions.
+Push a protected `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH` tag for a stable release. Prefer a build-only dispatch first. The publish job verifies SHA-256 checksums before upload, generates GitHub build provenance, and downloads the published macOS, Windows, and Linux packages again to validate their checksums, GitHub digests, and Windows ZIP contents. Verify a downloaded file with `gh attestation verify <asset> --repo cataWalter/pinger`. Keep AGPL source and notices available with distributions.
 
 The packaged startup gate runs the actual executable with `--smoke-test` and an isolated application data directory. It requires the embedded frontend to reach the native Wails startup binding. It does not sign in, modify real chat data, or validate native notifications. To run it locally, launch the executable inside a built bundle or package with that argument and check that it prints `Pinger packaged startup smoke passed`.
 

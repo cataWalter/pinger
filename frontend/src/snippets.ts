@@ -1,3 +1,5 @@
+import { i18n } from './i18n'
+
 export interface Snippet {
   id: string
   prefix: string
@@ -148,17 +150,17 @@ export function parseSnippetImport(source: string): Snippet[] {
   try {
     parsed = JSON.parse(source)
   } catch {
-    throw new Error('The selected file is not valid JSON.')
+    throw new Error(i18n.t('workspace.errors.invalidSnippetFile'))
   }
   const entries = Array.isArray(parsed)
     ? parsed
     : isRecord(parsed) && Array.isArray(parsed.snippets)
       ? parsed.snippets
       : null
-  if (!entries) throw new Error('The JSON file must contain a snippets array.')
+  if (!entries) throw new Error(i18n.t('workspace.errors.invalidSnippetArray'))
   const snippets = entries.map((entry, index) => normalizeImportedSnippet(entry, index))
   if (snippets.some((snippet) => snippet === null)) {
-    throw new Error('Each snippet needs a valid prefix, trigger, title, and non-empty content within the editor limits.')
+    throw new Error(i18n.t('workspace.errors.invalidSnippetEntry'))
   }
   return snippets as Snippet[]
 }

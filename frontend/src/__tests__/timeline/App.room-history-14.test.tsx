@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Room } from '../../../bindings/mychat/desktop/models.js'
@@ -209,6 +209,60 @@ describe('room history updates', () => {
 
     const roomSwitches = harness.service.SetActiveRoom.mock.calls.length
     fireEvent.keyDown(shell, { key: '2', code: 'Digit2', ctrlKey: true, altKey: true })
+    expect(harness.service.SetActiveRoom.mock.calls.length).toBe(roomSwitches)
+  })
+
+  it('steps through room filter sections with Ctrl+] and Ctrl+[', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    render(<App />)
+    await screen.findByText('latest message')
+    const shell = document.querySelector('.app-shell')!
+    const filters = await screen.findByRole('group', { name: 'Filter rooms' })
+    const all = within(filters).getByRole('button', { name: 'All' })
+    const needsReply = within(filters).getByRole('button', { name: 'Needs reply' })
+    const favorites = within(filters).getByRole('button', { name: 'Favorite rooms' })
+
+    fireEvent.keyDown(shell, { key: ']', ctrlKey: true })
+    expect(needsReply.getAttribute('aria-pressed')).toBe('true')
+    expect(all.getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.keyDown(shell, { key: '[', ctrlKey: true })
+    expect(all.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.keyDown(shell, { key: '[', ctrlKey: true })
+    expect(favorites.getAttribute('aria-pressed')).toBe('true')
+    expect(all.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('moves between unread rooms with Alt+Shift arrows and the Messages menu', async () => {
+    const unreadFirst: Room = { ...room, id: '!unread-first:example.org', name: 'Unread first', unread: 2 }
+    const unreadSecond: Room = { ...room, id: '!unread-second:example.org', name: 'Unread second', markedUnread: true }
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, unreadFirst, secondRoom, unreadSecond] })
+    render(<App />)
+    await screen.findByText('latest message')
+    const shell = document.querySelector('.app-shell')!
+
+    // secondRoom has no unread messages, so both Alt+Shift presses skip it.
+    fireEvent.keyDown(shell, { key: 'ArrowDown', altKey: true, shiftKey: true })
+    await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(unreadFirst.id))
+    fireEvent.keyDown(shell, { key: 'ArrowDown', altKey: true, shiftKey: true })
+    await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(unreadSecond.id))
+    fireEvent.keyDown(shell, { key: 'ArrowDown', altKey: true, shiftKey: true })
+    await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(unreadFirst.id))
+    fireEvent.keyDown(shell, { key: 'ArrowUp', altKey: true, shiftKey: true })
+    await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(unreadSecond.id))
+
+    act(() => harness.eventHandlers.get('application-menu:action')?.({ data: 'unread-previous' }))
+    await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(unreadFirst.id))
+
+    // Plain Alt+arrows still step through every room.
+    fireEvent.keyDown(shell, { key: 'ArrowDown', altKey: true })
+    await waitFor(() => expect(harness.service.SetActiveRoom).toHaveBeenLastCalledWith(secondRoom.id))
+
+    // The composer keeps Option+Shift+arrow for text selection.
+    const composer = await screen.findByRole('textbox', { name: 'Message' })
+    const roomSwitches = harness.service.SetActiveRoom.mock.calls.length
+    fireEvent.keyDown(composer, { key: 'ArrowDown', altKey: true, shiftKey: true })
     expect(harness.service.SetActiveRoom.mock.calls.length).toBe(roomSwitches)
   })
 

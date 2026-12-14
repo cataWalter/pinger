@@ -44,6 +44,7 @@ export function fakeRelease(files) {
     assets: Object.entries(files).map(([name, data]) => ({
       name,
       size: Buffer.byteLength(data),
+      digest: `sha256:${sha256(data)}`,
       url: `https://api.github.com/assets/${name}`,
       browser_download_url: `https://github.com/${REPOSITORY}/releases/download/${TAG}/${name}`,
     })),

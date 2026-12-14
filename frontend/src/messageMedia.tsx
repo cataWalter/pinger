@@ -3,6 +3,7 @@ import { ArrowUpRight, Copy, Download, FileText, Image as ImageIcon, Maximize2, 
 import { AppService } from '../bindings/mychat/desktop'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { AI_ACTION_SHORTCUTS } from './aiSettings'
+import { i18n } from './i18n'
 import { matrixMediaPreviewURL, matrixMediaURL, matrixMXCMediaURL } from './ChatMediaRenderer'
 import { formatAudioTime, VoiceMessagePlayer } from './VoiceMessagePlayer'
 import { MediaViewerDialog, mediaFilename, mediaViewerSources, SavedMediaPath } from './MediaViewerDialog'
@@ -137,7 +138,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   function handlePreviewError() {
     if (previewRetries >= PREVIEW_RETRY_DELAYS_MS.length) {
       setPreviewFailed(true)
-      setError('This image could not be loaded.')
+      setError(i18n.t('workspace.errors.imageCouldNotLoad'))
       return
     }
     setPreviewRetrying(true)
@@ -164,7 +165,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     setError('')
     try {
       const mediaURL = matrixMediaURL(roomID, message.id) || matrixMXCMediaURL(message.mediaUri)
-      if (!mediaURL) throw new Error('This media event has no server ID.')
+      if (!mediaURL) throw new Error(i18n.t('workspace.errors.mediaMissingServerID'))
       if (!mountedRef.current || (!force && isImage && !nearViewportRef.current)) return ''
       sourceRef.current = mediaURL
       setSource(mediaURL)
@@ -190,7 +191,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   async function openImage() {
     if (manualImage) {
       if (mediaViewerSources(roomID, message).length === 0) {
-        setError('This media event has no server ID.')
+        setError(i18n.t('workspace.errors.mediaMissingServerID'))
         return
       }
       setError('')
@@ -236,7 +237,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     setTranscriptCopyFeedback('')
     try {
       const result = (await AppService.AITranscribeMedia(message.mediaUri, filename, mimeType, chatLanguage)).trim()
-      if (!result) throw new Error('The AI endpoint returned an empty transcription.')
+      if (!result) throw new Error(i18n.t('workspace.errors.emptyTranscription'))
       if (mountedRef.current) setTranscription(result)
     } catch (transcriptionError) {
       if (mountedRef.current) setTranscriptionError(describeError(transcriptionError))
@@ -248,7 +249,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   async function copyTranscript() {
     setTranscriptCopyFeedback('')
     try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is not available.')
+      if (!navigator.clipboard?.writeText) throw new Error(i18n.t('workspace.errors.clipboardUnavailable'))
       await navigator.clipboard.writeText(transcription)
       if (mountedRef.current) setTranscriptCopyFeedback('Transcript copied')
     } catch (copyError) {
@@ -324,7 +325,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
         </div>
       </div>}
       {source && isVideo && <div className="media-frame is-video">
-        <video ref={videoRef} className="media-player" controls autoPlay playsInline preload="metadata" src={source} aria-label={filename} onError={() => setError('This video could not be played.')} />
+        <video ref={videoRef} className="media-player" controls autoPlay playsInline preload="metadata" src={source} aria-label={filename} onError={() => setError(i18n.t('workspace.errors.videoCouldNotPlay'))} />
         <div className={`media-toolbar${savedPath ? ' has-status' : ''}`}>
           <button className="media-download media-open-viewer" type="button" title={`Open ${filename} in viewer`} aria-label={`Open video ${filename}`} onClick={openVideo}><Maximize2 size={13} />Open</button>
           <button className="media-download" type="button" title={`Download ${filename}`} aria-label={`Download ${filename}`} onClick={() => void downloadFile()}><Download size={13} />Save</button>

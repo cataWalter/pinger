@@ -45,7 +45,7 @@ if [[ -z "$WAILS_COMMAND" && "$PLATFORM" == "Darwin" ]]; then
 fi
 
 if [[ -z "$WAILS_COMMAND" || ! -x "$WAILS_COMMAND" ]]; then
-  printf 'Wails CLI not found. Install the project-pinned version with:\n  go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.30\n' >&2
+  printf 'Wails CLI not found. Install the project-pinned version with:\n  go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0\n' >&2
   exit 1
 fi
 

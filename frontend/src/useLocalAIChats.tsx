@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Message, type MessageSearchResult, type Room } from '../bindings/mychat/desktop/models.js'
-import { activeLocale } from './i18n'
+import { activeLocale, i18n } from './i18n'
 import { isLocalAIRoomID, type LocalAIChatKind } from './localAIChats'
 import { IN_APP_NOTICE_TIMEOUT_MS, describeError, displayMessageBody, preferenceBoolean, preferenceString } from './appShared'
 import type { useMessageSearch } from './useMessageSearch'
@@ -90,7 +90,7 @@ export function useLocalAIChats(app: ReturnType<typeof useMessageSearch>) {
       ? `[${new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.timestamp))}] ${message.senderName || message.sender}: `
       : ''
     try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.')
+      if (!navigator.clipboard?.writeText) throw new Error(i18n.t('workspace.errors.clipboardUnavailable'))
       await navigator.clipboard.writeText(`${timestamp}${body}`)
     } catch (copyError) {
       setError(describeError(copyError))

@@ -5,10 +5,11 @@ import { SETTINGS_TABS } from './settings'
 import { buildSummaryChatDraft } from './aiPrompts'
 import { localAIIncludeInAllPreference } from './localAIChats'
 import { describeError, isTextEntryTarget, preferenceBoolean, mergeTimelineMessages } from './appShared'
+import { i18n } from './i18n'
 import type { useWorkspaceEffects } from './useWorkspaceEffects'
 
 export function useMenuActions(app: ReturnType<typeof useWorkspaceEffects>) {
-  const { aiEnabled, aiInstructions, analyzeWithLanguageTutor, applyBulkRoomAction, applyMenuFilter, busy, composeDraftStore, editTarget, hasOlder, jumpToLatest, loadingOlderRef, localAIChatId, localAIChatOpen, markRoomAnswered, menuActionRef, menuRoom, menuRoomArchived, menuRoomFavorite, menuRoomNeedsReply, menuRoomUnread, messages, olderCursor, preferences, promptMessages, roomSearchInputRef, roomsRef, selectRoomByOffset, selectedRoomID, selectedRoomRef, setError, setLoadingOlder, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setSettingsOpen, setSettingsTab, setSummaryStatus, startLocalAIChat, summaryLoadingRef, undoAnswered, undoRoomID, workspaceGenerationRef } = app
+  const { aiEnabled, aiInstructions, analyzeWithLanguageTutor, applyBulkRoomAction, applyMenuFilter, busy, composeDraftStore, editTarget, hasOlder, jumpToLatest, loadingOlderRef, localAIChatId, localAIChatOpen, markRoomAnswered, menuActionRef, menuRoom, menuRoomArchived, menuRoomFavorite, menuRoomNeedsReply, menuRoomUnread, messages, olderCursor, preferences, promptMessages, roomSearchInputRef, roomsRef, selectRoomByOffset, selectedRoomID, selectedRoomRef, selectUnreadRoomByOffset, setError, setLoadingOlder, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setSettingsOpen, setSettingsTab, setSummaryStatus, startLocalAIChat, summaryLoadingRef, undoAnswered, undoRoomID, workspaceGenerationRef } = app
 
   function runMenuAction(action: string) {
     if (hasOpenDialog()) return
@@ -68,6 +69,12 @@ export function useMenuActions(app: ReturnType<typeof useWorkspaceEffects>) {
       case 'needs-reply-previous':
         selectRoomByOffset(-1, true)
         return
+      case 'unread-next':
+        selectUnreadRoomByOffset(1)
+        return
+      case 'unread-previous':
+        selectUnreadRoomByOffset(-1)
+        return
       case 'room-read':
         if (menuRoom) void applyBulkRoomAction(menuRoomUnread ? 'read' : 'unread', [menuRoom])
         return
@@ -91,7 +98,7 @@ export function useMenuActions(app: ReturnType<typeof useWorkspaceEffects>) {
   async function summarizeRoom() {
     if (!selectedRoomID || !aiEnabled || summaryLoadingRef.current) return
     if (loadingOlderRef.current) {
-      setError('Wait for older messages to finish loading.')
+      setError(i18n.t('workspace.errors.waitOlderLoad'))
       return
     }
     const roomID = selectedRoomID
@@ -106,24 +113,24 @@ export function useMenuActions(app: ReturnType<typeof useWorkspaceEffects>) {
       loadingOlderRef.current = true
       setLoadingOlder(true)
     }
-    setSummaryStatus(pagingHistory ? 'Loading older messages…' : 'Preparing AI chat…')
+    setSummaryStatus(pagingHistory ? i18n.t('workspace.ai.loadingOlderSummary') : i18n.t('workspace.ai.prepareSummary'))
 
     try {
       while (moreHistory) {
         if (selectedRoomRef.current !== roomID || workspaceGenerationRef.current !== generation) return
         const page = await AppService.History(roomID, cursor)
         if (selectedRoomRef.current !== roomID || workspaceGenerationRef.current !== generation) return
-        if (page.before === cursor && page.hasMore) throw new Error('Could not continue loading the rest of this chat history.')
+        if (page.before === cursor && page.hasMore) throw new Error(i18n.t('workspace.errors.historyStalled'))
         fetched = mergeTimelineMessages(fetched, page.messages ?? [])
         cursor = page.before
         moreHistory = page.hasMore
-        setSummaryStatus(`Loading older messages… (${loadedMessages().length.toLocaleString()} loaded)`)
+        setSummaryStatus(i18n.t('workspace.ai.loadingOlderSummaryCount', { count: loadedMessages().length.toLocaleString() }))
       }
 
       if (selectedRoomRef.current !== roomID || workspaceGenerationRef.current !== generation) return
       const context = promptMessages(loadedMessages())
       if (!context.some((message) => message.body.trim() && !message.redacted)) {
-        setError('There are no messages to summarize yet.')
+        setError(i18n.t('workspace.errors.emptySummary'))
         return
       }
       startLocalAIChat(buildSummaryChatDraft(context, aiInstructions('summarize')), 'summary')

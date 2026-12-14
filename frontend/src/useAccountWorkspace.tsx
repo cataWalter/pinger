@@ -5,7 +5,8 @@ import { type Room, type Snapshot, type SuggestedReplies } from '../bindings/myc
 import { isLocalAIRoomID, localAIChatIDFromRoomID } from './localAIChats'
 import { clearParkedChatTranslations } from './chatTranslationStash'
 import { describeError, isNeedsReplyRoom, preferenceBoolean } from './appShared'
-import { isUnansweredRoom, roomActivityAt } from './rooms'
+import { i18n } from './i18n'
+import { isUnansweredRoom, isUnreadRoom, roomActivityAt } from './rooms'
 import { appendAIDraft, dropArchivedVolatileAIDrafts, getVolatileAIDraft, setVolatileAIDraft } from './volatileAIDrafts'
 import { deleteStoredSuggestedReplies, dropArchivedSuggestedReplies, getStoredSuggestedReplies, setStoredSuggestedReplies } from './volatileSuggestedReplies'
 import { AutoSuggestedReplies, type AutoSuggestedRepliesHooks } from './autoSuggestedReplies'
@@ -107,7 +108,7 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         cancelAIRequest(requestID)
-        reject(new Error('The reply draft took too long'))
+        reject(new Error(i18n.t('workspace.errors.draftTimeout')))
       }, AI_DRAFT_REQUEST_TIMEOUT_MS)
     })
     return Promise.race([request, timeout]).finally(() => clearTimeout(timer))
@@ -454,5 +455,18 @@ export function useAccountWorkspace(app: ReturnType<typeof useAIRequests>) {
     openInboxRoom(availableRooms[nextIndex])
   }
 
-  return { ...app, openInboxRoom, selectRoomByOffset, resetAccountWorkspace, aiReplyDraftBatch, generateNeedsReplyDrafts, cancelAIDraftBatch, aiSuggestionBatch, generateUnansweredSuggestions, cancelAISuggestionBatch, suggestRepliesForRoom, cancelSuggestedReplies, closeAIResult }
+  function selectUnreadRoomByOffset(direction: number) {
+    const count = filteredRooms.length
+    const currentIndex = filteredRooms.findIndex((room) => room.id === selectedRoomRef.current)
+    const origin = currentIndex < 0 ? (direction > 0 ? -1 : count) : currentIndex
+    for (let step = 1; step <= count; step++) {
+      const index = (((origin + direction * step) % count) + count) % count
+      if (index !== currentIndex && isUnreadRoom(filteredRooms[index])) {
+        openInboxRoom(filteredRooms[index])
+        return
+      }
+    }
+  }
+
+  return { ...app, openInboxRoom, selectRoomByOffset, selectUnreadRoomByOffset, resetAccountWorkspace, aiReplyDraftBatch, generateNeedsReplyDrafts, cancelAIDraftBatch, aiSuggestionBatch, generateUnansweredSuggestions, cancelAISuggestionBatch, suggestRepliesForRoom, cancelSuggestedReplies, closeAIResult }
 }

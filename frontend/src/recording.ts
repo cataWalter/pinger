@@ -1,4 +1,5 @@
 import { type MediaApprovalItem } from './appTypes'
+import { i18n } from './i18n'
 
 // mediaKindForFile returns the approval category for a file. Anything that is not an image, video, or audio file is a plain file.
 export function mediaKindForFile(file: File): MediaApprovalItem['kind'] {
@@ -58,7 +59,7 @@ export function startPcmVoiceCapture(context: AudioContext, stream: MediaStream,
 
 export function encodePcmWav(samples: Float32Array, sampleRate: number) {
   const dataLength = samples.length * 2
-  if (dataLength + 44 > 50 * 1024 * 1024) throw new Error('Voice note cannot exceed 50 MiB.')
+  if (dataLength + 44 > 50 * 1024 * 1024) throw new Error(i18n.t('workspace.errors.voiceNoteTooLarge'))
   const buffer = new ArrayBuffer(dataLength + 44)
   const view = new DataView(buffer)
   const writeText = (offset: number, value: string) => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppService } from '../../bindings/mychat/desktop'
 import type { Message } from '../../bindings/mychat/desktop/models.js'
 import { describeError, hasGalleryMedia, mediaGalleryMessageKey, type MediaGalleryFilter } from '../appShared'
+import { i18n } from '../i18n'
 
 type MediaGalleryOptions = {
   selectedRoomID: string
@@ -66,7 +67,7 @@ export function useMediaGallery({ selectedRoomID, activeAccountID, loadingHistor
         setItems([...collectedItems].sort((left, right) => right.timestamp - left.timestamp))
         setScanned((count) => count + pageMessages.length)
         if (page.before === cursor) {
-          if (page.hasMore) throw new Error('Room history pagination did not advance.')
+          if (page.hasMore) throw new Error(i18n.t('workspace.errors.historyStalledGallery'))
           break
         }
         cursor = page.before

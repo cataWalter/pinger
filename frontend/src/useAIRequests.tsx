@@ -5,6 +5,7 @@ import { type PromptMessage, endsWithAssistantTurn } from './aiPrompts'
 import { resolveAIFeatureTuning, resolveChatLearningLanguage, resolveChatTutorLanguage, type AIFeatureID } from './aiSettings'
 import { type AIAcceptAction, type AIStreamHandler, type LanguageTutorState, describeError } from './appShared'
 import { clearParkedChatTranslations, parkChatTranslation, takeParkedChatTranslation } from './chatTranslationStash'
+import { i18n } from './i18n'
 import { DISK_CACHE_PREFERENCE, preferenceBoolean } from './preferences'
 import type { useMessageReactions } from './useMessageReactions'
 
@@ -180,11 +181,11 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
   async function analyzeWithLanguageTutor(text: string, mode: LanguageTutorState['mode']) {
     const originalText = text.trim()
     if (!originalText) {
-      setError(mode === 'draft' ? 'Write a draft first.' : 'This message has no text to analyze.')
+      setError(mode === 'draft' ? i18n.t('workspace.errors.draftEmptyText') : i18n.t('workspace.errors.messageNoText'))
       return
     }
     if (!aiEnabled) {
-      setError('Set up AI in Settings > AI to use Language Tutor.')
+      setError(i18n.t('workspace.errors.tutorNeedsAI'))
       return
     }
     const learningLanguage = resolveChatLearningLanguage(preferences, selectedRoomID)

@@ -102,12 +102,20 @@ func (s *desktopShell) wireEventPumps() {
 	s.service.startPreferencePump(s.handlePreferences, s.handlePreferenceDelta)
 }
 
-func (s *desktopShell) handleUpdate(update Update) {
-	if !update.RoomsOmitted {
-		unread := 0
-		for _, room := range update.Rooms {
+// trayUnreadCount sums unread messages in direct and Instagram chats. Group chats are excluded.
+func trayUnreadCount(rooms []Room) int {
+	unread := 0
+	for _, room := range rooms {
+		if room.Direct || room.Bridge == "IG" {
 			unread += room.Unread
 		}
+	}
+	return unread
+}
+
+func (s *desktopShell) handleUpdate(update Update) {
+	if !update.RoomsOmitted {
+		unread := trayUnreadCount(update.Rooms)
 		if unread != s.lastUnread {
 			s.trayHasUnread.Store(unread > 0)
 			s.setTrayIcon()

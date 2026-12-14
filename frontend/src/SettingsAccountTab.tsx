@@ -3,7 +3,7 @@ import { Download, LogOut, ShieldCheck, Upload } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Device, type Snapshot } from '../bindings/mychat/desktop/models.js'
 import { describeError, preferenceBoolean, requestLocalAsset, Avatar, type PreferenceValues } from './appShared'
-import { activeLocale } from './i18n'
+import { activeLocale, i18n } from './i18n'
 import { PreferenceToggle, SettingsGroup, SettingsSection } from './SettingsControls'
 import { ErrorNotice } from './ErrorNotice'
 
@@ -171,7 +171,7 @@ export function SecuritySettingsTab({ profile }: { profile: Snapshot['profile'] 
         body: JSON.stringify({ passphrase: backupPassphrase }),
       })
       const backup = await response.blob()
-      if (backup.size === 0) throw new Error('The homeserver returned an empty room key backup.')
+      if (backup.size === 0) throw new Error(i18n.t('workspace.errors.emptyRoomKeyBackup'))
       const objectURL = URL.createObjectURL(backup)
       const link = document.createElement('a')
       link.href = objectURL

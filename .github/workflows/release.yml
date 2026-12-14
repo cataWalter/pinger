@@ -623,6 +623,12 @@ jobs:
             dist/*.AppImage
             dist/checksums.txt
 
+      - name: Verify published release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.metadata.outputs.tag }}
+        run: node scripts/release/release-assets.mjs verify-release "$TAG"
+
   update-tap:
     name: Update Homebrew cask
     needs: [publish]
