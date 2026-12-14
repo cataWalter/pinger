@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	goToolchain     = "go1.26.11"
+	goToolchain     = "go1.26.12"
 	defaultVitePort = "9245"
 )
 
