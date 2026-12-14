@@ -3,11 +3,11 @@ import { hasOpenDialog } from './DialogSurface'
 import { localAIIncludeInAllPreference } from './localAIChats'
 import { isTextEntryTarget, preferenceBoolean, preferenceString } from './appShared'
 import { ROOM_FILTER_ORDER_PREFERENCE } from './preferences'
-import { activateRoomFilterSection, orderRoomFilterSections } from './roomFilterSections'
+import { activateRoomFilterSection, activeRoomFilterSection, cycleRoomFilterSection, orderRoomFilterSections, roomFilterSectionMenuFilter } from './roomFilterSections'
 import type { useRoomChatExport } from './useRoomChatExport'
 
 export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
-  const { appZoom, applyMenuFilter, closeMessageSearch, filteredRooms, getRoomContextMenuState, handleAIShortcut, handleRoomActionShortcut, jumpToLatest, localAIChatId, localAIChatOpen, openInboxRoom, preferences, roomSearchInputRef, rooms, roomsRef, selectRoomByOffset, selectedRoomID, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRoomRefinements, setRoomScope, setSearchOpen, setSettingsOpen, setSettingsTab, startLocalAIChat, suggestedReplies, toggleRoomRefinement, uiOverlayStore, undoAnswered, undoRoomID } = app
+  const { appZoom, applyMenuFilter, closeMessageSearch, filteredRooms, getRoomContextMenuState, handleAIShortcut, handleRoomActionShortcut, jumpToLatest, localAIChatId, localAIChatOpen, openInboxRoom, preferences, roomRefinements, roomScope, roomSearchInputRef, rooms, roomsRef, selectRoomByOffset, selectedRoomID, selectUnreadRoomByOffset, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRoomRefinements, setRoomScope, setSearchOpen, setSettingsOpen, setSettingsTab, startLocalAIChat, suggestedReplies, toggleRoomRefinement, uiOverlayStore, undoAnswered, undoRoomID } = app
 
   function handleApplicationKeyDown(event: KeyboardEvent<HTMLElement>) {
     const { messageContextMenu, quickSwitcherOpen, roomContextMenu, searchOpen } = uiOverlayStore.getSnapshot()
@@ -141,6 +141,12 @@ export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
         activateRoomFilterSection(sectionID, { applyMenuFilter, toggleRoomRefinement })
         return
       }
+      if (event.key === '[' || event.key === ']') {
+        event.preventDefault()
+        const next = cycleRoomFilterSection(roomFilterOrder, activeRoomFilterSection(roomScope, roomRefinements), event.key === ']' ? 1 : -1)
+        applyMenuFilter(roomFilterSectionMenuFilter(next))
+        return
+      }
       if (key === 'z' && undoRoomID) {
         event.preventDefault()
         void undoAnswered()
@@ -160,7 +166,9 @@ export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
     }
     if (event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault()
-      selectRoomByOffset(event.key === 'ArrowDown' ? 1 : -1)
+      const direction = event.key === 'ArrowDown' ? 1 : -1
+      if (event.shiftKey) selectUnreadRoomByOffset(direction)
+      else selectRoomByOffset(direction)
     }
   }
   return { ...app, handleApplicationKeyDown }

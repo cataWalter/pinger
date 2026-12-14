@@ -149,7 +149,7 @@ func findWails() (string, error) {
 			return candidate, nil
 		}
 	}
-	return "", errors.New("Wails CLI not found. Install the project-pinned version with:\n  go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.30")
+	return "", errors.New("Wails CLI not found. Install the project-pinned version with:\n  go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0")
 }
 
 func goBinDirs() []string {

@@ -4,6 +4,7 @@ import { WAVEFORM_BARS, decodeWaveformPeaks, placeholderWaveform } from './audio
 import { decodeOggOpusToWavURL } from './audioFallback'
 import { diskCacheModeEnabled } from './dom'
 import { ErrorNotice } from './ErrorNotice'
+import { i18n } from './i18n'
 
 const PLAYBACK_RATES = [1, 1.5, 2]
 const SEEK_STEP_SECONDS = 5
@@ -35,7 +36,7 @@ async function startPlayback(player: HTMLAudioElement, decodedSource: () => Prom
     return
   } catch (playError) {
     if (!isUnsupportedSourceError(playError)) {
-      onFailure(playError instanceof Error ? playError.message : 'Audio playback failed.')
+      onFailure(playError instanceof Error ? playError.message : i18n.t('workspace.errors.audioPlaybackFailed'))
       return
     }
   }
@@ -43,7 +44,7 @@ async function startPlayback(player: HTMLAudioElement, decodedSource: () => Prom
     player.src = await decodedSource()
     await player.play()
   } catch {
-    onFailure('This audio file could not be played.')
+    onFailure(i18n.t('workspace.errors.audioCouldNotPlay'))
   }
 }
 
@@ -155,7 +156,7 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
       if (audioRef.current.getAttribute('src') !== url) audioRef.current.src = url
       await startPlayback(audioRef.current, () => decodedSourceFor(url), setPlayerError)
     } catch (playError) {
-      setPlayerError(playError instanceof Error ? playError.message : 'Audio playback failed.')
+      setPlayerError(playError instanceof Error ? playError.message : i18n.t('workspace.errors.audioPlaybackFailed'))
     } finally {
       pendingPlayRef.current = false
       setLoading(false)
@@ -277,7 +278,7 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
         }}
         onError={(event) => {
           // Unsupported sources are retried as a decoded copy when playback starts.
-          if (event.currentTarget.error?.code !== MEDIA_ERR_SRC_NOT_SUPPORTED) setPlayerError('This audio file could not be played.')
+          if (event.currentTarget.error?.code !== MEDIA_ERR_SRC_NOT_SUPPORTED) setPlayerError(i18n.t('workspace.errors.audioCouldNotPlay'))
         }}
       />
       {playerError && <ErrorNotice message={playerError} onDismiss={() => setPlayerError('')} />}

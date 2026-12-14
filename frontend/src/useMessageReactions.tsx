@@ -6,6 +6,7 @@ import { emojiQueryAt, suggestEmoji } from './composerText'
 import { isLocalAIRoomID, localAIIncludeInAllPreference } from './localAIChats'
 import { describeError, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, isUnreadRoom } from './appShared'
 import { textAIConfigured } from './aiProvider'
+import { i18n } from './i18n'
 import type { useComposerActions } from './useComposerActions'
 
 export function useMessageReactions(app: ReturnType<typeof useComposerActions>) {
@@ -22,7 +23,7 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
     const name = image.name || `pasted-image-${Date.now()}.${extension}`
     void bytesRead
       .then((buffer) => {
-        if (buffer.byteLength === 0) throw new Error('The pasted image could not be read. Copy it again or attach it with the attach button.')
+        if (buffer.byteLength === 0) throw new Error(i18n.t('workspace.errors.pasteImageUnreadable'))
         stageAttachmentFiles([new File([buffer], name, { type: image.type })])
       })
       .catch((pasteError: unknown) => setError(describeError(pasteError)))

@@ -1,6 +1,10 @@
+import type { RoomScope } from './appTypes'
+
 export const roomFilterSectionIDs = ['all', 'needs-reply', 'ai', 'archive', 'unanswered', 'favorites'] as const
 
 export type RoomFilterSectionID = typeof roomFilterSectionIDs[number]
+
+export type RoomFilterRefinements = { unanswered: boolean; needsReply: boolean; favorite: boolean }
 
 export type RoomFilterActions = {
   applyMenuFilter: (filter: string) => void
@@ -53,4 +57,33 @@ export function activateRoomFilterSection(id: RoomFilterSectionID, actions: Room
     case 'favorites':
       actions.toggleRoomRefinement('favorite')
   }
+}
+
+// Matches the sidebar's pressed button and the native menu's checked filter.
+export function activeRoomFilterSection(scope: RoomScope, refinements: RoomFilterRefinements): RoomFilterSectionID {
+  if (scope === 'archived') return 'archive'
+  if (scope === 'local-ai') return 'ai'
+  if (refinements.needsReply) return 'needs-reply'
+  if (refinements.unanswered) return 'unanswered'
+  if (refinements.favorite) return 'favorites'
+  return 'all'
+}
+
+export function cycleRoomFilterSection(order: RoomFilterSectionID[], current: RoomFilterSectionID, direction: 1 | -1): RoomFilterSectionID {
+  const index = order.indexOf(current)
+  return order[(index + direction + order.length) % order.length]
+}
+
+const menuFilterBySection: Record<RoomFilterSectionID, string> = {
+  all: 'all',
+  'needs-reply': 'needs-reply',
+  ai: 'private',
+  archive: 'archived',
+  unanswered: 'unanswered',
+  favorites: 'favorites',
+}
+
+// Names applyMenuFilter accepts; 'ai' and 'archive' use the menu's private and archived filters.
+export function roomFilterSectionMenuFilter(id: RoomFilterSectionID): string {
+  return menuFilterBySection[id]
 }

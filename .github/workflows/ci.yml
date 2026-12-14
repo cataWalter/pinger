@@ -87,9 +87,9 @@ jobs:
             coverage_failed=0
             for package in desktop matrix; do
               percent=$(go tool cover -func="coverage/$package.out" | tail -n 1 | awk '{print $NF}')
-              minimum=59.8
+              minimum=60.2
               if [ "$package" = matrix ]; then
-                minimum=61
+                minimum=61.3
               fi
               echo "| \`$package\` | $percent |"
               if ! awk -v actual="$percent" -v minimum="$minimum" 'BEGIN {gsub("%", "", actual); exit !(actual + 0 >= minimum)}'; then

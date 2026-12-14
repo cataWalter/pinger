@@ -25,7 +25,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        GOBIN="${RUNNER_TEMP}/wails-bin" go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.30
+        GOBIN="${RUNNER_TEMP}/wails-bin" go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
         "${RUNNER_TEMP}/wails-bin/wails3" generate bindings -f '-tags sqlite_fts5,goolm' -clean=true -ts -i
         echo "WAILS_COMMAND=${RUNNER_TEMP}/wails-bin/wails3" >> "$GITHUB_ENV"
 
@@ -34,7 +34,7 @@ runs:
       shell: pwsh
       run: |
         $env:GOBIN = Join-Path $env:RUNNER_TEMP "wails-bin"
-        go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.30
+        go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
         if ($LASTEXITCODE -ne 0) { throw "wails3 install failed" }
         $wails = Join-Path $env:GOBIN "wails3.exe"
         & $wails generate bindings -f "-tags sqlite_fts5,goolm" -clean=true -ts -i

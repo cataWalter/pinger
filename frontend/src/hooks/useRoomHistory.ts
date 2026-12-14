@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { AppService } from '../../bindings/mychat/desktop'
 import type { Message } from '../../bindings/mychat/desktop/models.js'
 import { describeError, mergeTimelineMessages, type TimelineListHandle } from '../appShared'
+import { i18n } from '../i18n'
 import {
   DISK_CACHE_TIMELINE_KEEP_COUNT,
   DISK_CACHE_TIMELINE_TRIM_THRESHOLD,
@@ -117,7 +118,7 @@ export function useRoomHistory({
         setHasOlder(hasMore)
         if (searchJump && !loadedMessages.some((message) => message.id === searchJump.eventID)) {
           pendingSearchJumpRef.current = null
-          setError('Could not load that message from local history.')
+          setError(i18n.t('workspace.errors.couldNotLoadSearchResult'))
         }
         if (pendingHistoryRefreshRoomIDRef.current === selectedRoomID) {
           pendingHistoryRefreshRoomIDRef.current = ''

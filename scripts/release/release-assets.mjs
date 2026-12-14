@@ -80,6 +80,10 @@ export function selectAsset(release, platform) {
   return matches[0]
 }
 
+function validateAssetDigest(asset, digest) {
+  if (asset.digest && asset.digest !== `sha256:${digest}`) throw new Error(`GitHub digest mismatch for ${asset.name}`)
+}
+
 // Reads names from the ZIP central directory; enough to inspect the portable package.
 export function listZipEntries(buffer) {
   if (buffer.length < 22) throw new Error('Not a ZIP archive')
@@ -144,6 +148,7 @@ export async function downloadRelease(platform, dir, { fetchImpl = fetch, token 
   const data = await downloadAsset(fetchImpl, asset, token)
   const digest = sha256(data)
   if (digest !== expected) throw new Error(`Checksum mismatch for ${asset.name}`)
+  validateAssetDigest(asset, digest)
 
   const metadata = {
     tag,
@@ -164,6 +169,54 @@ export async function downloadRelease(platform, dir, { fetchImpl = fetch, token 
   await writeFile(join(dir, 'release-asset.json'), `${JSON.stringify(metadata, null, 2)}\n`)
   writeOutputs({ version: metadata.version, asset: metadata.filename, sha256: metadata.sha256 }, outputFile)
   return metadata
+}
+
+export async function verifyPublishedRelease({ fetchImpl = fetch, token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN, repository = process.env.GITHUB_REPOSITORY, tag = process.env.TAG } = {}) {
+  validateTag(tag)
+  if (!REPOSITORY.test(repository ?? '')) throw new Error(`Invalid repository: ${JSON.stringify(repository)}`)
+  const releaseURL = `https://api.github.com/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`
+  const release = await (await githubFetch(fetchImpl, releaseURL, token, 'application/vnd.github+json')).json()
+  if (release.tag_name !== tag || release.draft || release.prerelease) throw new Error(`Release ${tag} is not a published stable release`)
+
+  const version = tagVersion(tag)
+  const expectedNames = [
+    `Pinger-${version}-macos-universal.dmg`,
+    `Pinger-${version}-windows-amd64.zip`,
+    `Pinger-${version}-linux-amd64.deb`,
+    `Pinger-${version}-linux-amd64.AppImage`,
+  ]
+  const assets = release.assets ?? []
+  const packageAssets = assets.filter((asset) => RELEASE_FILE.test(asset.name))
+  const actualNames = new Set(packageAssets.map((asset) => asset.name))
+  const missingNames = expectedNames.filter((name) => !actualNames.has(name))
+  const unexpectedNames = packageAssets.filter((asset) => !expectedNames.includes(asset.name)).map((asset) => asset.name)
+  if (missingNames.length > 0 || unexpectedNames.length > 0 || packageAssets.length !== expectedNames.length) {
+    throw new Error(`Release ${tag} package set mismatch; missing: ${missingNames.join(', ') || 'none'}; unexpected: ${unexpectedNames.join(', ') || 'none'}`)
+  }
+
+  const checksumAssets = assets.filter((asset) => asset.name === 'checksums.txt')
+  if (checksumAssets.length !== 1) throw new Error(`Expected one checksums.txt on ${tag}, found ${checksumAssets.length}`)
+  const checksumData = await downloadAsset(fetchImpl, checksumAssets[0], token)
+  validateAssetDigest(checksumAssets[0], sha256(checksumData))
+  const checksums = parseChecksums(checksumData.toString('utf8'))
+  if (checksums.size !== packageAssets.length || [...checksums.keys()].some((name) => !actualNames.has(name))) {
+    throw new Error(`checksums.txt does not list exactly the ${packageAssets.length} release packages`)
+  }
+
+  for (const asset of packageAssets) {
+    const data = await downloadAsset(fetchImpl, asset, token)
+    const digest = sha256(data)
+    if (digest !== checksums.get(asset.name)) throw new Error(`Checksum mismatch for ${asset.name}`)
+    validateAssetDigest(asset, digest)
+    if (asset.name.endsWith('.zip')) {
+      const executables = listZipEntries(data).filter((name) => /\.exe$/i.test(name))
+      if (executables.length !== 1 || executables[0] !== 'pinger.exe') {
+        throw new Error(`${asset.name} must contain exactly one pinger.exe`)
+      }
+    }
+  }
+
+  return { tag, assets: expectedNames }
 }
 
 export function wingetManifests(asset) {
@@ -211,7 +264,7 @@ export async function writeWingetManifests(dir, assetPath) {
   return Object.keys(manifests)
 }
 
-const USAGE = 'Usage: release-assets.mjs checksums <dist> | verify <dist> | download <debian|macos|windows> <dir> | winget <manifest-dir> <release-asset.json>'
+const USAGE = 'Usage: release-assets.mjs checksums <dist> | verify <dist> | verify-release <tag> | download <debian|macos|windows> <dir> | winget <manifest-dir> <release-asset.json>'
 
 export async function main(args) {
   const [command, first, second] = args
@@ -225,6 +278,12 @@ export async function main(args) {
     case 'verify': {
       if (!first) break
       console.log(`Verified ${await verifyChecksums(resolve(first))} release checksums.`)
+      return
+    }
+    case 'verify-release': {
+      if (!first) break
+      const release = await verifyPublishedRelease({ tag: first })
+      console.log(`Verified published release ${release.tag}: ${release.assets.join(', ')}.`)
       return
     }
     case 'download': {

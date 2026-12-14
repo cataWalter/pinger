@@ -3,8 +3,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { downloadRelease, main, sha256, writeWingetManifests, wingetManifests } from './release-assets.mjs'
-import { REPOSITORY, TAG, fakeFetch, storedZip, withChecksums } from './release-assets.fixtures.mjs'
+import { downloadRelease, main, sha256, verifyPublishedRelease, writeWingetManifests, wingetManifests } from './release-assets.mjs'
+import { REPOSITORY, TAG, fakeFetch, fakeRelease, storedZip, withChecksums } from './release-assets.fixtures.mjs'
 
 describe('release downloads', () => {
   let dir
@@ -53,6 +53,14 @@ describe('release downloads', () => {
     await assert.rejects(readFile(join(dir, 'debian', 'release-asset.json')), { code: 'ENOENT' })
   })
 
+  it('rejects a package whose GitHub digest differs from its checksum', async () => {
+    const files = withChecksums({ 'Pinger-0.14-linux-amd64.deb': 'deb bytes' })
+    const release = fakeRelease(files)
+    release.assets.find((asset) => asset.name.endsWith('.deb')).digest = `sha256:${'0'.repeat(64)}`
+    const { fetchImpl } = fakeFetch(files, release)
+    await assert.rejects(downloadRelease('debian', join(dir, 'debian'), { fetchImpl, repository: REPOSITORY, tag: TAG }), /GitHub digest mismatch/)
+  })
+
   it('requires checksums.txt on the release', async () => {
     const { fetchImpl } = fakeFetch({ 'Pinger-0.14-linux-amd64.deb': 'deb' })
     await assert.rejects(downloadRelease('debian', dir, { fetchImpl, repository: REPOSITORY, tag: TAG }), /has no checksums\.txt/)
@@ -68,6 +76,55 @@ describe('release downloads', () => {
   it('surfaces GitHub API failures', async () => {
     const fetchImpl = async () => new Response('nope', { status: 404 })
     await assert.rejects(downloadRelease('macos', dir, { fetchImpl, repository: REPOSITORY, tag: TAG }), /GitHub request failed \(404\)/)
+  })
+
+  it('verifies all published platform packages, checksums, digests, and Windows ZIP contents', async () => {
+    const files = withChecksums({
+      'Pinger-0.14-macos-universal.dmg': 'dmg bytes',
+      'Pinger-0.14-windows-amd64.zip': storedZip({ 'pinger.exe': 'MZ' }),
+      'Pinger-0.14-linux-amd64.deb': 'deb bytes',
+      'Pinger-0.14-linux-amd64.AppImage': 'appimage bytes',
+    })
+    const { fetchImpl, calls } = fakeFetch(files)
+    const result = await verifyPublishedRelease({ fetchImpl, repository: REPOSITORY, tag: TAG })
+    assert.equal(result.tag, TAG)
+    assert.equal(result.assets.length, 4)
+    assert.equal(calls.length, 6)
+  })
+
+  it('rejects published releases with missing or tampered platform assets', async () => {
+    const incomplete = withChecksums({
+      'Pinger-0.14-macos-universal.dmg': 'dmg bytes',
+      'Pinger-0.14-windows-amd64.zip': storedZip({ 'pinger.exe': 'MZ' }),
+      'Pinger-0.14-linux-amd64.deb': 'deb bytes',
+    })
+    const missingFetch = fakeFetch(incomplete).fetchImpl
+    await assert.rejects(verifyPublishedRelease({ fetchImpl: missingFetch, repository: REPOSITORY, tag: TAG }), /package set mismatch/)
+
+    const tampered = withChecksums({
+      'Pinger-0.14-macos-universal.dmg': 'dmg bytes',
+      'Pinger-0.14-windows-amd64.zip': storedZip({ 'pinger.exe': 'MZ' }),
+      'Pinger-0.14-linux-amd64.deb': 'original',
+      'Pinger-0.14-linux-amd64.AppImage': 'appimage bytes',
+    })
+    const changed = { ...tampered, 'Pinger-0.14-linux-amd64.deb': 'tampered' }
+    const tamperedFetch = fakeFetch(changed).fetchImpl
+    await assert.rejects(verifyPublishedRelease({ fetchImpl: tamperedFetch, repository: REPOSITORY, tag: TAG }), /Checksum mismatch/)
+  })
+
+  it('rejects unpublished and prerelease tags', async () => {
+    const files = withChecksums({
+      'Pinger-0.14-macos-universal.dmg': 'dmg bytes',
+      'Pinger-0.14-windows-amd64.zip': storedZip({ 'pinger.exe': 'MZ' }),
+      'Pinger-0.14-linux-amd64.deb': 'deb bytes',
+      'Pinger-0.14-linux-amd64.AppImage': 'appimage bytes',
+    })
+    const draftRelease = { ...fakeRelease(files), draft: true }
+    const { fetchImpl } = fakeFetch(files, draftRelease)
+    await assert.rejects(verifyPublishedRelease({ fetchImpl, repository: REPOSITORY, tag: TAG }), /not a published stable release/)
+
+    const prerelease = fakeFetch(files, { ...fakeRelease(files), prerelease: true }).fetchImpl
+    await assert.rejects(verifyPublishedRelease({ fetchImpl: prerelease, repository: REPOSITORY, tag: TAG }), /not a published stable release/)
   })
 })
 
@@ -124,5 +181,6 @@ describe('command line', () => {
   it('prints usage for unknown or incomplete commands', async () => {
     await assert.rejects(main([]), /Usage/)
     await assert.rejects(main(['download', 'macos']), /Usage/)
+    await assert.rejects(main(['verify-release']), /Usage/)
   })
 })

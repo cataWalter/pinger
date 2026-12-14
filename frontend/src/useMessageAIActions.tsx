@@ -36,7 +36,7 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
       targetMessageIDs: [],
       analyses: {},
       busy: true,
-      status: sinceOwnMessage().foundOwnMessage || !moreHistory ? 'Preparing translations…' : 'Loading older messages to find your last message…',
+      status: sinceOwnMessage().foundOwnMessage || !moreHistory ? t('workspace.ai.preparingTranslations') : t('workspace.ai.loadingOlderForTranslation'),
       error: '',
     })
     let pagingHistory = false
@@ -44,7 +44,7 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
 
     try {
       if (!sinceOwnMessage().foundOwnMessage && moreHistory) {
-        if (loadingOlderRef.current) throw new Error('Wait for older messages to finish loading.')
+        if (loadingOlderRef.current) throw new Error(t('workspace.errors.waitOlderLoad'))
         pagingHistory = true
         loadingOlderRef.current = true
         setLoadingOlder(true)
@@ -53,7 +53,7 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
         if (chatTranslationRequestRef.current !== requestID || selectedRoomRef.current !== roomID) return
         const page = await AppService.History(roomID, cursor)
         if (chatTranslationRequestRef.current !== requestID || selectedRoomRef.current !== roomID) return
-        if (page.before === cursor && page.hasMore) throw new Error('Could not continue loading the rest of this chat history.')
+        if (page.before === cursor && page.hasMore) throw new Error(t('workspace.errors.historyStalled'))
         allMessages = mergeTimelineMessages(allMessages, page.messages ?? [])
         cursor = page.before
         moreHistory = page.hasMore
@@ -71,18 +71,18 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
       }
 
       const targetMessages = sinceOwnMessage().incoming
-      if (targetMessages.length === 0) throw new Error('There are no incoming text messages since your last message in this chat.')
+      if (targetMessages.length === 0) throw new Error(t('workspace.errors.noIncomingMessages'))
       if (chatTranslationRequestRef.current !== requestID || selectedRoomRef.current !== roomID) return
       const targetMessageIDs = targetMessages.map(timelineMessageID)
       setChatTranslation((current) => current?.requestID === requestID
-        ? { ...current, targetMessageIDs, status: 'Translating 0%…' }
+        ? { ...current, targetMessageIDs, status: t('workspace.ai.translatingProgress', { percent: 0 }) }
         : current)
 
       for (const [index, message] of targetMessages.entries()) {
         if (chatTranslationRequestRef.current !== requestID || selectedRoomRef.current !== roomID) return
         const analysisRequestID = newAIRequestID()
         setChatTranslation((current) => current?.requestID === requestID
-          ? { ...current, status: `Translating ${Math.round(index * 100 / targetMessages.length)}%…` }
+          ? { ...current, status: t('workspace.ai.translatingProgress', { percent: Math.round(index * 100 / targetMessages.length) }) }
           : current)
         chatTranslationAIRequestRef.current = analysisRequestID
         let analysis: TutorAnalysis
@@ -92,10 +92,10 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
           if (chatTranslationAIRequestRef.current === analysisRequestID) chatTranslationAIRequestRef.current = ''
         }
         if (chatTranslationRequestRef.current !== requestID || selectedRoomRef.current !== roomID) return
-        if (!analysis.translation.trim()) throw new Error('Language Tutor returned an empty translation.')
+        if (!analysis.translation.trim()) throw new Error(t('workspace.errors.emptyTranslation'))
         const messageID = timelineMessageID(message)
         setChatTranslation((current) => current?.requestID === requestID
-          ? { ...current, analyses: { ...current.analyses, [messageID]: analysis }, status: `Translated ${Math.round((index + 1) * 100 / targetMessages.length)}%…` }
+          ? { ...current, analyses: { ...current.analyses, [messageID]: analysis }, status: t('workspace.ai.translatedProgress', { percent: Math.round((index + 1) * 100 / targetMessages.length) }) }
           : current)
       }
 

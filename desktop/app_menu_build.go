@@ -57,6 +57,8 @@ func (m *applicationMenus) applicationMenu() *application.Menu {
 	messages.Add("Previous Room").OnClick(m.dispatch(menuActionRoomPrevious))
 	messages.Add("Next Needs-Reply Room").OnClick(m.dispatch(menuActionNeedsReplyNext))
 	messages.Add("Previous Needs-Reply Room").OnClick(m.dispatch(menuActionNeedsReplyPrevious))
+	messages.Add("Next Unread Room").OnClick(m.dispatch(menuActionUnreadNext))
+	messages.Add("Previous Unread Room").OnClick(m.dispatch(menuActionUnreadPrevious))
 	messages.Add("Jump to Latest Messages").SetAccelerator("CmdOrCtrl+shift+l").OnClick(m.dispatch(menuActionJumpToLatest))
 	messages.AddSeparator()
 	for _, filter := range menuFilters {

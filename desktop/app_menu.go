@@ -36,6 +36,8 @@ const (
 	menuActionRoomSearch         = "room-search"
 	menuActionTutorDraft         = "tutor-draft"
 	menuActionUndo               = "undo"
+	menuActionUnreadNext         = "unread-next"
+	menuActionUnreadPrevious     = "unread-previous"
 )
 
 // Keys for items the Go side updates directly; these are never sent to the frontend.

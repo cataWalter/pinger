@@ -3,7 +3,7 @@
 [![CI](https://github.com/cataWalter/pinger/actions/workflows/ci.yml/badge.svg)](https://github.com/cataWalter/pinger/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cataWalter/pinger)](https://github.com/cataWalter/pinger/releases)
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
-[![Wails v3](https://img.shields.io/badge/Wails-v3.0.0_beta.30-ff5e14)](https://wails.io)
+[![Wails v3](https://img.shields.io/badge/Wails-v3.1.0-ff5e14)](https://wails.io)
 [![License: AGPL-3.0+](https://img.shields.io/badge/license-AGPL--3.0%2B-blue.svg)](#license)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](#run-locally)
 
@@ -28,10 +28,10 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 **Triage & workflow**
 
 - **Needs reply** sidebar view, persisted in SQLite. Mark a room answered with `E` (configurable in Settings → Keyboard); `Ctrl+Z` / `⌘Z` restores the most recently dismissed room. Triage shortcuts are ignored while the composer is focused.
-- **Room filters**: All, Archive, Needs reply, and Favorites toggles; `Ctrl+Shift+U` shows only needs-reply rooms, `Ctrl+Shift+A` shows all.
+- **Room filters**: All, Archive, Needs reply, and Favorites toggles; `Ctrl+Shift+U` shows only needs-reply rooms, `Ctrl+Shift+A` shows all. `Ctrl+]` and `Ctrl+[` (`⌘]` and `⌘[` on macOS) step to the next and previous section, wrapping around.
 - **Quick switcher** (`Ctrl+K` / `⌘K`) fuzzy-jumps to any room by name; **message search** (`Ctrl+F` / `⌘F`) can search cached history on this device or server-indexed messages on your homeserver, with optional chat, sender, and date filters. Homeserver searches send the query and filters to your Matrix server; encrypted messages can only be found in local history. `/` focuses room search.
 - In **Settings**, `/` focuses the settings search. Use the arrow keys to navigate sections or results, `Enter` to open a result, and `Esc` to clear the search or close Settings.
-- **Room navigation**: `Ctrl+1`–`Ctrl+9` jump to a room by list position; `Alt+↑`/`Alt+↓` cycle rooms; `Ctrl+Shift+↑`/`Ctrl+Shift+↓` cycle needs-reply rooms; `Ctrl+Shift+L` jumps to the latest message.
+- **Room navigation**: `Ctrl+Alt+1`–`Ctrl+Alt+9` open a visible room by number; `Alt+↑`/`Alt+↓` cycle rooms; `Alt+Shift+↑`/`Alt+Shift+↓` cycle unread rooms; `Ctrl+Shift+↑`/`Ctrl+Shift+↓` cycle needs-reply rooms; `Ctrl+Shift+L` jumps to the latest message.
 - **Room actions**: right-click a room (or `Shift+F10`) to remove it from Needs reply, mark it read/unread, archive/restore it, or favorite/unfavorite it; multi-selecting rooms applies the same actions in bulk. The tray menu and the macOS **Messages** menu can mark everything read.
 - **Invitations** appear at the top of the All view with Accept and Decline buttons; invite avatars are not loaded until you join. Accepting an invitation is the only way to join a room.
 
@@ -115,8 +115,10 @@ Press `?` in the app (or open Settings → Keyboard) for the authoritative list.
 | `Ctrl+,` / `⌘,` | Open Settings |
 | `Alt+↑` / `Alt+↓` | Previous / next room |
 | `Ctrl+Shift+↑` / `Ctrl+Shift+↓` | Previous / next needs-reply room |
+| `Alt+Shift+↑` / `Alt+Shift+↓` | Previous / next unread room |
 | `Ctrl+Shift+U` | Filter to needs-reply rooms only |
 | `Ctrl+Shift+A` | Show all rooms (clear filters) |
+| `Ctrl`/`⌘` + `[` / `]` | Previous / next room filter section (wraps around) |
 | `Ctrl+Shift+L` | Jump to the latest messages |
 | `Ctrl`/`⌘` + `Shift+T` | Analyze the composer draft with Language Tutor |
 | `Ctrl`/`⌘` + `Enter` | Check the edited draft in the Language Tutor (does not replace the composer) |
@@ -133,7 +135,7 @@ Press `?` in the app (or open Settings → Keyboard) for the authoritative list.
 | `Ctrl`/`⌘` + `Shift+E` | Explain the focused message |
 | `Ctrl`/`⌘` + `Shift+V` | Transcribe the focused audio message |
 | `Ctrl`/`⌘` + `Shift+M` | Start a private model chat |
-| `Ctrl+1` … `Ctrl+9` | Jump to room by list position |
+| `Ctrl`/`⌘` + `Alt` + `1`–`9` | Open a visible room by number |
 | `Ctrl`/`⌘` + `+` / `-` / `0` | Zoom in / out / reset app zoom (zooms the image while the media viewer is open) |
 | `←` / `→` in the media viewer | Previous / next image or video (in the timeline, going past the oldest loaded item loads older history) |
 | `Home` / `End` in the media viewer | First / last loaded image or video |
@@ -185,8 +187,8 @@ Pinger connects directly to Beeper's Matrix homeserver at `https://matrix.beeper
 
 - [Go 1.26.11](https://go.dev/dl/); scripts and tasks explicitly select this toolchain
 - [Node.js 22+](https://nodejs.org/) with npm
-- Wails CLI **v3.0.0-beta.30** (must match `go.mod`):
-  `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.30`
+- Wails CLI **v3.1.0** (must match `go.mod`):
+  `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`
 - macOS: Xcode Command Line Tools (`xcode-select --install`)
 - Windows: [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and MinGW-w64 GCC for CGO (MSYS2 UCRT64 is supported; `gcc` must be on `PATH` or under `tools/msys64/ucrt64/bin`)
 - Linux: GTK4 and WebKitGTK 6 development libraries (required by Wails on Linux)
@@ -286,7 +288,7 @@ node --test scripts/release/release-assets.test.mjs scripts/release/release-asse
 
 Windows and Linux PR jobs compile the package tests and native application using the release pipeline's CGO setup. They do not exercise native windows, notifications, or operating-system permissions. Production JavaScript and CSS explicitly target Safari 16 for macOS 13; current Playwright WebKit is not a substitute for testing that minimum operating system.
 
-Frontend performance regressions cover render counts, including that composer typing does not rerender timeline Markdown, and per-render clock/relative formatter reuse. A local formatting microbenchmark measured roughly 311 ms versus 5 ms for 10,000 timestamps; this is not a whole-application frame-rate or memory benchmark. Large-history virtualization remains a separate measured change.
+Frontend performance regressions cover render counts, including that composer typing does not rerender timeline Markdown, and per-render clock/relative formatter reuse. A local formatting microbenchmark measured roughly 311 ms versus 5 ms for 10,000 timestamps; this is not a whole-application frame-rate or memory benchmark. `npm run bench` additionally measures the large-history timeline helpers — merging, append detection, anchor adjustment, and redaction filtering across 10,000-message histories — under time budgets; large-history virtualization itself remains a separate change.
 
 ### Dependency maintenance
 
@@ -298,7 +300,7 @@ By default, the workflow uses `GITHUB_TOKEN`, whose merges do not trigger normal
 
 ## Releases
 
-Every push to `main` runs the complete CI workflow, builds universal (arm64 + amd64) macOS binaries on `macos-latest`, x64 Windows binaries on `windows-latest`, and x64 Linux binaries on `ubuntu-24.04`, then publishes a numbered stable GitHub release with checksums and marks it as the latest release. A successful build also updates the Homebrew tap and Debian APT repository and submits the Windows package to WinGet. Pushing a `v*` tag publishes a stable release and runs the same distribution jobs. Manual dispatch builds packages without publication by default; set `publish=true` explicitly to publish a stable release.
+Every push to `main` runs the complete CI workflow and builds universal (arm64 + amd64) macOS binaries on `macos-latest`, x64 Windows binaries on `windows-latest`, and x64 Linux binaries on `ubuntu-24.04`; these main-branch builds validate packaging but do not publish a release. Pushing a protected `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH` tag publishes a numbered stable GitHub release, verifies all four uploaded platform packages against `checksums.txt` and GitHub asset digests, then updates Homebrew, Debian APT, and WinGet. Manual dispatch builds packages without publication by default; set `publish=true` explicitly to publish a stable release.
 
 Version-tag releases require Developer ID signing and notarization for macOS plus Authenticode signing for Windows. The release workflow checks that the signing variables and credentials are configured before starting tagged builds; a missing configuration blocks the release. Automatic main-branch releases are not affected by this tag-only requirement.
 
