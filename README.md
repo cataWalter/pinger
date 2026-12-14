@@ -185,7 +185,7 @@ Pinger connects directly to Beeper's Matrix homeserver at `https://matrix.beeper
 
 ### Prerequisites
 
-- [Go 1.26.11](https://go.dev/dl/); scripts and tasks explicitly select this toolchain
+- [Go 1.26.12](https://go.dev/dl/); scripts and tasks explicitly select this toolchain
 - [Node.js 22+](https://nodejs.org/) with npm
 - Wails CLI **v3.1.0** (must match `go.mod`):
   `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`
@@ -265,7 +265,7 @@ npm --prefix frontend run test:browser
 npm --prefix frontend run lint
 npm --prefix frontend run build
 npm --prefix frontend audit --audit-level=moderate
-export GOTOOLCHAIN=go1.26.11
+export GOTOOLCHAIN=go1.26.12
 go test -tags "sqlite_fts5 goolm" ./...
 go test -race -count=1 -tags "sqlite_fts5 goolm" ./desktop ./matrix ./preferences
 go vet -tags "sqlite_fts5 goolm" ./...
