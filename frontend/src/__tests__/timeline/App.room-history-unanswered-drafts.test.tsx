@@ -2,7 +2,6 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { AUTO_DRAFT_SETTLE_MS } from '../../autoSuggestedReplies'
 import { ROOM_DRAFTS_STORAGE_KEY } from '../../roomDrafts'
 import { harness, message, room, secondRoom, suggestedReplyFixture, snapshot } from '../../appTestSetup'
 
@@ -208,11 +207,11 @@ describe('batch suggested replies for unanswered chats', () => {
     expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1)
   })
 
-  function emitArrival(body: string) {
+  function emitArrival(roomID: string, body: string) {
     act(() => {
       harness.eventHandlers.get('matrix:batch_update')?.({
         data: {
-          new_messages: [{ roomId: secondRoom.id, message: message('$arrival', body, Date.now()) }],
+          new_messages: [{ roomId: roomID, message: message('$arrival', body, Date.now()) }],
           read_receipts: [],
           typing_updates: [],
           room_deltas: [],
@@ -221,85 +220,68 @@ describe('batch suggested replies for unanswered chats', () => {
     })
   }
 
-  it('drafts replies when a message arrives in an unanswered chat, before the chat is opened', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-      harness.service.Snapshot.mockResolvedValue({
-        ...snapshot,
-        rooms: [room, { ...secondRoom, unanswered: true, needsReply: true }],
-        preferences: { 'ai.endpoint': 'http://localhost:8080' },
-      })
-      render(<App />)
+  it('regenerates only the chat that received a message, since its stored replies predate it', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({
+      ...snapshot,
+      rooms: [{ ...room, unanswered: true, needsReply: false }, { ...secondRoom, unanswered: true, needsReply: false }],
+      preferences: { 'ai.endpoint': 'http://localhost:8080' },
+    })
+    render(<App />)
 
-      expect(await screen.findByText('latest message')).toBeTruthy()
-      emitArrival('are you free today?')
-      await act(async () => { vi.advanceTimersByTime(AUTO_DRAFT_SETTLE_MS) })
+    expect(await screen.findByText('latest message')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
+    await user.click(screen.getByRole('button', { name: 'Generate AI suggested replies' }))
+    await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(2))
 
-      await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1))
-      expect(harness.service.AISuggestReplies.mock.calls[0][0]).toBe(secondRoom.id)
+    emitArrival(secondRoom.id, 'are you free today?')
+    await user.click(screen.getByRole('button', { name: 'Generate AI suggested replies' }))
 
-      await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
-      await user.click(screen.getByRole('button', { name: /Second room/ }))
-      const picker = await screen.findByRole('group', { name: 'Suggested replies' })
-      expect(within(picker).getByRole('button', { name: /Sounds good!/ })).toBeTruthy()
-      expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1)
-    } finally {
-      vi.useRealTimers()
-    }
+    await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(3))
+    expect(harness.service.AISuggestReplies.mock.calls[2][0]).toBe(secondRoom.id)
   })
 
-  it('waits ten minutes after the first arrival, without showing a picker in the open chat', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-      harness.service.Snapshot.mockResolvedValue({
-        ...snapshot,
-        rooms: [room, { ...secondRoom, unanswered: true, needsReply: true }],
-        preferences: { 'ai.endpoint': 'http://localhost:8080' },
-      })
-      render(<App />)
+  it('drops a batch reply that was requested before a message arrived in that chat', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({
+      ...snapshot,
+      rooms: [{ ...room, unanswered: true, needsReply: false }],
+      preferences: { 'ai.endpoint': 'http://localhost:8080' },
+    })
+    let resolveSuggestions: (value: { suggestions: typeof suggestedReplyFixture }) => void = () => { }
+    harness.service.AISuggestReplies.mockReturnValueOnce(new Promise((resolve) => { resolveSuggestions = resolve }))
+    render(<App />)
 
-      expect(await screen.findByText('latest message')).toBeTruthy()
-      await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
-      await user.click(screen.getByRole('button', { name: /Second room/ }))
+    expect(await screen.findByText('latest message')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
+    await user.click(screen.getByRole('button', { name: 'Generate AI suggested replies' }))
+    await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1))
 
-      emitArrival('are you free today?')
-      expect(screen.queryByRole('group', { name: 'Suggested replies' })).toBeNull()
-      await act(async () => { vi.advanceTimersByTime(AUTO_DRAFT_SETTLE_MS / 2) })
-      emitArrival('and tomorrow?')
-      await act(async () => { vi.advanceTimersByTime(AUTO_DRAFT_SETTLE_MS / 2) })
-      expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1)
-      expect(screen.queryByRole('group', { name: 'Suggested replies' })).not.toBeNull()
-    } finally {
-      vi.useRealTimers()
-    }
+    emitArrival(room.id, 'are you free today?')
+    await act(async () => { resolveSuggestions({ suggestions: suggestedReplyFixture }) })
+    await screen.findByRole('button', { name: 'Generate AI suggested replies' })
+    expect(screen.queryByRole('group', { name: 'Suggested replies' })).toBeNull()
+
+    // The stale result was not stored, so the chat is still eligible for a new batch.
+    await user.click(screen.getByRole('button', { name: 'Generate AI suggested replies' }))
+    await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(2))
   })
 
-  it('skips chats still waiting for their automatic draft, which drafts them when the wait ends', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-      harness.service.Snapshot.mockResolvedValue({
-        ...snapshot,
-        rooms: [room, { ...secondRoom, unanswered: true, needsReply: true }],
-        preferences: { 'ai.endpoint': 'http://localhost:8080' },
-      })
-      render(<App />)
+  it('reports chats whose suggestions failed and still stores the rest', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({
+      ...snapshot,
+      rooms: [{ ...room, unanswered: true, needsReply: false }, { ...secondRoom, unanswered: true, needsReply: false }],
+      preferences: { 'ai.endpoint': 'http://localhost:8080' },
+    })
+    harness.service.AISuggestReplies.mockRejectedValueOnce(new Error('model offline'))
+    render(<App />)
 
-      expect(await screen.findByText('latest message')).toBeTruthy()
-      await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
-      emitArrival('are you free today?')
-      await user.click(screen.getByRole('button', { name: 'Generate AI suggested replies' }))
+    expect(await screen.findByText('latest message')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Unanswered rooms' }))
+    await user.click(screen.getByRole('button', { name: 'Generate AI suggested replies' }))
 
-      expect(await screen.findByText('1 chat is waiting for automatic drafts')).toBeTruthy()
-      expect(harness.service.AISuggestReplies).not.toHaveBeenCalled()
-
-      await act(async () => { vi.advanceTimersByTime(AUTO_DRAFT_SETTLE_MS) })
-      await waitFor(() => expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(1))
-      expect(harness.service.AISuggestReplies.mock.calls[0][0]).toBe(secondRoom.id)
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(await screen.findByText('1 of 2 failed')).toBeTruthy()
+    expect(harness.service.AISuggestReplies).toHaveBeenCalledTimes(2)
   })
 })
