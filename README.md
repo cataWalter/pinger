@@ -302,7 +302,7 @@ By default, the workflow uses `GITHUB_TOKEN`, whose merges do not trigger normal
 
 Every push to `main` runs the complete CI workflow and builds universal (arm64 + amd64) macOS binaries on `macos-latest`, x64 Windows binaries on `windows-latest`, and x64 Linux binaries on `ubuntu-24.04`; these main-branch builds validate packaging but do not publish a release. Pushing a protected `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH` tag publishes a numbered stable GitHub release, verifies all four uploaded platform packages against `checksums.txt` and GitHub asset digests, then updates Homebrew, Debian APT, and WinGet. Manual dispatch builds packages without publication by default; set `publish=true` explicitly to publish a stable release.
 
-Version-tag releases require Developer ID signing and notarization for macOS plus Authenticode signing for Windows. The release workflow checks that the signing variables and credentials are configured before starting tagged builds; a missing configuration blocks the release. Automatic main-branch releases are not affected by this tag-only requirement.
+Release packages are unsigned: the macOS app is ad-hoc signed and `pinger.exe` has no Authenticode signature, so first launch can show Gatekeeper or SmartScreen warnings.
 
 After publication, the workflow updates the [Homebrew tap](https://github.com/cataWalter/homebrew-tap) with the macOS DMG URL and SHA-256 checksum. Install with `brew install --cask catawalter/tap/pinger`, or update an existing installation with `brew update && brew upgrade --cask pinger`.
 
@@ -323,8 +323,8 @@ The committed `package-lock.json` makes npm the canonical package manager for CI
 
 | Artifact | Contents |
 | --- | --- |
-| `Pinger-<version>-macos-universal.dmg` | Version tags: Developer ID-signed and notarized app; main-branch releases: ad-hoc-signed app; `/Applications` symlink |
-| `Pinger-<version>-windows-amd64.zip` | Authenticode-signed `pinger.exe` on version tags, with embedded icon and manifest |
+| `Pinger-<version>-macos-universal.dmg` | Ad-hoc-signed app; `/Applications` symlink |
+| `Pinger-<version>-windows-amd64.zip` | Unsigned `pinger.exe`, with embedded icon and manifest |
 | `Pinger-<version>-linux-amd64.deb` | Debian package for Linux x64 |
 | `Pinger-<version>-linux-amd64.AppImage` | Portable AppImage for Linux x64 |
 | `checksums.txt` | SHA-256 manifest for all packages |
