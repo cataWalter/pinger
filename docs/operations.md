@@ -30,14 +30,12 @@ The packaged startup gate runs the actual executable with `--smoke-test` and an 
 
 Use disposable accounts on a Matrix homeserver that supports the required sync and device-verification flows. Test on supported macOS (13+), Windows x64 with WebView2, and Linux x64 with GTK4/WebKit. Do not use personal accounts or save test credentials in workflow logs.
 
-1. Install the exact artifact and verify its version and provenance. On macOS, check Gatekeeper and the stapled DMG if notarization is enabled; on Windows, check Authenticode if signing is enabled.
+1. Install the exact artifact and verify its version and provenance. Packages are not Developer ID-signed or Authenticode-signed, so expect Gatekeeper (macOS) and SmartScreen (Windows) warnings.
 2. Verify a new session, send and receive an encrypted message and a media attachment, then go offline and reconnect. Confirm the session starts syncing without discarding cached history.
 3. Send a scheduled message and confirm it is delivered once. Receive a native notification and verify clicking it opens the right room. Quit and reopen to check drafts and sync recovery.
 4. Upgrade a disposable profile from the previous stable release and verify history, settings, and basic accessibility. Check settings search with keyboard and a screen reader at the minimum window size, 125% zoom, and a non-English locale.
 5. Log out and relaunch. Confirm that Pinger requires sign-in again and that no old chat history is displayed. Verify that downloads and standalone AI chats still exist and that Storage can clear the media cache independently.
 
-### Signing And Rollback
+### Rollback
 
-- macOS: set `PINGER_SIGN_MACOS=true` and `MACOS_SIGNING_IDENTITY` to the Developer ID Application identity. Set Actions secrets `MACOS_SIGNING_CERTIFICATE` (base64 PKCS#12), `MACOS_SIGNING_PASSWORD`, `MACOS_NOTARY_API_KEY` (base64 App Store Connect `.p8` key), `MACOS_NOTARY_KEY_ID`, and `MACOS_NOTARY_ISSUER`. The workflow signs the app, notarizes the DMG, and validates the stapled ticket. Without the flag, builds stay ad-hoc signed.
-- Windows: set `PINGER_SIGN_WINDOWS=true` with Actions secrets `WINDOWS_SIGNING_CERTIFICATE` (base64 PFX with a usable Authenticode signing identity) and `WINDOWS_SIGNING_PASSWORD`. The workflow verifies the timestamped signature before packaging. Hardware-backed or cloud signing requires wiring the chosen provider instead of the PFX step. Without the flag, the executable is unsigned.
 - For a broken release, stop propagation to Homebrew, APT, and WinGet where possible and link users to the last known-good asset. Do not overwrite assets under the same tag. Prefer a higher fixed version to downgrading an existing profile. Before a downgrade, stop Pinger and preserve the profile; an older binary might not open a database migrated by a newer build. Verify the rollback on disposable data before recommending it.
