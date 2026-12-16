@@ -17,6 +17,7 @@ import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { MediaViewerDialog } from './MediaViewerDialog'
 import { timelineMessageID } from './messages'
 import { ErrorNotice } from './ErrorNotice'
+import { ContextMenu } from './ContextMenu'
 
 // Pending navigation past the oldest loaded image polls briefly, because virtualized timelines hold the
 // history guard for two animation frames after a page lands.
@@ -311,12 +312,12 @@ export const ConversationMessages = memo(function ConversationMessages() {
         }}><ArrowDown size={14} aria-hidden="true" />{t('workspace.timeline.jumpToLatest')}</button>
       </div>}
       {typingStatus && <div className="typing-indicator" aria-live="polite"><span className="typing-indicator-dots" aria-hidden="true"><span /><span /><span /></span><span>{typingStatus}</span></div>}
-      {messageContextMenu && <div className="message-context-menu" role="menu" aria-label={t('workspace.messageMenu.label')} style={{ left: messageContextMenu.x, top: messageContextMenu.y }}>
+      {messageContextMenu && <ContextMenu x={messageContextMenu.x} y={messageContextMenu.y} label={t('workspace.messageMenu.label')}>
         {messageContextMenuItems(messageContextMenu.message).map((item) => (
           <Fragment key={item.key}>
-            {item.separatorBefore && <div className="message-context-separator" role="separator" />}
+            {item.separatorBefore && <div className="context-menu-separator" role="separator" />}
             {item.meta
-              ? <div className="message-context-meta">{item.icon}<span>{item.label}</span></div>
+              ? <div className="context-menu-meta">{item.icon}<span>{item.label}</span></div>
               : <button
                 type="button"
                 role="menuitem"
@@ -331,7 +332,7 @@ export const ConversationMessages = memo(function ConversationMessages() {
               </button>}
           </Fragment>
         ))}
-      </div>}
+      </ContextMenu>}
     </>
   )
 })

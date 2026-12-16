@@ -7,7 +7,6 @@ export type MessageContextMenuState = {
   message: Message
   x: number
   y: number
-  targetBounds: { left: number; top: number; right: number; bottom: number }
 } | null
 
 export type UIOverlaySnapshot = {

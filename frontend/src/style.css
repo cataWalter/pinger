@@ -2,5 +2,6 @@
 @import './styles/layout.css';
 @import './styles/sidebar.css';
 @import './styles/timeline.css';
+@import './styles/context-menu.css';
 @import './styles/composer.css';
 @import './styles/dialogs.css';

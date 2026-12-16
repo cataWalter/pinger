@@ -638,17 +638,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   container-type: inline-size;
-  gap: 6px 10px;
+  gap: 4px 8px;
   min-width: 0;
-  padding-top: 8px;
+  padding-top: 5px;
   border-top: 1px solid var(--line-soft);
 }
 
 .composer-toolbar-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 3px 8px;
   min-width: 0;
 }
 
@@ -661,61 +661,43 @@
 .composer-footer>.send-tooltip {
   grid-column: 2;
   grid-row: 1;
-  align-self: center;
+  align-self: end;
 }
 .composer-tool-group {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 2px 0;
+  align-items: center;
+  gap: 2px 4px;
   min-width: 0;
-  padding: 2px 2px 6px;
 }
 
 .composer-tool-cluster {
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  gap: 1px;
   min-width: 0;
-  padding: 0 5px;
-  border-left: 1px solid var(--line-soft);
 }
 
-.composer-tool-cluster:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.composer-tool-cluster--format {
-  --tool-color: var(--tool-format);
-}
-
-.composer-tool-cluster--attach {
-  --tool-color: var(--tool-attach);
-}
-
-.composer-tool-cluster--delivery {
-  --tool-color: var(--tool-delivery);
-}
-
-.composer-tool-cluster--ai {
+.composer-ai-cluster {
   --tool-color: var(--tool-ai);
+  gap: 1px 0;
+  background: color-mix(in srgb, var(--tool-ai) 7%, transparent);
+  border-radius: var(--radius-md);
 }
 
 .composer-tool-button {
   display: inline-flex;
   flex: 0 0 auto;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  min-width: 36px;
-  max-width: 64px;
-  min-height: 36px;
-  padding: 3px 4px 2px;
+  gap: 4px;
+  min-width: 32px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 3px 5px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -724,16 +706,13 @@
   cursor: pointer;
 }
 
-.composer-tool-button>svg,
-.composer-tool-button kbd,
-.composer-tool-caption {
+.composer-tool-button>svg {
   flex: none;
 }
 
 .composer-tool-button:hover:not(:disabled) {
-  color: var(--tool-color, var(--accent));
-  background: color-mix(in srgb, var(--tool-color, var(--accent)) 13%, var(--paper));
-  border-color: color-mix(in srgb, var(--tool-color, var(--accent)) 20%, var(--line));
+  color: var(--tool-color, var(--accent-text));
+  background: var(--surface-hover);
 }
 
 .composer-tool-button:disabled {
@@ -743,6 +722,11 @@
 
 .composer-tool-button.is-recording {
   --tool-color: var(--danger);
+}
+
+.composer-tool-button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .composer-tool-button.is-active,
@@ -766,42 +750,28 @@
 .composer-tool-caption {
   max-width: 100%;
   overflow: hidden;
-  color: var(--faint);
-  font-size: 0.625rem;
-  line-height: 1.1;
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.composer-tool-button kbd {
-  font: inherit;
-  font-size: 0.5625rem;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--faint);
-  white-space: nowrap;
-}
 @container (max-width: 819px) {
-  .composer-tool-cluster:not(.composer-tool-cluster--ai) .composer-tool-caption {
+  .composer-tool-group-message .composer-tool-caption {
     display: none;
-  }
-
-  .composer-tool-cluster:not(.composer-tool-cluster--ai) .composer-tool-button {
-    min-width: 34px;
   }
 }
-@container (max-width: 639px) {
-  .composer-tool-caption {
-    display: none;
+
+@container (max-width: 540px) {
+  .composer-ai-cluster .composer-tool-button {
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 4px;
   }
 
-  .composer-tool-cluster--ai .composer-tool-caption {
-    display: inline;
-  }
-
-  .composer-tool-button {
-    min-width: 34px;
-    min-height: 34px;
+  .composer-ai-cluster .composer-tool-caption {
+    font-size: 0.625rem;
   }
 }
 
@@ -882,10 +852,6 @@
 
   .composer-toolbar-row {
     gap: 5px;
-  }
-
-  .composer-tool-cluster {
-    padding: 0 4px;
   }
 }
 

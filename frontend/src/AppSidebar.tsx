@@ -5,7 +5,7 @@ import { InviteList } from './RoomMembership'
 import { ConnectionStatusBanner } from './ConnectionStatusBanner'
 import { AIStatusBanner } from './AIStatusBanner'
 import { localAIFavoritePreference, localAIIncludeInAllPreference } from './localAIChats'
-import { preferenceBoolean, preferenceString, isNeedsReplyRoom, primaryModifierLabel, RoomButton, reportRoomListVisibleRange, VirtualRoomList } from './appShared'
+import { preferenceBoolean, preferenceString, isNeedsReplyRoom, primaryModifierLabel, primaryShiftShortcutLabel, RoomButton, reportRoomListVisibleRange, VirtualRoomList } from './appShared'
 import { ROOM_ROW_HEIGHT, ROOM_ROW_HEIGHT_COMPACT } from './appConstants'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, ROOM_FILTER_ORDER_PREFERENCE } from './preferences'
 import { activateRoomFilterSection, moveRoomFilterSection, orderRoomFilterSections, type RoomFilterSectionID } from './roomFilterSections'
@@ -13,6 +13,7 @@ import { SidebarResizeHandle } from './SidebarResizeHandle'
 import { useSessionRooms } from './AppDomainContexts'
 import { useRoomContextMenu } from './uiOverlayStore'
 import { getVolatileAIDraft } from './volatileAIDrafts'
+import { ContextMenu } from './ContextMenu'
 
 const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
   const { answeredShortcut, applyBulkRoomAction, clearRoomSelection, deleteLocalAIChat, getRoomContextMenuState, handleMarkAnsweredKeyDown, localAIChatList, localAIDeleteArmedID, markRoomAnswered, markRoomRead, markRoomUnread, selectLocalAIChat, setLocalAIDeleteArmedID, setLocalAIRenameDraft, setPreference, setRoomArchived, setRoomContextMenu, uiOverlayStore } = useSessionRooms()
@@ -21,7 +22,7 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
   const { contextMenuChatID, contextMenuHasUnread, contextMenuIsBulk, contextMenuLocalAIInAll, contextMenuLocalAIRoom, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuNeedsReplyAddCount, contextMenuNeedsReplyAddRooms, contextMenuRooms } = getRoomContextMenuState(roomContextMenu)
   return (
     <>
-      {contextMenuChatID !== null && contextMenuLocalAIRoom && <div className="room-context-menu" role="menu" style={{ left: roomContextMenu.x, top: roomContextMenu.y }}>
+      {contextMenuChatID !== null && contextMenuLocalAIRoom && <ContextMenu x={roomContextMenu.x} y={roomContextMenu.y}>
         <button type="button" role="menuitem" onClick={() => {
           setRoomContextMenu(null)
           selectLocalAIChat(contextMenuChatID)
@@ -35,7 +36,7 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           const preferenceKey = localAIIncludeInAllPreference(contextMenuChatID)
           void setPreference(preferenceKey, !contextMenuLocalAIInAll)
         }}>
-          <MessageCircleMore size={15} /><span>{contextMenuLocalAIInAll ? 'Remove from All rooms' : 'Add to All rooms'}</span><kbd aria-hidden="true">{primaryModifierLabel()}⇧G</kbd>
+          <MessageCircleMore size={15} /><span>{contextMenuLocalAIInAll ? 'Remove from All rooms' : 'Add to All rooms'}</span><kbd aria-hidden="true">{primaryShiftShortcutLabel('G')}</kbd>
         </button>
         <button type="button" role="menuitem" onClick={() => {
           setRoomContextMenu(null)
@@ -44,7 +45,8 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
         }}>
           <Star size={15} /><span>{contextMenuLocalAIRoom.favorite ? 'Remove from Favorites' : 'Add to Favorites'}</span>
         </button>
-        <button type="button" role="menuitem" onClick={() => {
+        <div className="context-menu-separator" role="separator" />
+        <button type="button" role="menuitem" className="is-danger" onClick={() => {
           if (localAIDeleteArmedID !== contextMenuChatID) {
             setLocalAIDeleteArmedID(contextMenuChatID)
             return
@@ -56,9 +58,9 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
         }}>
           <Trash2 size={15} /><span>{localAIDeleteArmedID === contextMenuChatID ? 'Confirm delete' : 'Delete chat'}</span>
         </button>
-      </div>}
-      {contextMenuChatID === null && <div className="room-context-menu" role="menu" style={{ left: roomContextMenu.x, top: roomContextMenu.y }}>
-        {contextMenuIsBulk && <div className="room-context-menu-count">{contextMenuRooms.length} chats selected</div>}
+      </ContextMenu>}
+      {contextMenuChatID === null && <ContextMenu x={roomContextMenu.x} y={roomContextMenu.y}>
+        {contextMenuIsBulk && <div className="context-menu-meta">{contextMenuRooms.length} chats selected</div>}
         {contextMenuNeedsReplyAddCount > 0 && <button type="button" role="menuitem" aria-keyshortcuts="N" title="Add to Needs reply (N)" onClick={() => void applyBulkRoomAction('needs-reply', contextMenuNeedsReplyAddRooms)}>
           <Reply size={15} /><span>{contextMenuIsBulk ? `Add ${contextMenuNeedsReplyAddCount} to Needs reply` : 'Add to Needs reply'}</span><kbd aria-hidden="true">N</kbd>
         </button>}
@@ -102,7 +104,7 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           {contextMenuNeedsMute ? <BellOff size={15} /> : <Bell size={15} />}
           <span>{contextMenuIsBulk ? `${contextMenuNeedsMute ? 'Mute' : 'Unmute'} notifications for ${contextMenuRooms.length} chats` : contextMenuNeedsMute ? 'Mute notifications' : 'Unmute notifications'}</span><kbd aria-hidden="true">M</kbd>
         </button>}
-      </div>}
+      </ContextMenu>}
     </>
   )
 })

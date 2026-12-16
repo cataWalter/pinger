@@ -32,7 +32,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 - **Quick switcher** (`Ctrl+K` / `⌘K`) fuzzy-jumps to any room by name; **message search** (`Ctrl+F` / `⌘F`) can search cached history on this device or server-indexed messages on your homeserver, with optional chat, sender, and date filters. Homeserver searches send the query and filters to your Matrix server; encrypted messages can only be found in local history. `/` focuses room search.
 - In **Settings**, `/` focuses the settings search. Use the arrow keys to navigate sections or results, `Enter` to open a result, and `Esc` to clear the search or close Settings.
 - **Room navigation**: `Ctrl+Alt+1`–`Ctrl+Alt+9` open a visible room by number; `Alt+↑`/`Alt+↓` cycle rooms; `Alt+Shift+↑`/`Alt+Shift+↓` cycle unread rooms; `Ctrl+Shift+↑`/`Ctrl+Shift+↓` cycle needs-reply rooms; `Ctrl+Shift+L` jumps to the latest message.
-- **Room actions**: right-click a room (or `Shift+F10`) to remove it from Needs reply, mark it read/unread, archive/restore it, or favorite/unfavorite it; multi-selecting rooms applies the same actions in bulk. The tray menu and the macOS **Messages** menu can mark everything read.
+- **Room actions**: right-click a room (or press `Shift+F10`) to open a compact menu for triage, read status, archive, favorites, and notifications. Multi-selecting rooms applies the same actions in bulk. Messages and private AI chats use the same menu layout. The tray menu and the macOS **Messages** menu can mark everything read.
 - **Invitations** appear at the top of the All view with Accept and Decline buttons; invite avatars are not loaded until you join. Accepting an invitation is the only way to join a room.
 
 **Accounts**
@@ -43,7 +43,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 **Messaging**
 
-- Right-click a message, or press the Context Menu key or Shift+F10, to open its actions; replying opens a quoted reply composer; reactions show as chips. The message **context menu** offers Reply, Reply in thread, React, Bookmark, Mark as unread, Copy (plain or with timestamp), Forward…, a "Received at" timestamp, and — when a text AI provider is configured — Translate, Draft reply with AI, and Explain message; your own messages add Edit and Delete, and failed sends add Retry sending.
+- Right-click a message, or press the Context Menu key or Shift+F10, to open its actions; replying opens a quoted reply composer and reactions show as chips. The compact **context menu** groups message, copy/forward, and AI actions. Your own text messages offer Edit, Delete is separated from everyday actions, and the footer shows when the message was received. Failed sends put Retry sending at the top.
 - **Forward** text messages to any other room; bookmarks and read-state changes are stored locally.
 - In direct chats, your own messages show a **Seen at** timestamp derived from the other person's read receipt.
 - The composer accepts pasted images and files dropped onto the window (50 MiB per attachment), completes `@` mentions from the room member list, suggests emoji for `:shortcodes:`, and optionally replaces emoticons as you type. The composer toolbar holds every formatting action (Bold, Italic, Strike, Code, Link, Heading, lists, Quote, and code block) under captioned icons; each one wraps the selected draft text. On narrow windows the tools wrap onto more lines and drop their captions, and each icon keeps its tooltip.
@@ -53,9 +53,9 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 
 **AI assistance**
 
-- The composer's **AI tools** buttons put Language Tutor, suggested replies, image generation, summarization, and translation one click away. Each button shows its shortcut beneath the icon. Active image generation keeps a directly accessible Stop control.
+- The composer's compact **AI tools** group keeps Language Tutor, suggested replies, image generation, summarization, and translation one click away. Hover over a tool to see its shortcut. Active image generation keeps a directly accessible Stop control.
 - Language Tutor drafts open in a narrow side panel with your text above the corrected text. Edits run only when you press **Check**. **Keep my draft** puts your edited text in the composer, and **Replace draft** puts the corrected text there.
-- AI action shortcuts appear under the composer AI buttons and in Settings → Keyboard.
+- AI action shortcuts are also listed in Settings → Keyboard.
 
 - Choose the text AI provider in Settings → AI: a local OpenAI-compatible endpoint, such as a llama-server you run yourself (it must be a loopback address), or an online service such as OpenRouter. Each chat's tutor language is set in its room details and defaults to the default language chosen in Settings → AI.
 - Actions: **Ask AI** (answer a question using room context), draft a reply, explain or translate a selected message, rewrite or shorten composer text, summarize a room, identify chat topics and themes, analyze a two-person conversation, and run a per-room chat agent. Keep a per-room **chat goal** (inferred from recent messages, or written by you in Room details or the suggested replies panel) that steers draft replies and suggestions. Without a saved goal, suggested replies show the goal they infer from the chat and suggest saving one for better replies. **Translate chat** into the chat's tutor language batches the room history so a whole conversation can be translated at once, and audio messages can be transcribed (optional transcription model in Settings → AI). Results can be inserted into the composer as a draft or reply.

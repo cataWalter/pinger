@@ -152,7 +152,8 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
   function messageContextMenuItems(message: Message): MessageMenuItem[] {
     const unsent = !message.id || message.id.startsWith('~')
     const manageable = !unsent && !message.redacted
-    const hasMedia = Boolean(message.mediaUri || message.mediaType || message.mediaMime)
+    // The backend passes Matrix's msgtype as mediaType, even for plain text.
+    const isTextMessage = (!message.mediaType || message.mediaType === 'm.text') && !message.mediaUri && !message.mediaMime
     const ownMessage = isOwnMessage(message, snapshot?.profile.userId ?? '')
     const body = displayMessageBody(message).trim()
     const bookmarkKey = `message.bookmark.${encodeURIComponent(selectedRoomID)}.${encodeURIComponent(message.id)}`
@@ -163,30 +164,30 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
     const receivedAt = message.timestamp > 0
       ? new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.timestamp))
       : t('workspace.messageMenu.unknownTime')
+    const canManageOwnMessage = ownMessage && manageable
     const items: MessageMenuItem[] = [
       { key: 'reply', label: t('workspace.messageMenu.reply'), ariaLabel: t('workspace.messageMenu.replyTo', { sender: message.senderName || message.sender }), icon: <Reply size={14} />, disabled: unsent, run: () => { setEditTarget(null); setReplyTarget(message) } },
       { key: 'thread', label: t('workspace.messageMenu.thread'), ariaLabel: t('workspace.messageMenu.thread'), icon: <MessagesSquare size={14} />, disabled: !manageable, run: () => openThreadPanel(message.threadRootId || message.id) },
       { key: 'react', label: t('workspace.messageMenu.react'), ariaLabel: t('workspace.messageMenu.addReaction'), icon: <Smile size={14} />, disabled: unsent, run: () => startReaction(message) },
       { key: 'bookmark', label: t(bookmarked ? 'workspace.messageMenu.removeBookmark' : 'workspace.messageMenu.bookmark'), ariaLabel: t(bookmarked ? 'workspaceAccessible.removeBookmarkMessage' : 'workspaceAccessible.bookmarkMessage'), icon: <Star size={14} fill={bookmarked ? 'currentColor' : 'none'} />, disabled: !manageable, run: () => void setPreference(bookmarkKey, !bookmarked) },
       { key: 'mark-unread', label: t('workspace.messageMenu.markUnread'), ariaLabel: t('workspaceAccessible.markRoomUnread'), icon: <CircleDot size={14} />, disabled: !canMarkUnread, run: () => void markRoomUnread(selectedRoomID) },
+      ...(canManageOwnMessage && isTextMessage ? [{ key: 'edit', label: t('workspace.messageMenu.edit'), ariaLabel: t('workspaceAccessible.editMessage'), icon: <Pencil size={13} />, run: () => editMessage(message) }] : []),
       { key: 'copy', label: t('workspace.messageMenu.copy'), ariaLabel: t('workspace.messageMenu.copy'), icon: <Copy size={14} />, disabled: !body, separatorBefore: true, run: () => void copyMessage(message) },
       { key: 'copy-timestamp', label: t('workspace.messageMenu.copyTimestamp'), ariaLabel: t('workspaceAccessible.copyMessageWithTimestamp'), icon: <Clock3 size={14} />, disabled: !body, run: () => void copyMessage(message, true) },
-      { key: 'forward', label: t('workspace.messageMenu.forward'), ariaLabel: t('workspaceAccessible.forwardMessage'), icon: <ArrowUpRight size={14} />, disabled: !manageable || !body || hasMedia || !canForward, run: () => openMessageForward(message) },
-      { key: 'received-at', label: t('workspace.messageMenu.receivedAt', { time: receivedAt }), ariaLabel: t('workspace.messageMenu.receivedAt', { time: receivedAt }), icon: <Clock3 size={14} />, meta: true, separatorBefore: true, run: () => { } },
+      { key: 'forward', label: t('workspace.messageMenu.forward'), ariaLabel: t('workspaceAccessible.forwardMessage'), icon: <ArrowUpRight size={14} />, disabled: !manageable || !body || !isTextMessage || !canForward, run: () => openMessageForward(message) },
       { key: 'language-tutor', label: t('workspace.messageMenu.analyze'), ariaLabel: t('workspaceAccessible.analyzeMessageWithLanguageTutor'), icon: <Languages size={14} />, disabled: !aiEnabled || !body || Boolean(message.redacted), separatorBefore: true, run: () => void analyzeWithLanguageTutor(body, 'message') },
       { key: 'ai-reply', label: t('workspace.messageMenu.draftReply'), ariaLabel: t('workspace.messageMenu.draftReply'), primaryShiftKey: AI_ACTION_SHORTCUTS.draftReply.key, icon: <Reply size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => draftAIReply(message) },
       { key: 'ai-suggest-replies', label: t('workspace.messageMenu.suggestReplies'), ariaLabel: t('workspaceAccessible.suggestTenRepliesWithAI'), primaryShiftKey: AI_ACTION_SHORTCUTS.suggestReplies.key, icon: <ListChecks size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => void suggestRepliesForRoom(selectedRoomID) },
       { key: 'ai-explain', label: t('workspace.messageMenu.explain'), ariaLabel: t('workspaceAccessible.explainMessageWithAI'), primaryShiftKey: AI_ACTION_SHORTCUTS.explainMessage.key, icon: <Sparkles size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => explainMessage(message) },
     ]
-    if (ownMessage && manageable) {
-      if (!hasMedia) {
-        items.push({ key: 'edit', label: t('workspace.messageMenu.edit'), ariaLabel: t('workspaceAccessible.editMessage'), icon: <Pencil size={13} />, run: () => editMessage(message) })
-      }
-      items.push({ key: 'delete', label: t('workspace.messageMenu.delete'), ariaLabel: t('workspace.messageMenu.delete'), danger: true, icon: <Trash2 size={13} />, run: () => setRedactTarget(message) })
-    }
     if (message.sendError && message.sendError !== 'not sent' && message.transactionId) {
-      items.push({ key: 'retry', label: t('workspace.messageMenu.retry'), ariaLabel: t('workspace.messageMenu.retry'), icon: <RotateCcw size={13} />, run: () => void retryMessage(message) })
+      items.unshift({ key: 'retry', label: t('workspace.messageMenu.retry'), ariaLabel: t('workspace.messageMenu.retry'), icon: <RotateCcw size={13} />, run: () => void retryMessage(message) })
     }
+    if (canManageOwnMessage) {
+      items.push({ key: 'delete', label: t('workspace.messageMenu.delete'), ariaLabel: t('workspace.messageMenu.delete'), danger: true, separatorBefore: true, icon: <Trash2 size={13} />, run: () => setRedactTarget(message) })
+    }
+    const receivedAtLabel = t('workspace.messageMenu.receivedAt', { time: receivedAt })
+    items.push({ key: 'received-at', label: receivedAtLabel, ariaLabel: receivedAtLabel, icon: <Clock3 size={14} />, meta: true, run: () => { } })
     return items
   }
 

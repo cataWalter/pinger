@@ -213,9 +213,10 @@ describe('room history updates', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`[${timestamp}] Alice: latest message`))
   })
 
-  it('forwards a text message to another room', async () => {
+  it('forwards a Matrix text message to another room', async () => {
     const user = userEvent.setup()
     harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    harness.service.History.mockResolvedValueOnce({ messages: [{ ...message('$latest', 'latest message', 300), mediaType: 'm.text' }], before: 0, hasMore: false })
     const { container } = render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
 

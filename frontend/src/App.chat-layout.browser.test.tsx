@@ -245,13 +245,14 @@ describe('browser smoke: chat layout', () => {
       expect(buttonBounds.right).toBeLessThanOrEqual(bounds.right + 1)
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Control+Shift+')
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Meta+Shift+')
-      const hint = button.querySelector('kbd')!
-      expect(hint.textContent).toMatch(/⇧/)
-      const hintBounds = hint.getBoundingClientRect()
-      expect(hintBounds.left).toBeGreaterThanOrEqual(buttonBounds.left)
-      expect(hintBounds.right).toBeLessThanOrEqual(buttonBounds.right + 1)
-      expect(hintBounds.bottom).toBeLessThanOrEqual(buttonBounds.bottom + 1)
+      expect(button.getAttribute('title')).toMatch(/\((?:⌘⇧|Ctrl\+Shift\+)[A-Z]\)$/)
+      const label = button.querySelector('.composer-tool-caption')!.getBoundingClientRect()
+      const icon = button.querySelector('svg')!.getBoundingClientRect()
+      if (width === 1100) expect(icon.right).toBeLessThan(label.left)
+      else expect(icon.bottom).toBeLessThan(label.top)
+      expect(buttonBounds.height).toBeLessThanOrEqual(34)
     }
+    expect(bounds.height).toBeLessThanOrEqual(width === 390 ? 66 : 34)
     await captureScreenshot({ path: `../.vitest/ui/ai-tools-${width}.png` })
   })
 

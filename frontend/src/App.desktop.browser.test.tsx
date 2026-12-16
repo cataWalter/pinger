@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { commands, page } from 'vitest/browser'
 import { describe, expect, it, vi } from 'vitest'
 import { accentPaletteFor, contrastRatio } from './accent'
+import { service } from './appBrowserMocks'
 import { themeCssVariables, themes } from './themes'
 import { captureScreenshot, installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
 
@@ -20,6 +21,94 @@ vi.mock('../bindings/mychat/desktop', async () => ({
 installAppBrowserCleanup()
 
 describe('browser smoke: desktop', () => {
+  it('keeps the compact message menu near the click and inside the window', async () => {
+    const user = userEvent.setup()
+    await page.viewport(760, 600)
+    const snapshot = await service.Snapshot()
+    service.Snapshot.mockResolvedValueOnce({
+      ...snapshot,
+      preferences: { 'appearance.theme': 'dark', 'ai.endpoint': 'http://localhost:11434' },
+    })
+    renderApp()
+    const text = 'Yes. I will check the small window first, then the light and dark themes.'
+
+    fireEvent.contextMenu(await screen.findByText(text), { clientX: 440, clientY: 96 })
+    const menu = await screen.findByRole('menu', { name: 'Message actions' })
+    const actions = within(menu)
+    expect(actions.getByRole('menuitem', { name: 'Edit message' })).toBeTruthy()
+    expect(actions.getByRole('menuitem', { name: 'Draft reply with AI' }).getAttribute('aria-keyshortcuts')).toContain('Shift+D')
+    expect(actions.getByText(/^Received at /)).toBeTruthy()
+    const bounds = menu.getBoundingClientRect()
+    expect(bounds.left).toBeCloseTo(440, 0)
+    expect(bounds.top).toBeCloseTo(96, 0)
+    expect(bounds.height).toBeLessThanOrEqual(420)
+    expect(bounds.height).toBeGreaterThanOrEqual(menu.scrollHeight)
+    await captureScreenshot({ path: '../.vitest/ui/message-context-menu-760.png' })
+    await user.keyboard('{Escape}')
+
+    await page.viewport(760, 340)
+    fireEvent.contextMenu(await screen.findByText(text), { clientX: 754, clientY: 334 })
+    const edgeMenu = await screen.findByRole('menu', { name: 'Message actions' })
+    const edgeBounds = edgeMenu.getBoundingClientRect()
+    expect(edgeBounds.left).toBeGreaterThanOrEqual(8)
+    expect(edgeBounds.right).toBeLessThanOrEqual(752)
+    expect(edgeBounds.top).toBeGreaterThanOrEqual(8)
+    expect(edgeBounds.bottom).toBeLessThanOrEqual(332)
+    expect(edgeMenu.scrollHeight).toBeGreaterThan(edgeMenu.clientHeight)
+    within(edgeMenu).getByRole('menuitem', { name: 'Delete' }).scrollIntoView({ block: 'nearest' })
+    expect(within(edgeMenu).getByRole('menuitem', { name: 'Delete' }).getBoundingClientRect().bottom).toBeLessThanOrEqual(edgeBounds.bottom)
+    await page.viewport(1100, 780)
+  })
+
+  it('uses the same compact context menu for messages, rooms, and private AI chats', async () => {
+    const user = userEvent.setup()
+    await page.viewport(760, 600)
+    const snapshot = await service.Snapshot()
+    service.Snapshot.mockResolvedValueOnce({
+      ...snapshot,
+      preferences: { 'appearance.theme': 'dark', 'ai.endpoint': 'http://localhost:11434' },
+    })
+    service.ListLocalAIChats.mockResolvedValueOnce([
+      { id: 'chat-menu', title: 'Private planning', agentId: '', folderId: '', kind: 'chat', preview: '', unanswered: false, updatedAt: 1793447160000 },
+    ])
+    renderApp()
+
+    function appearance(menu: HTMLElement, itemName: string) {
+      const item = within(menu).getByRole('menuitem', { name: itemName })
+      return {
+        surface: getComputedStyle(menu).backgroundColor,
+        radius: getComputedStyle(menu).borderRadius,
+        rowHeight: item.getBoundingClientRect().height,
+        fontSize: getComputedStyle(item).fontSize,
+        iconColor: getComputedStyle(item.querySelector('svg')!).color,
+        shortcutBackground: getComputedStyle(item.querySelector('kbd')!).backgroundColor,
+      }
+    }
+
+    fireEvent.contextMenu(await screen.findByText('Yes. I will check the small window first, then the light and dark themes.'), { clientX: 440, clientY: 96 })
+    const messageMenu = await screen.findByRole('menu', { name: 'Message actions' })
+    const messageAppearance = appearance(messageMenu, 'Draft reply with AI')
+    await user.keyboard('{Escape}')
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /Browser smoke room/ }), { clientX: 120, clientY: 164 })
+    const roomMenu = await screen.findByRole('menu')
+    expect(appearance(roomMenu, 'Archive room')).toEqual(messageAppearance)
+    expect(within(roomMenu).getByRole('menuitem', { name: 'Archive room' }).getAttribute('aria-keyshortcuts')).toBe('A')
+    await captureScreenshot({ path: '../.vitest/ui/room-context-menu-760.png' })
+    await user.keyboard('{Escape}')
+
+    await user.click(screen.getByRole('button', { name: 'AI chats' }))
+    fireEvent.contextMenu(await screen.findByRole('button', { name: /Private planning/ }), { clientX: 748, clientY: 588 })
+    const privateMenu = await screen.findByRole('menu')
+    expect(appearance(privateMenu, 'Add to All rooms')).toEqual(messageAppearance)
+    const bounds = privateMenu.getBoundingClientRect()
+    expect(bounds.right).toBeCloseTo(748, 0)
+    expect(bounds.bottom).toBeCloseTo(588, 0)
+    await user.click(within(privateMenu).getByRole('menuitem', { name: 'Delete chat' }))
+    expect(within(privateMenu).getByRole('menuitem', { name: 'Confirm delete' })).toBeTruthy()
+    await page.viewport(1100, 780)
+  })
+
   it('shows real staged image previews without filenames and keeps file attachments named', async () => {
     const user = userEvent.setup()
     await page.viewport(760, 600)
@@ -133,6 +222,10 @@ describe('browser smoke: desktop', () => {
     await user.click(screen.getByRole('button', { name: 'Room actions' }))
     const roomMenu = await screen.findByRole('menu', { name: 'Room actions' })
     expect(within(roomMenu).getByRole('menuitem', { name: 'Media gallery' })).toBeTruthy()
+    const languageTooltip = screen.getByRole('button', { name: 'Chat languages' }).parentElement!
+    expect(getComputedStyle(languageTooltip, '::after').display).toBe('none')
+    expect(roomMenu.getBoundingClientRect().height).toBeLessThanOrEqual(145)
+    await captureScreenshot({ path: '../.vitest/ui/room-actions-760.png' })
     await user.keyboard('{End}')
     expect(document.activeElement?.textContent).toContain('Mute room')
     await user.keyboard('{Escape}')

@@ -92,37 +92,29 @@ export const ConversationHeader = memo(function ConversationHeader() {
             {selectedRoom.favorite && <Star size={13} fill="currentColor" aria-label={t('workspaceHeader.favoriteRoom')} />}
             {selectedRoom.muted && <BellOff size={13} aria-label={t('workspaceHeader.notificationsMuted')} />}
           </span>
-          <div className="conversation-actions">
-            <div className="conversation-action-group" role="group" aria-label={t('workspaceHeader.utilities')}>
-              <IconTooltip label={t('workspace.search.title')}>
-                <button className="icon-button" type="button" aria-label={t('workspace.search.title')} onClick={() => setSearchOpen(true)}>
-                  <Search size={16} />
-                </button>
-              </IconTooltip>
-            </div>
-            <div className="conversation-action-group" role="group" aria-label={t('workspaceHeader.roomControls')}>
-              {isNeedsReplyRoom(selectedRoom) && <IconTooltip label={t('workspaceHeader.markAnswered')}><button className="icon-button" type="button" aria-label={t('workspaceHeader.markAnswered')} onClick={() => void markRoomAnswered(selectedRoom.id)}><Check size={16} /></button></IconTooltip>}
-            </div>
-            {!compactHeader && <div className="conversation-action-group" role="group" aria-label={t('workspaceHeader.roomLanguage')}>
-              {roomLanguageMenu}
-            </div>}
-            <div className="conversation-action-group" role="group" aria-label={t('workspaceHeader.roomDetails')}>
-              {!compactHeader && <IconTooltip label={t('workspaceHeader.roomDetails')}>
-                <button className="icon-button" type="button" aria-label={t('workspaceHeader.roomDetails')} onClick={() => void openRoomInfo()}>
-                  <UsersRound size={16} />
-                </button>
-              </IconTooltip>}
-              <ActionMenu key={`${activeAccountID}:${selectedRoomID}`} label={t('workspaceHeader.roomActions')} icon={<MoreHorizontal size={16} />} items={[
-                ...(compactHeader ? [
-                  { label: t('workspaceHeader.roomDetails'), icon: <UsersRound size={16} />, onSelect: () => void openRoomInfo() },
-                  { label: t('workspaceHeader.roomLanguage'), icon: <Languages size={16} />, onSelect: () => setLanguageMenuOpen(true) },
-                ] : []),
-                { label: t('workspaceHeader.mediaGallery'), icon: <Images size={16} />, onSelect: () => void openMediaGallery(), disabled: loadingHistory },
-                { label: t('workspaceHeader.exportChat'), icon: <Download size={16} />, onSelect: () => void exportSelectedRoomChat(), disabled: chatExport?.phase === 'running' },
-                { label: t(selectedRoom.favorite ? 'workspaceHeader.removeFavorite' : 'workspaceHeader.addFavorite'), icon: <Star size={16} />, active: selectedRoom.favorite, onSelect: () => void setPreference(`room.favorite.${selectedRoom.id}`, !selectedRoom.favorite) },
-                { label: t(selectedRoom.muted ? 'workspaceHeader.unmuteRoom' : 'workspaceHeader.muteRoom'), icon: <BellOff size={16} />, active: selectedRoom.muted, onSelect: () => void setPreference(`room.muted.${selectedRoom.id}`, !selectedRoom.muted) },
-              ]} />
-            </div>
+          <div className="conversation-actions" role="group" aria-label={t('workspaceHeader.roomControls')}>
+            <IconTooltip label={t('workspace.search.title')}>
+              <button className="icon-button" type="button" aria-label={t('workspace.search.title')} onClick={() => setSearchOpen(true)}>
+                <Search size={16} />
+              </button>
+            </IconTooltip>
+            {isNeedsReplyRoom(selectedRoom) && <IconTooltip label={t('workspaceHeader.markAnswered')}><button className="icon-button" type="button" aria-label={t('workspaceHeader.markAnswered')} onClick={() => void markRoomAnswered(selectedRoom.id)}><Check size={16} /></button></IconTooltip>}
+            {!compactHeader && roomLanguageMenu}
+            {!compactHeader && <IconTooltip label={t('workspaceHeader.roomDetails')}>
+              <button className="icon-button" type="button" aria-label={t('workspaceHeader.roomDetails')} onClick={() => void openRoomInfo()}>
+                <UsersRound size={16} />
+              </button>
+            </IconTooltip>}
+            <ActionMenu key={`${activeAccountID}:${selectedRoomID}`} label={t('workspaceHeader.roomActions')} icon={<MoreHorizontal size={16} />} items={[
+              ...(compactHeader ? [
+                { label: t('workspaceHeader.roomDetails'), icon: <UsersRound size={16} />, onSelect: () => void openRoomInfo() },
+                { label: t('workspaceHeader.roomLanguage'), icon: <Languages size={16} />, onSelect: () => setLanguageMenuOpen(true) },
+              ] : []),
+              { label: t('workspaceHeader.mediaGallery'), icon: <Images size={16} />, onSelect: () => void openMediaGallery(), disabled: loadingHistory },
+              { label: t('workspaceHeader.exportChat'), icon: <Download size={16} />, onSelect: () => void exportSelectedRoomChat(), disabled: chatExport?.phase === 'running' },
+              { label: t(selectedRoom.favorite ? 'workspaceHeader.removeFavorite' : 'workspaceHeader.addFavorite'), icon: <Star size={16} />, active: selectedRoom.favorite, onSelect: () => void setPreference(`room.favorite.${selectedRoom.id}`, !selectedRoom.favorite) },
+              { label: t(selectedRoom.muted ? 'workspaceHeader.unmuteRoom' : 'workspaceHeader.muteRoom'), icon: <BellOff size={16} />, active: selectedRoom.muted, onSelect: () => void setPreference(`room.muted.${selectedRoom.id}`, !selectedRoom.muted) },
+            ]} />
           </div>
           {compactHeader && roomLanguageMenu}
         </>
@@ -132,14 +124,12 @@ export const ConversationHeader = memo(function ConversationHeader() {
             <h2>Pinger</h2>
             <span>{t('workspaceHeader.chooseRoom')}</span>
           </div>
-          <div className="conversation-actions">
-            <div className="conversation-action-group" role="group" aria-label={t('workspaceHeader.utilities')}>
-              <IconTooltip label={t('workspace.search.title')}>
-                <button className="icon-button" type="button" aria-label={t('workspace.search.title')} onClick={() => setSearchOpen(true)}>
-                  <Search size={16} />
-                </button>
-              </IconTooltip>
-            </div>
+          <div className="conversation-actions" role="group" aria-label={t('workspaceHeader.utilities')}>
+            <IconTooltip label={t('workspace.search.title')}>
+              <button className="icon-button" type="button" aria-label={t('workspace.search.title')} onClick={() => setSearchOpen(true)}>
+                <Search size={16} />
+              </button>
+            </IconTooltip>
           </div>
         </>
       )}

@@ -1,0 +1,106 @@
+.context-menu {
+  position: fixed;
+  z-index: var(--z-menu-top);
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(224px, calc(100vw - 16px));
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-menu);
+}
+
+.context-menu-separator {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--line);
+}
+
+.context-menu-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  padding: 4px 8px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-radius: var(--radius-xs);
+  font-size: 0.625rem;
+  line-height: 1.3;
+}
+
+.context-menu-meta:first-child {
+  margin: 0 0 3px;
+}
+
+.context-menu button {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 8px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-xs);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+.context-menu button:hover:not(:disabled),
+.context-menu button:focus-visible {
+  background: var(--green-soft);
+}
+
+.context-menu button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.context-menu svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.context-menu span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.context-menu kbd {
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.625rem;
+  white-space: nowrap;
+}
+
+.context-menu button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.context-menu button:disabled svg {
+  color: inherit;
+}
+
+.context-menu button.is-danger,
+.context-menu button.is-danger svg {
+  color: var(--danger);
+}
+
+.context-menu button.is-danger:hover:not(:disabled),
+.context-menu button.is-danger:focus-visible {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}

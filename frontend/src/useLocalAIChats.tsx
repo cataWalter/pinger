@@ -40,19 +40,13 @@ export function useLocalAIChats(app: ReturnType<typeof useMessageSearch>) {
   }
 
   function openRoomContextMenu(roomID: string, x: number, y: number) {
-    const menuWidth = 232
-    const menuHeight = isLocalAIRoomID(roomID) ? 340 : selectedRoomIDs.includes(roomID) && selectedRoomIDs.length > 1 ? 232 : 200
     if (!isLocalAIRoomID(roomID) && !selectedRoomIDs.includes(roomID)) {
       setSelectedRoomIDs([roomID])
       roomSelectionAnchorRef.current = roomID
     }
     setLocalAIDeleteArmedID('')
     setMessageContextMenu(null)
-    setRoomContextMenu({
-      roomID,
-      x: Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8)),
-      y: Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8)),
-    })
+    setRoomContextMenu({ roomID, x, y })
   }
 
   function updateRoomNeedsReply(roomID: string, needsReply: boolean) {
@@ -63,25 +57,8 @@ export function useLocalAIChats(app: ReturnType<typeof useMessageSearch>) {
   }
 
   function openMessageContextMenu(message: Message, x: number, y: number) {
-    const menuWidth = 260
-    const menuHeight = Math.max(0, Math.min(620, window.innerHeight - 16))
-    const targetKey = message.id || message.transactionId
-    const targetRow = Array.from(document.querySelectorAll<HTMLElement>('.message-row[data-event-id]'))
-      .find((candidate) => candidate.dataset.eventId === targetKey)
-    const targetElement = targetRow?.querySelector<HTMLElement>('.message-body') ?? targetRow
-    const bounds = targetElement?.getBoundingClientRect()
     setRoomContextMenu(null)
-    setMessageContextMenu({
-      message,
-      x: Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8)),
-      y: Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8)),
-      targetBounds: {
-        left: Math.max(0, (bounds?.left ?? x) - 8),
-        top: Math.max(0, (bounds?.top ?? y) - 8),
-        right: Math.min(window.innerWidth, (bounds?.right ?? x) + 8),
-        bottom: Math.min(window.innerHeight, (bounds?.bottom ?? y) + 8),
-      },
-    })
+    setMessageContextMenu({ message, x, y })
   }
 
   async function copyMessage(message: Message, includeTimestamp = preferenceBoolean(preferences, 'clipboard.copy_timestamp')) {

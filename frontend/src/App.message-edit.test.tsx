@@ -70,8 +70,8 @@ describe('message editing', () => {
     vi.clearAllMocks()
   })
 
-  it('edits an own message from the context menu and sends the edit', async () => {
-    const own = { ...message('$mine', 'original text', 300), sender: snapshot.profile.userId, senderName: 'Me', own: true }
+  it('edits an own Matrix text message from the context menu and sends the edit', async () => {
+    const own = { ...message('$mine', 'original text', 300), sender: snapshot.profile.userId, senderName: 'Me', own: true, mediaType: 'm.text' }
     harness.service.History.mockResolvedValue({ messages: [own], before: 0, hasMore: false })
     const { container } = render(<App />)
     expect(await screen.findByText('original text')).toBeTruthy()
@@ -87,6 +87,18 @@ describe('message editing', () => {
     await waitFor(() => expect(harness.service.EditMessage).toHaveBeenCalledWith('!room:example.org', 'edited text', '$mine'))
     expect(harness.service.SendMessage).not.toHaveBeenCalled()
     expect(harness.service.SendMessageWithMentions).not.toHaveBeenCalled()
+  })
+
+  it('does not offer a text edit for an own attachment even without a media URL', async () => {
+    const own = { ...message('$mine', 'report.pdf', 300), sender: snapshot.profile.userId, own: true, mediaType: 'm.file' }
+    harness.service.History.mockResolvedValue({ messages: [own], before: 0, hasMore: false })
+    const { container } = render(<App />)
+    expect(await screen.findByText('report.pdf')).toBeTruthy()
+
+    openMessageMenu(container, '$mine')
+
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Edit message' })).toBeNull()
   })
 
   it('saves an edit when Enter is pressed in the composer', async () => {
@@ -138,6 +150,9 @@ describe('message editing', () => {
     expect(container.querySelector('.message-row.is-own')).toBeTruthy()
 
     openMessageMenu(container, '$mine')
-    expect(await screen.findByRole('menuitem', { name: 'Edit message' })).toBeTruthy()
+    const edit = await screen.findByRole('menuitem', { name: 'Edit message' })
+    const menuItems = screen.getAllByRole('menuitem')
+    const copy = screen.getByRole('menuitem', { name: 'Copy message' })
+    expect(menuItems.indexOf(edit)).toBeLessThan(menuItems.indexOf(copy))
   })
 })

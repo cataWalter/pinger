@@ -242,67 +242,6 @@
   border-radius: var(--radius-md);
 }
 
-.room-context-menu,
-.message-context-menu {
-  position: fixed;
-  z-index: var(--z-menu);
-  min-width: 216px;
-  padding: 4px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-menu);
-}
-
-.room-context-menu-count {
-  padding: 6px 9px 7px;
-  color: var(--muted);
-  font-size: 0.625rem;
-  font-weight: 600;
-}
-
-.room-context-menu button,
-.message-context-menu button {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  min-height: 38px;
-  padding: 0 9px;
-  color: var(--ink);
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-xs);
-  font-size: 0.6875rem;
-  cursor: pointer;
-}
-
-.room-context-menu button:hover:not(:disabled),
-.message-context-menu button:hover:not(:disabled),
-.room-context-menu button:focus-visible,
-.message-context-menu button:focus-visible {
-  background: var(--green-soft);
-  outline: 0;
-}
-
-.room-context-menu button svg,
-.message-context-menu button svg {
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.room-context-menu button kbd {
-  margin-left: auto;
-  padding: 2px 5px;
-  color: var(--muted);
-  background: var(--canvas-warm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
-  font: inherit;
-  font-size: 0.5625rem;
-}
-
 .conversation-room-avatar {
   width: 36px;
   height: 36px;
@@ -614,7 +553,7 @@
   min-height: 0;
 }
 
-.app-shell :is(.action-menu, .room-context-menu, .message-context-menu, .room-refinement-chip) .lucide {
+.app-shell :is(.action-menu, .room-refinement-chip) .lucide {
   width: 16px;
   height: 16px;
 }

@@ -68,10 +68,7 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
       activeCleanup = null
       if (!roomContextMenu && !messageContextMenu) return
       const dismissOnOutsideClick = (event: globalThis.PointerEvent) => {
-        if (event.target instanceof Element) {
-          if (event.target.closest('.room-context-menu')) return
-          if (event.target.closest('.message-context-menu')) return
-        }
+        if (event.target instanceof Element && event.target.closest('.context-menu')) return
         setRoomContextMenu(null)
         setMessageContextMenu(null)
       }
@@ -80,7 +77,7 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
         setRoomContextMenu(null)
         setMessageContextMenu(null)
       }
-      const frame = window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(roomContextMenu ? '.room-context-menu button' : '.message-context-menu button')?.focus())
+      const frame = window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.context-menu button')?.focus())
       document.addEventListener('pointerdown', dismissOnOutsideClick)
       window.addEventListener('keydown', dismissOnEscape)
       activeCleanup = () => {
