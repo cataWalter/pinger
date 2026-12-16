@@ -137,11 +137,14 @@ describe('room history updates', () => {
       disconnect() { }
       takeRecords() { return [] }
     })
-    return (target: Element, isIntersecting: boolean) => act(() => {
-      const observer = [...observers].reverse().find((candidate) => candidate.targets.includes(target))
-      expect(observer, 'an IntersectionObserver watches the target').toBeDefined()
-      observer?.callback([{ target, isIntersecting } as unknown as IntersectionObserverEntry], observer as unknown as IntersectionObserver)
-    })
+    // The observer is attached in a passive effect, which can run after the divider is already in the DOM.
+    return async (target: Element, isIntersecting: boolean) => {
+      await waitFor(() => expect(observers.some((candidate) => candidate.targets.includes(target)), 'an IntersectionObserver watches the target').toBe(true))
+      act(() => {
+        const observer = [...observers].reverse().find((candidate) => candidate.targets.includes(target))
+        observer?.callback([{ target, isIntersecting } as unknown as IntersectionObserverEntry], observer as unknown as IntersectionObserver)
+      })
+    }
   }
 
   const unreadHistory = { messages: [message('$read', 'already read', 100), message('$first-new', 'first new', 200), message('$second-new', 'second new', 300)], before: 0, hasMore: false }
@@ -261,7 +264,7 @@ describe('room history updates', () => {
     await waitFor(() => expect(harness.service.MarkRead).toHaveBeenCalled())
     expect(await screen.findByRole('separator', { name: 'New messages' })).toBe(divider)
 
-    reportVisibility(divider, false)
+    await reportVisibility(divider, false)
     await user.click(await screen.findByRole('button', { name: '2 new messages' }))
     expect(document.activeElement?.getAttribute('data-event-id')).toBe('$first-new')
     expect(screen.queryByRole('button', { name: '2 new messages' })).toBeNull()
@@ -274,7 +277,7 @@ describe('room history updates', () => {
     render(<App />)
 
     const divider = await screen.findByRole('separator', { name: 'New messages' })
-    reportVisibility(divider, true)
+    await reportVisibility(divider, true)
     expect(screen.queryByRole('button', { name: '2 new messages' })).toBeNull()
     expect(await screen.findByRole('separator', { name: 'New messages' })).toBeTruthy()
   })
