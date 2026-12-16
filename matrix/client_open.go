@@ -88,6 +88,12 @@ func NewWithLogOutput(databasePath string, logOutput io.Writer) (*Client, error)
 		client.Close()
 		return nil, fmt.Errorf("initialize unanswered chat state: %w", err)
 	}
+	// PendingEvents runs on every publish; this partial index keeps it from scanning the whole event table.
+	if _, err = client.engine.DB.Exec(ctx, `CREATE INDEX IF NOT EXISTS event_pending_send_idx
+		ON event (send_error) WHERE send_error = 'not sent'`); err != nil {
+		client.Close()
+		return nil, fmt.Errorf("index pending Matrix messages: %w", err)
+	}
 	dismissedRows, err := client.engine.DB.Query(ctx, `SELECT room_id, dismissed_event_id FROM room_unanswered_status`)
 	if err != nil {
 		client.Close()
