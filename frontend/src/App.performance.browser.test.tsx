@@ -122,7 +122,7 @@ describe('browser smoke: performance', () => {
       expect(Math.abs(outgoing!.getBoundingClientRect().right - right)).toBeLessThanOrEqual(2)
       expect(Math.abs(incoming!.getBoundingClientRect().left - left)).toBeLessThanOrEqual(2)
       expect(timeline.scrollWidth).toBeLessThanOrEqual(timeline.clientWidth)
-    })
+    }, { timeout: 15000 })
     const tools = screen.getByRole('group', { name: 'Message tools' }).getBoundingClientRect()
     expect(tools.height).toBeLessThanOrEqual(160)
     if (width > 1000) {

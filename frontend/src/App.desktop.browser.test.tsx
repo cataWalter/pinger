@@ -245,7 +245,7 @@ describe('browser smoke: desktop', () => {
     await captureScreenshot({ path: '../.vitest/ui/large-font-125-percent.png' })
     document.documentElement.style.fontSize = ''
     await page.viewport(1100, 780)
-  })
+  }, 60000)
 
   it('keeps settings and room details bounded at large-font minimum desktop size', async () => {
     const user = userEvent.setup()

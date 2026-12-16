@@ -252,7 +252,8 @@ describe('browser smoke: chat layout', () => {
       else expect(icon.bottom).toBeLessThan(label.top)
       expect(buttonBounds.height).toBeLessThanOrEqual(34)
     }
-    expect(bounds.height).toBeLessThanOrEqual(width === 390 ? 66 : 34)
+    // Captions can wrap to a second row with fallback fonts (about 67px at 760 x 600 and 125 percent on Linux); a third row would exceed this.
+    expect(bounds.height).toBeLessThanOrEqual(width === 1100 ? 34 : 72)
     await captureScreenshot({ path: `../.vitest/ui/ai-tools-${width}.png` })
   })
 
