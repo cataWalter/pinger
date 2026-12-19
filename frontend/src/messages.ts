@@ -67,6 +67,15 @@ export function displayMessageBody(message: Message) {
 
 // Matrix uses the filename as the body of an uncaptioned image. The inline preview already shows it.
 export const imageFileNameBodyPattern = /^\S+\.(avif|bmp|gif|heic|heif|jpe?g|png|svg|tiff?|webp)$/i
+const videoFileNameBodyPattern = /^\S+\.(3gp|avi|m4v|mkv|mov|mp4|mpe?g|ogv|webm)$/i
+
+// Hidden media keeps its filename as the body, so it is labeled by type instead of showing the filename.
+export function hiddenMediaFileNameLabel(body: string) {
+  const trimmed = body.trim()
+  if (imageFileNameBodyPattern.test(trimmed)) return i18n.t('workspace.dialogs.mediaImage')
+  if (videoFileNameBodyPattern.test(trimmed)) return i18n.t('workspace.dialogs.mediaVideo')
+  return ''
+}
 
 // Applies edit-derived fields only, so reactions, seen state, and other loaded details are preserved.
 export function applyEditedMessages(current: Message[], edits: Message[]) {

@@ -8,7 +8,7 @@ import { type ThreadSummary } from './threads'
 import { type PreferenceValues, type ChatTranslationState, type TimelineMessageActions, type TimelineListHandle } from './appTypes'
 import { DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD, LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD, VIRTUAL_TIMELINE_THRESHOLD } from './appConstants'
 import { Avatar } from './avatar'
-import { displayMessageBody, imageFileNameBodyPattern, timelineMessageID, isOwnMessage, appendedTimelineMessageIDs, timelineFirstItemIndex } from './messages'
+import { displayMessageBody, hiddenMediaFileNameLabel, imageFileNameBodyPattern, timelineMessageID, isOwnMessage, appendedTimelineMessageIDs, timelineFirstItemIndex } from './messages'
 import { isSameDay, formatDayLabel, formatTime, createTimelineTimeFormatter } from './format'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, preferenceBoolean, preferenceString, linkPreviewsEnabled } from './preferences'
 import { preferredScrollBehavior } from './dom'
@@ -280,6 +280,8 @@ export const TimelineMessageList = memo(function TimelineMessageList({
     const displayBody = displayMessageBody(message)
     const showsImageAttachment = Boolean(message.mediaUri && !message.redacted && !message.decryptionError && !hideImagesAndVideos && (message.mediaMime.startsWith('image/') || message.mediaType === 'm.image'))
     const hideFileNameBody = showsImageAttachment && imageFileNameBodyPattern.test(displayBody.trim())
+    const hiddenMediaLabel = hideImagesAndVideos && isImageOrVideoAttachment && message.mediaUri && !message.redacted && !message.decryptionError ? hiddenMediaFileNameLabel(displayBody) : ''
+    const visibleBody = hiddenMediaLabel || displayBody
     const isContextTarget = (message.id || message.transactionId) === contextMessageID
     const showSender = groupChat && !ownMessage && !grouped
     const senderName = message.senderName || message.sender
@@ -311,10 +313,10 @@ export const TimelineMessageList = memo(function TimelineMessageList({
               <span className="reply-preview-text">{message.replyToPreview || t('workspace.timeline.originalUnavailable')}</span>
             </button>}
             {!isAudioAttachment && !isFileAttachment && !hideFileNameBody && (
-              lowSpec && isPlainTextMessage(displayBody)
-                ? <div className="markdown-message message-body"><p>{displayBody}</p></div>
-                : <Suspense fallback={<div className="message-body">{displayBody}</div>}>
-                  <MarkdownMessage body={displayBody} lowSpec={lowSpec} />
+              lowSpec && isPlainTextMessage(visibleBody)
+                ? <div className="markdown-message message-body"><p>{visibleBody}</p></div>
+                : <Suspense fallback={<div className="message-body">{visibleBody}</div>}>
+                  <MarkdownMessage body={visibleBody} lowSpec={lowSpec} />
                 </Suspense>
             )}
             {previewURL && <LinkPreviewCard url={previewURL} showImage={!hideImagesAndVideos} />}

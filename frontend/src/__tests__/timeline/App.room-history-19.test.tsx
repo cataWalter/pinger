@@ -216,6 +216,21 @@ describe('room history updates', () => {
     })
   })
 
+  it('labels hidden image and video attachments by type instead of their filenames', async () => {
+    const imageMessage = { ...message('$image-named', 'image.png', 300), mediaUri: 'mxc://example.org/image-named', mediaMime: 'image/png', mediaSize: 12 }
+    const videoMessage = { ...message('$video-named', 'clip.mp4', 400), mediaUri: 'mxc://example.org/video-named', mediaMime: 'video/mp4', mediaSize: 24 }
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'appearance.hide_images_and_videos': true } })
+    harness.service.History.mockResolvedValueOnce({ messages: [imageMessage, videoMessage], before: 0, hasMore: false })
+    stubImageIntersectionObserver()
+    const { container } = render(<App />)
+
+    await waitFor(() => expect(container.querySelector('[data-event-id="$image-named"] .message-body')?.textContent).toBe('Image'))
+    expect(container.querySelector('[data-event-id="$video-named"] .message-body')?.textContent).toBe('Video')
+    expect(container.querySelector('[data-event-id="$image-named"] .message-attachment')).toBeNull()
+    expect(screen.queryByText('image.png')).toBeNull()
+    expect(screen.queryByText('clip.mp4')).toBeNull()
+  })
+
   it('renders a file attachment in its media card without a duplicate message bubble', async () => {
     const user = userEvent.setup()
     const filename = '02 - Descrovi-Iotti-Bosia.pdf'

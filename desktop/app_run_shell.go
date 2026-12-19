@@ -140,13 +140,24 @@ func (s *desktopShell) emitHostError(hostErr error) {
 	}
 }
 
+// closeHidesToTray reports whether closing the window hides it to the tray. Minimizing is on unless
+// the user turns it off, and it needs the menu bar icon because the tray is the only way back.
+func closeHidesToTray(values map[string]any) bool {
+	if minimizeToTray, ok := values["window.minimize_to_tray"].(bool); ok && !minimizeToTray {
+		return false
+	}
+	menuBarIcon, ok := values["window.menu_bar_icon"].(bool)
+	return !ok || menuBarIcon
+}
+
 func (s *desktopShell) wireWindowHooks() {
 	s.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if quitOnClose, _ := s.service.preferenceValues()["window.quit_on_close"].(bool); quitOnClose {
+		values := s.service.preferenceValues()
+		if quitOnClose, _ := values["window.quit_on_close"].(bool); quitOnClose {
 			s.app.Quit()
 			return
 		}
-		if minimizeToTray, _ := s.service.preferenceValues()["window.minimize_to_tray"].(bool); minimizeToTray && s.menuBarIconEnabled() {
+		if closeHidesToTray(values) {
 			event.Cancel()
 			s.window.Hide()
 		}
