@@ -351,3 +351,99 @@ func TestEditedImageServesReplacementMedia(t *testing.T) {
 		t.Fatalf("preview media = %q (%q), want replacement data and image/webp", previewData, previewMIME)
 	}
 }
+
+func TestEditedImageFallsBackToOriginalWhenReplacementUnavailable(t *testing.T) {
+	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	if err != nil {
+		t.Fatalf("create client: %v", err)
+	}
+	defer client.Close()
+	client.SetMediaCacheDir(t.TempDir())
+
+	homeserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"errcode":"M_NOT_FOUND","error":"missing"}`, http.StatusNotFound)
+	}))
+	t.Cleanup(homeserver.Close)
+	client.engine.Client.HomeserverURL, _ = url.Parse(homeserver.URL)
+
+	const roomID = "!room:example.org"
+	const eventID = "$edited-photo"
+	const originalMXC = "mxc://example.org/edited-original"
+	const replacementMXC = "mxc://example.org/edited-replacement"
+	ctx := context.Background()
+	if err = client.engine.DB.Room.CreateRow(ctx, id.RoomID(roomID)); err != nil {
+		t.Fatalf("create room row: %v", err)
+	}
+	client.engine.Account = &database.Account{UserID: "@me:example.org"}
+	imageFile := func(mxc string) map[string]any {
+		return map[string]any{"url": mxc, "key": map[string]string{}, "iv": "", "hashes": map[string]string{}, "v": "v2"}
+	}
+	originalContent, _ := json.Marshal(map[string]any{
+		"msgtype": "m.image",
+		"body":    "photo.jpg",
+		"file":    imageFile(originalMXC),
+		"info":    map[string]any{"mimetype": "image/jpeg"},
+	})
+	editContent, _ := json.Marshal(map[string]any{
+		"msgtype": "m.image",
+		"body":    "* photo.jpg",
+		"m.new_content": map[string]any{
+			"msgtype": "m.image",
+			"body":    "photo.jpg",
+			"file":    imageFile(replacementMXC),
+			"info":    map[string]any{"mimetype": "image/webp"},
+		},
+		"m.relates_to": map[string]any{"rel_type": "m.replace", "event_id": eventID},
+	})
+	originalRowID, err := client.engine.DB.Event.Insert(ctx, &database.Event{
+		RoomID:    id.RoomID(roomID),
+		ID:        id.EventID(eventID),
+		Sender:    id.UserID("@alice:example.org"),
+		Type:      event.EventMessage.Type,
+		Timestamp: jsontime.UM(time.Now()),
+		Content:   originalContent,
+		Unsigned:  json.RawMessage(`{}`),
+	})
+	if err != nil {
+		t.Fatalf("insert original image: %v", err)
+	}
+	editRowID, err := client.engine.DB.Event.Insert(ctx, &database.Event{
+		RoomID:       id.RoomID(roomID),
+		ID:           "$edited-photo-edit",
+		Sender:       id.UserID("@alice:example.org"),
+		Type:         event.EventMessage.Type,
+		Timestamp:    jsontime.UM(time.Now().Add(time.Second)),
+		Content:      editContent,
+		Unsigned:     json.RawMessage(`{}`),
+		RelatesTo:    id.EventID(eventID),
+		RelationType: event.RelReplace,
+	})
+	if err != nil {
+		t.Fatalf("insert image edit: %v", err)
+	}
+	if _, err = client.engine.DB.Timeline.Append(ctx, id.RoomID(roomID), []database.EventRowID{originalRowID, editRowID}); err != nil {
+		t.Fatalf("append timeline: %v", err)
+	}
+	// The original was viewed before the edit, so only it is cached; the replacement is missing on the server.
+	writeCacheFile(t, client, originalMXC, true, "original-jpeg")
+
+	file, mimeType, err := client.OpenMediaFileForEvent(ctx, roomID, eventID)
+	if err != nil {
+		t.Fatalf("open edited image with unavailable replacement: %v", err)
+	}
+	data, _ := io.ReadAll(file)
+	_ = file.Close()
+	if string(data) != "original-jpeg" || mimeType != "image/jpeg" {
+		t.Fatalf("opened media = %q (%q), want original data and image/jpeg", data, mimeType)
+	}
+
+	preview, previewMIME, err := client.OpenMediaPreviewForEvent(ctx, roomID, eventID)
+	if err != nil {
+		t.Fatalf("open edited image preview with unavailable replacement: %v", err)
+	}
+	previewData, _ := io.ReadAll(preview)
+	_ = preview.Close()
+	if string(previewData) != "original-jpeg" || previewMIME != "image/jpeg" {
+		t.Fatalf("preview media = %q (%q), want original data and image/jpeg", previewData, previewMIME)
+	}
+}

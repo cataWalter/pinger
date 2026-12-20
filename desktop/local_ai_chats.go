@@ -35,7 +35,7 @@ const (
 const (
 	localAIChatKindChat           = "chat"
 	localAIChatKindSummary        = "summary"
-	localAIChatTitleTimeout       = 60 * time.Second
+	localAIChatTitleTimeout       = 20 * time.Minute
 	localAIChatTitleResponseBytes = 4 << 10
 	localAIChatTitleMaxTokens     = 40
 	localAIChatTitlePromptRunes   = 1200

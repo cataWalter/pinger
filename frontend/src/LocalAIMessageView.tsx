@@ -32,19 +32,25 @@ export default memo(function LocalAIMessageView({ message, idle, imagePrompt, ed
       </article>
     )
   }
+  // User bubbles have no visible label, so their actions sit beside the bubble instead of widening it.
+  const actions = (
+    <div className="local-ai-message-actions">
+      {message.content && <button className="icon-button" type="button" aria-label="Copy message" title="Copy" onClick={() => actionsRef.current.copy(message)}><Copy size={13} /></button>}
+      {idle && !isUser && !imageTurn && <button className="icon-button" type="button" aria-label="Regenerate response" title="Regenerate" onClick={() => actionsRef.current.regenerate(message)}><RotateCw size={13} /></button>}
+      {idle && isUser && !imagePrompt && <button className="icon-button" type="button" aria-label="Edit message" title="Edit" onClick={() => actionsRef.current.startEdit(message)}><Pencil size={13} /></button>}
+    </div>
+  )
   return (
-    <article className={`local-ai-message is-${message.role}`}>
-      <div className="local-ai-message-header">
-        <span className="local-ai-message-label">
-          {!isUser && <span className="local-ai-avatar" aria-hidden="true"><Sparkles size={12} /></span>}
-          <span>{isUser ? 'You' : 'AI'}{message.status === 'stopped' && ' · Stopped'}</span>
-        </span>
-        <div className="local-ai-message-actions">
-          {message.content && <button className="icon-button" type="button" aria-label="Copy message" title="Copy" onClick={() => actionsRef.current.copy(message)}><Copy size={13} /></button>}
-          {idle && !isUser && !imageTurn && <button className="icon-button" type="button" aria-label="Regenerate response" title="Regenerate" onClick={() => actionsRef.current.regenerate(message)}><RotateCw size={13} /></button>}
-          {idle && isUser && !imagePrompt && <button className="icon-button" type="button" aria-label="Edit message" title="Edit" onClick={() => actionsRef.current.startEdit(message)}><Pencil size={13} /></button>}
+    <article className={`local-ai-message is-${message.role}`} aria-label={isUser ? 'You' : undefined}>
+      {!isUser && (
+        <div className="local-ai-message-header">
+          <span className="local-ai-message-label">
+            <span className="local-ai-avatar" aria-hidden="true"><Sparkles size={12} /></span>
+            <span>AI{message.status === 'stopped' && ' · Stopped'}</span>
+          </span>
+          {actions}
         </div>
-      </div>
+      )}
       {attachments.length > 0 && (
         <ul className="local-ai-attachment-list" aria-label="Attachments">
           {attachments.map((attachment, index) => (
@@ -61,6 +67,7 @@ export default memo(function LocalAIMessageView({ message, idle, imagePrompt, ed
       ) : (
         <LocalAIMarkdown body={message.content} />
       ))}
+      {isUser && actions}
     </article>
   )
 })

@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	aiCompletionTimeout    = 60 * time.Second
-	aiMaxCompletionTimeout = 10 * time.Minute
+	aiCompletionTimeout    = 20 * time.Minute
+	aiMaxCompletionTimeout = 20 * time.Minute
 	aiHealthTimeout        = 10 * time.Second
 	aiTranscriptionTimeout = 5 * time.Minute
 	aiTranscodeTimeout     = 2 * time.Minute

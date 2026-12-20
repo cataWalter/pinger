@@ -279,17 +279,13 @@ func TestLocalAIRouteStreamsDeltasInOrder(t *testing.T) {
 	}
 }
 
-func TestAICompletionTimeoutGrowsWithPromptSizeUpToCap(t *testing.T) {
+func TestAICompletionTimeoutIsTwentyMinutesForAnyPromptSize(t *testing.T) {
 	short := []AIMessage{{Role: "user", Content: "Summarize this"}}
-	if got := aiCompletionTimeoutFor(short); got != aiCompletionTimeout {
-		t.Fatalf("short prompt timeout = %s, want %s", got, aiCompletionTimeout)
-	}
-	large := []AIMessage{{Role: "system", Content: "Summarize"}, {Role: "user", Content: strings.Repeat("x", 64<<10)}}
-	if got := aiCompletionTimeoutFor(large); got != aiCompletionTimeout+64*time.Second {
-		t.Fatalf("64 KiB prompt timeout = %s, want %s", got, aiCompletionTimeout+64*time.Second)
+	if got := aiCompletionTimeoutFor(short); got != 20*time.Minute {
+		t.Fatalf("short prompt timeout = %s, want 20m0s", got)
 	}
 	huge := []AIMessage{{Role: "user", Content: strings.Repeat("x", 4<<20)}}
-	if got := aiCompletionTimeoutFor(huge); got != aiMaxCompletionTimeout {
-		t.Fatalf("4 MiB prompt timeout = %s, want cap %s", got, aiMaxCompletionTimeout)
+	if got := aiCompletionTimeoutFor(huge); got != 20*time.Minute {
+		t.Fatalf("4 MiB prompt timeout = %s, want 20m0s", got)
 	}
 }

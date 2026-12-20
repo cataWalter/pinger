@@ -90,6 +90,8 @@ func (c *Client) openMediaFileForEvent(ctx context.Context, roomID, eventID stri
 	if message.DecryptionError != "" {
 		return nil, "", fmt.Errorf("decrypt Matrix media event: %s", message.DecryptionError)
 	}
+	// Keep the media from before any edit so an unavailable replacement can fall back to it.
+	original := message
 	if ok && !message.Redacted {
 		latest, editErr := c.latestEditFor(ctx, storedEvent)
 		if editErr != nil {
@@ -111,6 +113,13 @@ func (c *Client) openMediaFileForEvent(ctx context.Context, roomID, eventID stri
 	}
 	file, err := c.openCachedMediaFile(ctx, message.MediaURI, message.MediaEncrypted)
 	if err != nil {
+		// An edit's replacement can be unavailable on the server while the pre-edit image is still cached or downloadable.
+		if original.MediaURI != "" && original.MediaURI != message.MediaURI {
+			if originalFile, originalErr := c.openCachedMediaFile(ctx, original.MediaURI, original.MediaEncrypted); originalErr == nil {
+				log.Printf("Matrix replacement for event %q unavailable (%v), using original", eventID, err)
+				return originalFile, original.MediaMIME, nil
+			}
+		}
 		// Fall back to the thumbnail if the full-size original is temporarily or permanently unavailable.
 		if !preview && message.MediaThumbnailURI != "" {
 			if thumbFile, thumbErr := c.openCachedMediaFile(ctx, message.MediaThumbnailURI, message.MediaThumbnailEncrypted); thumbErr == nil {
