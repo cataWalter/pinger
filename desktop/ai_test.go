@@ -20,7 +20,7 @@ import (
 
 func TestStreamOpenAICompatibleCompletionSkipsEmptyDataLines(t *testing.T) {
 	stream := "data:\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}\n\ndata: [DONE]\n"
-	got, err := streamOpenAICompatibleCompletion(strings.NewReader(stream), 1024, func(string) {})
+	got, err := streamOpenAICompatibleCompletion(strings.NewReader(stream), 1024, func(string) {}, nil)
 	if err != nil {
 		t.Fatalf("streamOpenAICompatibleCompletion() error = %v", err)
 	}
@@ -29,10 +29,29 @@ func TestStreamOpenAICompatibleCompletionSkipsEmptyDataLines(t *testing.T) {
 	}
 }
 
+func TestStreamOpenAICompatibleCompletionReportsReasoningSeparately(t *testing.T) {
+	stream := "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"Let me think\"}}]}\n\n" +
+		"data: {\"choices\":[{\"delta\":{\"reasoning_content\":\" about it\"}}]}\n\n" +
+		"data: {\"choices\":[{\"delta\":{\"content\":\"ciao\"}}]}\n\ndata: [DONE]\n"
+	var text, reasoning strings.Builder
+	got, err := streamOpenAICompatibleCompletion(strings.NewReader(stream), 1024,
+		func(chunk string) { text.WriteString(chunk) },
+		func(chunk string) { reasoning.WriteString(chunk) })
+	if err != nil {
+		t.Fatalf("streamOpenAICompatibleCompletion() error = %v", err)
+	}
+	if got != "ciao" || text.String() != "ciao" {
+		t.Fatalf("reply = %q, streamed text = %q; want only the answer", got, text.String())
+	}
+	if reasoning.String() != "Let me think about it" {
+		t.Fatalf("streamed reasoning = %q, want the reasoning deltas", reasoning.String())
+	}
+}
+
 func TestEmptyAIResponseReportsFinishReasonAndReasoning(t *testing.T) {
 	stream := "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"thinking\"}}]}\n\n" +
 		"data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n"
-	_, err := streamOpenAICompatibleCompletion(strings.NewReader(stream), 1024, func(string) {})
+	_, err := streamOpenAICompatibleCompletion(strings.NewReader(stream), 1024, func(string) {}, nil)
 	if !errors.Is(err, errAIEmptyResponse) {
 		t.Fatalf("streamOpenAICompatibleCompletion() error = %v, want errAIEmptyResponse", err)
 	}
@@ -55,7 +74,7 @@ func TestEmptyAIResponseReportsFinishReasonAndReasoning(t *testing.T) {
 func TestEmptyOllamaResponseReportsDoneReasonAndThinking(t *testing.T) {
 	stream := "{\"message\":{\"role\":\"assistant\",\"thinking\":\"hmm\"},\"done\":false}\n" +
 		"{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"done_reason\":\"length\"}\n"
-	_, err := streamAICompletion(strings.NewReader(stream), AIProviderOllama, true, 1024, func(string) {})
+	_, err := streamAICompletion(strings.NewReader(stream), AIProviderOllama, true, 1024, func(string) {}, nil)
 	if !errors.Is(err, errAIEmptyResponse) || !strings.Contains(err.Error(), "finish reason length") ||
 		!strings.Contains(err.Error(), "reasoning") {
 		t.Fatalf("streamAICompletion() error = %v, want empty response with done reason and reasoning", err)

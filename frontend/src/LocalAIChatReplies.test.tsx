@@ -79,6 +79,34 @@ describe('LocalAIChat', () => {
     expect(screen.getByRole('log').getAttribute('aria-busy')).toBe('false')
   })
 
+  it('shows streamed reasoning in its own block and keeps it out of the saved reply', async () => {
+    let resolveReply!: (reply: string) => void
+    service.LocalAIChat.mockImplementationOnce(() => new Promise((resolve) => { resolveReply = resolve }))
+    const { container } = renderChat({ chatId: 'chat-1' })
+
+    await sendDraft('Say hi')
+    await waitFor(() => expect(service.LocalAIChat).toHaveBeenCalledTimes(1))
+    const requestID = (service.LocalAIChat.mock.calls[0][0] as { requestId: string }).requestId
+    const emitChunk = (chunk: { text: string; reasoning?: boolean }) => act(() => eventHandlers.get('local-ai:stream')?.({
+      data: { requestId: requestID, ...chunk },
+    }))
+
+    emitChunk({ text: 'The user says hi, ', reasoning: true })
+    emitChunk({ text: 'so greet back.', reasoning: true })
+    await waitFor(() => expect(container.querySelector('.local-ai-reasoning-text')?.textContent).toBe('The user says hi, so greet back.'))
+    expect(container.querySelector('.local-ai-streaming-pill')?.textContent).toBe('Thinking…')
+    expect(container.textContent).not.toContain('Waiting for the model')
+
+    emitChunk({ text: 'Hi!' })
+    await waitFor(() => expect(container.querySelector('.local-ai-message.is-assistant')?.textContent).toContain('Hi!'))
+    expect(container.querySelector('.local-ai-reasoning-text')?.textContent).toBe('The user says hi, so greet back.')
+
+    await act(async () => resolveReply('Hi!'))
+    await waitFor(() => expect(screen.getByRole('log').getAttribute('aria-busy')).toBe('false'))
+    expect(container.querySelector('.local-ai-reasoning')).toBeNull()
+    expect(container.textContent).not.toContain('so greet back')
+  })
+
   it('does not re-render finished messages for each streaming frame', async () => {
     service.LoadLocalAIChatMessages.mockResolvedValueOnce([{
       seq: 1,

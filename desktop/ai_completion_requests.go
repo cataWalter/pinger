@@ -228,14 +228,14 @@ func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, er
 	return text, nil
 }
 
-func streamAICompletion(reader io.Reader, provider AIProvider, chat bool, maxBytes int64, onChunk func(string)) (string, error) {
+func streamAICompletion(reader io.Reader, provider AIProvider, chat bool, maxBytes int64, onChunk, onReasoning func(string)) (string, error) {
 	if provider == AIProviderOllama {
-		return streamOllamaCompletion(reader, chat, maxBytes, onChunk)
+		return streamOllamaCompletion(reader, chat, maxBytes, onChunk, onReasoning)
 	}
-	return streamOpenAICompatibleCompletion(reader, maxBytes, onChunk)
+	return streamOpenAICompatibleCompletion(reader, maxBytes, onChunk, onReasoning)
 }
 
-func streamOllamaCompletion(reader io.Reader, chat bool, maxBytes int64, onChunk func(string)) (string, error) {
+func streamOllamaCompletion(reader io.Reader, chat bool, maxBytes int64, onChunk, onReasoning func(string)) (string, error) {
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 4096), int(maxBytes+1))
 	var completion strings.Builder
@@ -269,8 +269,15 @@ func streamOllamaCompletion(reader io.Reader, chat bool, maxBytes int64, onChunk
 		if chunk.DoneReason != "" {
 			doneReason = chunk.DoneReason
 		}
-		if chunk.Thinking != "" || chunk.Message.Thinking != "" {
+		thinking := chunk.Thinking
+		if thinking == "" {
+			thinking = chunk.Message.Thinking
+		}
+		if thinking != "" {
 			sawReasoning = true
+			if onReasoning != nil {
+				onReasoning(thinking)
+			}
 		}
 		text := chunk.Response
 		if chat {

@@ -99,6 +99,8 @@ type aiCompletionOptions struct {
 	MaxResponseBytes int64
 	// OnActivity is called whenever a streamed reply delivers bytes, including reasoning that is not shown as text.
 	OnActivity func()
+	// OnReasoning receives the model's streamed reasoning. It is never part of the returned reply.
+	OnReasoning func(string)
 }
 
 // aiThinkingDisabled returns the default chat template arguments for no hidden reasoning.
@@ -280,7 +282,7 @@ func aiProviderCompletion(ctx context.Context, client *http.Client, provider AIP
 		if options.OnActivity != nil {
 			source = aiActivityReader{reader: response.Body, onRead: options.OnActivity}
 		}
-		completion, err = streamAICompletion(source, provider, options.Chat, maxBytes, onChunk)
+		completion, err = streamAICompletion(source, provider, options.Chat, maxBytes, onChunk, options.OnReasoning)
 	} else {
 		data, readErr := io.ReadAll(limited)
 		if readErr != nil {

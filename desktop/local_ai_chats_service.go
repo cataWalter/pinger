@@ -138,10 +138,12 @@ type LocalAIChatRequest struct {
 	AgentInstructions string      `json:"agentInstructions,omitempty"`
 }
 
-// LocalAIChatStreamEvent is one streamed text delta for the reply identified by RequestID.
+// LocalAIChatStreamEvent is one streamed delta for the reply identified by RequestID.
+// Reasoning marks Text as the model's thinking, which the UI shows apart from the reply.
 type LocalAIChatStreamEvent struct {
 	RequestID string `json:"requestId"`
 	Text      string `json:"text"`
+	Reasoning bool   `json:"reasoning,omitempty"`
 }
 
 // LocalAIChat returns the assistant reply to request. Text deltas are emitted as local-ai:stream events while it runs, and AICancel with the same RequestID stops it.
@@ -171,14 +173,18 @@ func (s *AppService) LocalAIChat(request LocalAIChatRequest) (string, error) {
 	ctx, release := s.aiRuns.begin(s.aiContext(), request.RequestID)
 	defer release()
 
-	var onChunk func(string)
+	var onChunk, onReasoning func(string)
 	if request.RequestID != "" && s.emitLocalAIChatStream != nil {
 		onChunk = func(text string) {
 			s.emitLocalAIChatStream(LocalAIChatStreamEvent{RequestID: request.RequestID, Text: text})
 		}
+		onReasoning = func(text string) {
+			s.emitLocalAIChatStream(LocalAIChatStreamEvent{RequestID: request.RequestID, Text: text, Reasoning: true})
+		}
 	}
 	thinkingLevel := stringPreference(preferences, aiThinkingLevelPreference, aiThinkingLevelDefault)
 	options := localAIChatCompletionOptions(tuning, thinkingLevel)
+	options.OnReasoning = onReasoning
 	var reply string
 	if onChunk != nil {
 		reply, err = aiStreamedComplete(ctx, route, conversation, options, aiCompletionTimeout, onChunk)

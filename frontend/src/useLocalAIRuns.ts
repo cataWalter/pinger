@@ -45,7 +45,7 @@ export function useLocalAIRuns({
   }
 
   async function runModel(runChatID: string, history: LocalAIChatMessage[], runAgentID: string) {
-    const run: LocalAIRun = { chatId: runChatID, requestId: createLocalAIRequestID(), text: '', stopping: false }
+    const run: LocalAIRun = { chatId: runChatID, requestId: createLocalAIRequestID(), text: '', reasoning: '', stopping: false }
     const agentInstructions = agents.find((agent) => agent.id === runAgentID)?.instructions ?? ''
     runRef.current = run
     shouldFollowRef.current = true

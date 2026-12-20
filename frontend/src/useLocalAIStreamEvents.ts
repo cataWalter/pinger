@@ -17,7 +17,8 @@ export function useLocalAIStreamEvents({ runRef, imageRunRef, setRunView, setIma
       const chunk = event.data as LocalAIChatStreamChunk | undefined
       const run = runRef.current
       if (!run || !chunk || chunk.requestId !== run.requestId || !chunk.text) return
-      run.text += chunk.text
+      if (chunk.reasoning) run.reasoning += chunk.text
+      else run.text += chunk.text
       // Chunks can arrive faster than the screen refreshes, so render at most once per frame.
       if (frame !== null) return
       frame = requestAnimationFrame(() => {

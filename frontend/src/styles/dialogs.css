@@ -1357,6 +1357,33 @@
   }
 }
 
+.local-ai-reasoning {
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.local-ai-reasoning > summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.local-ai-reasoning-text {
+  max-height: 220px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--paper, #fff);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
 .local-ai-message-actions {
   display: inline-flex;
   align-items: center;

@@ -5,12 +5,14 @@ import type { LocalAIChatKind } from './localAIChats'
 export type LocalAIChatStreamChunk = {
   requestId: string
   text: string
+  reasoning?: boolean
 }
 
 export type LocalAIRun = {
   chatId: string
   requestId: string
   text: string
+  reasoning: string
   stopping: boolean
 }
 

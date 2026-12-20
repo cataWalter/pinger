@@ -73,13 +73,20 @@ func (r aiRoute) complete(ctx context.Context, messages []AIMessage, options aiC
 	for i, route := range attempts {
 		streamed := false
 		chunk := onChunk
+		attemptOptions := options
 		if onChunk != nil {
 			chunk = func(text string) {
 				streamed = true
 				onChunk(text)
 			}
 		}
-		result, err = route.completeOnce(ctx, messages, options, chunk)
+		if options.OnReasoning != nil {
+			attemptOptions.OnReasoning = func(text string) {
+				streamed = true
+				options.OnReasoning(text)
+			}
+		}
+		result, err = route.completeOnce(ctx, messages, attemptOptions, chunk)
 		if err == nil {
 			return result, nil
 		}

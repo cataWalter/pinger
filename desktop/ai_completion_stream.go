@@ -22,7 +22,9 @@ func (r aiActivityReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk func(string)) (string, error) {
+// streamOpenAICompatibleCompletion returns only delta.content. Reasoning deltas go to onReasoning, so thinking models
+// can show progress before the reply starts without the reasoning being saved as the answer.
+func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk, onReasoning func(string)) (string, error) {
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 4096), int(maxBytes+1))
 	var completion strings.Builder
@@ -70,8 +72,15 @@ func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk 
 		if choice.FinishReason != "" {
 			finishReason = choice.FinishReason
 		}
-		if choice.Delta.ReasoningContent != "" || choice.Delta.Reasoning != "" {
+		reasoning := choice.Delta.ReasoningContent
+		if reasoning == "" {
+			reasoning = choice.Delta.Reasoning
+		}
+		if reasoning != "" {
 			sawReasoning = true
+			if onReasoning != nil {
+				onReasoning(reasoning)
+			}
 		}
 		if choice.Delta.Content == "" {
 			continue

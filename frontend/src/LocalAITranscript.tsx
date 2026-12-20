@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { ArrowUpRight, CalendarDays, Lightbulb, MessageCircle, PencilLine, RotateCcw, Sparkles } from 'lucide-react'
 import type { LocalAIChatMessage } from '../bindings/mychat/desktop/models.js'
 import { LOCAL_AI_HISTORY_TURN_LIMIT, LOCAL_AI_STARTER_PROMPTS } from './localAIChats'
@@ -9,6 +9,20 @@ import { imageRunStatus } from './localAIChatUtils'
 import type { LocalAIEdit, LocalAIFailure, LocalAIImageRun, LocalAIMessageActions, LocalAIRun } from './localAIChatTypes'
 
 const STARTER_ICONS = { plan: CalendarDays, draft: MessageCircle, explain: Lightbulb, review: PencilLine }
+
+// Shows the model's streamed reasoning. While the reply has not started, the block follows the newest reasoning text.
+function LocalAIReasoning({ text, following }: { text: string; following: boolean }) {
+  const bodyRef = useRef<HTMLPreElement>(null)
+  useLayoutEffect(() => {
+    if (following && bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
+  }, [text, following])
+  return (
+    <details className="local-ai-reasoning" open>
+      <summary>Reasoning</summary>
+      <pre ref={bodyRef} className="local-ai-reasoning-text">{text}</pre>
+    </details>
+  )
+}
 
 type LocalAITranscriptProps = {
   transcriptRef: RefObject<HTMLDivElement | null>
@@ -83,12 +97,15 @@ export default function LocalAITranscript({
               <span className="local-ai-message-label">
                 <span className="local-ai-avatar" aria-hidden="true"><Sparkles size={12} /></span>
                 <span>AI</span>
-                {activeRun.text && <span className="local-ai-streaming-pill">{activeRun.stopping ? 'Stopping…' : 'Generating…'}</span>}
+                {(activeRun.text || activeRun.reasoning) && (
+                  <span className="local-ai-streaming-pill">{activeRun.stopping ? 'Stopping…' : activeRun.text ? 'Generating…' : 'Thinking…'}</span>
+                )}
               </span>
             </div>
+            {activeRun.reasoning && <LocalAIReasoning text={activeRun.reasoning} following={!activeRun.text} />}
             {activeRun.text ? (
               <LocalAIMarkdown body={activeRun.text} />
-            ) : (
+            ) : (!activeRun.reasoning || activeRun.stopping) && (
               <p className="local-ai-status" role="status">{activeRun.stopping ? 'Stopping…' : 'Waiting for the model…'}</p>
             )}
           </article>
