@@ -199,6 +199,7 @@ func TestSlidingSyncTransportFallsBackToStandardSync(t *testing.T) {
 			decoder := json.NewDecoder(&logOutput)
 			for range logCount {
 				var entry struct {
+					Level                 string `json:"level"`
 					StatusCode            int    `json:"status_code"`
 					Endpoint              string `json:"endpoint"`
 					ResponseBody          string `json:"response_body"`
@@ -209,7 +210,11 @@ func TestSlidingSyncTransportFallsBackToStandardSync(t *testing.T) {
 					test.Fatal(err)
 				}
 				expectedBody := testCase.body[:min(len(testCase.body), slidingSyncLogBodyLimit)]
-				if entry.StatusCode != testCase.statusCode || entry.Endpoint != "/_matrix/client/unstable/org.matrix.msc3575/sync" || entry.ResponseBody != expectedBody || entry.ResponseBodyTruncated != (len(testCase.body) > slidingSyncLogBodyLimit) || entry.LegacyFallback != testCase.fallback {
+				expectedLevel := "error"
+				if testCase.fallback {
+					expectedLevel = "info"
+				}
+				if entry.Level != expectedLevel || entry.StatusCode != testCase.statusCode || entry.Endpoint != "/_matrix/client/unstable/org.matrix.msc3575/sync" || entry.ResponseBody != expectedBody || entry.ResponseBodyTruncated != (len(testCase.body) > slidingSyncLogBodyLimit) || entry.LegacyFallback != testCase.fallback {
 					test.Fatalf("unexpected sync diagnostic: %#v", entry)
 				}
 			}

@@ -7,6 +7,21 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+func TestIsMacAppBundlePathDistinguishesBundledAppFromDevBinary(t *testing.T) {
+	for _, testCase := range []struct {
+		path string
+		want bool
+	}{
+		{"/Applications/Pinger.app/Contents/MacOS/Pinger", true},
+		{"/Users/dev/Pinger/Gomuks-Desktop/bin/pinger-dev", false},
+		{"/Users/dev/Pinger.app/Contents/Resources/pinger-dev", false},
+	} {
+		if got := isMacAppBundlePath(testCase.path); got != testCase.want {
+			t.Errorf("isMacAppBundlePath(%q) = %v, want %v", testCase.path, got, testCase.want)
+		}
+	}
+}
+
 func TestWindowsBrowserArgsForLowSpecModeDisablesGPURendering(t *testing.T) {
 	got := windowsBrowserArgsFor(map[string]any{"appearance.low_spec_mode": true})
 	for _, flag := range []string{

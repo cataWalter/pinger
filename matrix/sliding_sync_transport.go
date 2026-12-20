@@ -57,7 +57,7 @@ func (m *SlidingSyncManager) roundTrip(request *http.Request, base http.RoundTri
 			unsupported := unsupportedSlidingSyncEndpoint(response.StatusCode, body)
 			logLevel := zerolog.ErrorLevel
 			if unsupported {
-				logLevel = zerolog.WarnLevel
+				logLevel = zerolog.InfoLevel
 			}
 			m.log.WithLevel(logLevel).
 				Int("status_code", response.StatusCode).

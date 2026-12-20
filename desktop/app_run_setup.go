@@ -9,6 +9,7 @@ import (
 	sharedpreferences "mychat/preferences"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -194,10 +195,23 @@ func wireOpenHooks(service *AppService, app *application.App) {
 
 func startNotifier(ctx context.Context, notifier notifications.Notifier) {
 	if lifecycle, ok := notifier.(notifications.Lifecycle); ok {
-		if startErr := lifecycle.Start(ctx); startErr != nil {
+		if startErr := lifecycle.Start(ctx); startErr != nil && !runningOutsideMacAppBundle() {
 			log.Printf("native notifications unavailable: %v", startErr)
 		}
 	}
+}
+
+// Wails notifications need a macOS app bundle, so a bare dev binary cannot start them.
+func runningOutsideMacAppBundle() bool {
+	if runtime.GOOS != "darwin" {
+		return false
+	}
+	executable, err := os.Executable()
+	return err == nil && !isMacAppBundlePath(executable)
+}
+
+func isMacAppBundlePath(executable string) bool {
+	return strings.Contains(filepath.ToSlash(executable), ".app/Contents/MacOS/")
 }
 
 func wireLifecycleHooks(service *AppService, app *application.App) {
