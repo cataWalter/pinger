@@ -10,7 +10,7 @@ Matrix end-to-end encryption protects messages in transit. Pinger can cache decr
 | Media cache | Settings > Storage can remove cached media without deleting messages or keys. Logging out alone does not clear the cache. Files saved to Downloads or other folders are separate. |
 | Drafts | Turn off **Keep unsent drafts after restarting** to remove persisted composer drafts. Staged attachments and volatile AI drafts are kept only during the app session. |
 | Preferences and scheduled jobs | Legacy-account cleanup removes persisted preferences and jobs belonging to obsolete account IDs. Logout is not a full profile reset. Review or cancel pending sends and reminders before signing into a different Matrix identity on the same profile. |
-| Standalone AI history and provider credentials | Delete standalone chats in the AI workspace. Clear online provider keys in Settings > AI; the keychain entry is tied to the endpoint's host. Changing provider or revoking consent does not delete history, keys, or prior requests at the provider. |
+| Standalone AI history | Delete standalone chats in the AI workspace. Earlier online AI API keys and settings are removed from the OS keychain and preferences at startup. Chats stay on this computer until you delete them. |
 | Exports and backups | Exported text, media, and encrypted room-key files are separate copies in the chosen location. Later deletion in Pinger does not remove those copies. A chat export is not a restorable Matrix database backup. |
 
 ## Diagnostics And Performance

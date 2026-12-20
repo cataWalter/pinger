@@ -13,9 +13,9 @@ describe('LocalAIChat composer', () => {
 
   beforeEach(() => resetLocalAIChatMocks())
 
-  it('sends an online chat without a confirmation prompt', async () => {
-    service.LocalAIChat.mockResolvedValueOnce('Online reply.')
-    renderChat({ chatId: 'chat-1', onlineEndpoint: 'https://example.org/v1' })
+  it('sends a local chat without a confirmation prompt', async () => {
+    service.LocalAIChat.mockResolvedValueOnce('Local reply.')
+    renderChat({ chatId: 'chat-1' })
     await sendDraft('Sent draft')
 
     await waitFor(() => expect(service.LocalAIChat).toHaveBeenCalledTimes(1))

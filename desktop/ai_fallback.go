@@ -25,10 +25,10 @@ type aiLocalFallbackEndpoint struct {
 }
 
 // errAIRouteCooldown marks a request that never left the machine because the route's health tracker
-// put it in cooldown. It counts as a failover error so a backup service can answer instead.
+// put it in cooldown. It counts as a failover error so a backup server can answer instead.
 var errAIRouteCooldown = errors.New("ai route is cooling down")
 
-// isAIFailoverError reports whether err is an infrastructure problem that another online service can recover from:
+// isAIFailoverError reports whether err is an infrastructure problem that a backup server can recover from:
 // network failures, timeouts, rate limits, auth and billing errors, and server errors. Cancellations, stopped runs,
 // and empty responses are not failover errors — retrying them elsewhere would not help.
 func isAIFailoverError(err error) bool {
@@ -51,42 +51,6 @@ func isAIFailoverError(err error) bool {
 		return statusErr.statusCode >= http.StatusInternalServerError
 	}
 	return true
-}
-
-// aiOnlineFallbackRoutes builds the ordered backup chain for the primary online route. A backup joins the chain
-// only when the user consented to it, a model resolves for it, and its API key is saved in the keychain.
-// Invalid settings never block AI calls, so problems are logged and the backup is skipped.
-func aiOnlineFallbackRoutes(preferences map[string]any, primary aiRoute) []aiRoute {
-	services, err := aiOnlineFallbackServicesSetting(preferences, primary.endpoint)
-	if err != nil {
-		logging.For("ai").Warn().Err(err).Msg("online AI backup services setting is invalid; ignored")
-		return nil
-	}
-	routes := make([]aiRoute, 0, len(services))
-	for _, service := range services {
-		if !service.Consent {
-			continue
-		}
-		endpoint, host, err := normalizeOnlineAIEndpoint(service.Endpoint)
-		if err != nil {
-			continue
-		}
-		model := service.Model
-		if model == "" {
-			model = aiOnlineModelSetting(map[string]any{}, host)
-		}
-		if model == "" {
-			logging.For("ai").Warn().Str("endpoint", endpoint).Msg("online AI backup service has no model; skipped")
-			continue
-		}
-		key, err := loadOnlineAIKey(host)
-		if err != nil {
-			logging.For("ai").Debug().Str("endpoint", endpoint).Msg("online AI backup service has no saved key; skipped")
-			continue
-		}
-		routes = append(routes, aiRoute{client: onlineAIClient(host, key), provider: AIProviderOnline, endpoint: endpoint, model: model})
-	}
-	return routes
 }
 
 // aiLocalFallbackEndpointsSetting decodes ai.local.fallback_endpoints. Invalid JSON and lists over the cap are errors.

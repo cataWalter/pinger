@@ -95,21 +95,15 @@ describe('browser smoke: panels', () => {
     await waitFor(() => expect(document.activeElement).toBe(opener))
   })
 
-  it('distinguishes an online AI provider from Matrix and local models', async () => {
+  it('shows the local model and keeps AI chats separate from Matrix rooms', async () => {
     const user = userEvent.setup()
     await page.viewport(390, 844)
-    const snapshot = await service.Snapshot()
-    service.Snapshot.mockResolvedValueOnce({
-      ...snapshot,
-      preferences: { ...snapshot.preferences, 'ai.provider': 'online', 'ai.online.endpoint': 'https://api.groq.com/openai/v1' },
-    })
     renderApp()
     await user.click(await screen.findByRole('button', { name: 'AI chats' }))
     await user.click(await screen.findByRole('button', { name: 'New private chat' }))
-    expect(await screen.findByText('Groq · Online')).toBeTruthy()
+    expect(await screen.findByText('Local model')).toBeTruthy()
     expect(screen.getByText('Not shared with Matrix rooms')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Back to rooms' }).getBoundingClientRect().width).toBeGreaterThan(0)
-    expect(screen.queryByText('Local model')).toBeNull()
   })
 
   it('renders a room and opens the snippet manager', async () => {

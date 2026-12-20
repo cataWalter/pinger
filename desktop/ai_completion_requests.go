@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"regexp"
-	"strconv"
 	"strings"
 )
 
@@ -42,7 +40,7 @@ func encodeAICompletionRequest(provider AIProvider, model string, messages []AIM
 			return nil, "", fmt.Errorf("encode Ollama request: %w", err)
 		}
 		return body, requestPath, nil
-	case AIProviderOpenAICompatible, AIProviderOnline:
+	case AIProviderOpenAICompatible:
 		responseFormat, err := aiOpenAIResponseFormat(options)
 		if err != nil {
 			return nil, "", fmt.Errorf("encode response format: %w", err)
@@ -55,37 +53,19 @@ func encodeAICompletionRequest(provider AIProvider, model string, messages []AIM
 			MaxTokens:      options.MaxTokens,
 			Stop:           options.Stop,
 			ResponseFormat: responseFormat,
-		}
-		requestPath := "/chat/completions"
-		if provider == AIProviderOpenAICompatible {
-			// top_p alongside temperature is rejected by some online providers (e.g. Claude via OpenRouter),
-			// and top_k / chat_template_kwargs are llama-server extensions, so only local requests send them.
-			request.TopP = aiSamplingTopP
-			request.TopK = aiSamplingTopK
-			request.ChatTemplateKwargs = options.ChatTemplateKwargs
-			requestPath = "/v1/chat/completions"
-		} else {
-			request.Reasoning = aiOnlineReasoningOption(options.ChatTemplateKwargs)
+			// top_k and chat_template_kwargs are llama-server extensions.
+			TopP:               aiSamplingTopP,
+			TopK:               aiSamplingTopK,
+			ChatTemplateKwargs: options.ChatTemplateKwargs,
 		}
 		body, err := json.Marshal(request)
 		if err != nil {
 			return nil, "", fmt.Errorf("encode OpenAI-compatible request: %w", err)
 		}
-		return body, requestPath, nil
+		return body, "/v1/chat/completions", nil
 	default:
 		return nil, "", errors.New("unsupported AI provider")
 	}
-}
-
-// aiOnlineReasoningOption turns hidden reasoning off unless a level is set, since reasoning tokens count against max_tokens.
-func aiOnlineReasoningOption(kwargs map[string]any) map[string]any {
-	if level, ok := kwargs["reasoning_effort"].(string); ok {
-		return map[string]any{"effort": level}
-	}
-	if enabled, _ := kwargs["enable_thinking"].(bool); enabled {
-		return map[string]any{"enabled": true}
-	}
-	return map[string]any{"enabled": false}
 }
 
 func aiMessagesHaveImages(messages []AIMessage) bool {
@@ -202,28 +182,6 @@ func aiStatusError(response *http.Response) error {
 	return &aiHTTPStatusError{statusCode: response.StatusCode}
 }
 
-var aiAffordableTokensPattern = regexp.MustCompile(`(?i)afford\s+(\d+)`)
-
-// aiAffordableTokenBudget extracts a completion budget from a payment-required error, such as OpenRouter's
-// "You requested up to 65536 tokens, but can only afford 2043." Providers that read a missing max_tokens as
-// the model's full context window reject requests their credit balance cannot cover up front; the hint lets
-// callers retry within an affordable budget instead of failing outright.
-func aiAffordableTokenBudget(err error) (int, bool) {
-	var statusErr *aiHTTPStatusError
-	if !errors.As(err, &statusErr) || statusErr.statusCode != http.StatusPaymentRequired {
-		return 0, false
-	}
-	match := aiAffordableTokensPattern.FindStringSubmatch(statusErr.message)
-	if match == nil {
-		return 0, false
-	}
-	budget, convErr := strconv.Atoi(match[1])
-	if convErr != nil || budget <= 0 {
-		return 0, false
-	}
-	return min(budget, aiFeatureMaxTokens), true
-}
-
 func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, error) {
 	if provider == AIProviderOllama {
 		var parsed struct {
@@ -259,7 +217,7 @@ func decodeAICompletion(provider AIProvider, chat bool, data []byte) (string, er
 	if message := extractAIErrorMessage(parsed.Error); message != "" {
 		return "", fmt.Errorf("AI endpoint error: %s", message)
 	}
-	choices := parsed.resolvedChoices()
+	choices := parsed.Choices
 	if len(choices) == 0 {
 		return "", errors.New("AI endpoint returned no choices")
 	}

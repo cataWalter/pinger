@@ -175,6 +175,9 @@ func TestDeleteRetiredRemovesRemovedFeatureKeys(t *testing.T) {
 		{AccountScope, accountID, "room.ghostwriter.!room:example.org", "true"},
 		{AccountScope, accountID, "room.tone_guard.!room:example.org", "true"},
 		{GlobalScope, "", "ai.endpoint", `"http://localhost:11434"`},
+		{GlobalScope, "", "ai.provider", `"online"`},
+		{GlobalScope, "", "ai.online.endpoint", `"https://openrouter.ai/api/v1"`},
+		{GlobalScope, "", "ai.online.fallback_services", `"[]"`},
 		{GlobalScope, "", "notifications.enabled", "false"},
 		{AccountScope, accountID, "room.favorite.!room:example.org", "true"},
 	}
@@ -187,8 +190,8 @@ func TestDeleteRetiredRemovesRemovedFeatureKeys(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DeleteRetired() error = %v", err)
 	}
-	if deleted != 8 {
-		t.Fatalf("DeleteRetired() deleted %d rows, want 8", deleted)
+	if deleted != 11 {
+		t.Fatalf("DeleteRetired() deleted %d rows, want 11", deleted)
 	}
 	global, err := store.All(GlobalScope, "")
 	if err != nil {

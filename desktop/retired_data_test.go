@@ -1,9 +1,12 @@
 package desktop
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/zalando/go-keyring"
 )
 
 func TestRemoveRetiredFeatureFilesRemovesRelationshipDatabases(t *testing.T) {
@@ -40,5 +43,33 @@ func TestRemoveRetiredFeatureFilesRemovesRelationshipDatabases(t *testing.T) {
 	}
 	if err := removeRetiredFeatureFiles(dataDir); err != nil {
 		t.Fatalf("second removeRetiredFeatureFiles() error = %v", err)
+	}
+}
+
+func TestRemoveOnlineAIKeysDeletesKeysForConfiguredAndDefaultHosts(t *testing.T) {
+	keyring.MockInit()
+	account := func(host string) string { return aiOnlineKeychainAccount + host }
+	for _, host := range []string{"custom.example", "fallback.example", "openrouter.ai", "matrix.example"} {
+		if err := keyring.Set(aiOnlineKeychainService, account(host), "key"); err != nil {
+			t.Fatalf("keyring.Set(%s) error = %v", host, err)
+		}
+	}
+	preferences := map[string]any{
+		aiOnlineEndpointPreference:         "https://custom.example/v1",
+		aiOnlineFallbackServicesPreference: `[{"endpoint":"https://fallback.example/v1","model":"m","consent":true}]`,
+	}
+	if err := removeOnlineAIKeys(preferences); err != nil {
+		t.Fatalf("removeOnlineAIKeys() error = %v", err)
+	}
+	for _, host := range []string{"custom.example", "fallback.example", "openrouter.ai"} {
+		if _, err := keyring.Get(aiOnlineKeychainService, account(host)); !errors.Is(err, keyring.ErrNotFound) {
+			t.Errorf("key for %s still exists (err = %v)", host, err)
+		}
+	}
+	if _, err := keyring.Get(aiOnlineKeychainService, account("matrix.example")); err != nil {
+		t.Errorf("unrelated key was removed: %v", err)
+	}
+	if err := removeOnlineAIKeys(preferences); err != nil {
+		t.Fatalf("second removeOnlineAIKeys() error = %v, want missing entries to be ignored", err)
 	}
 }

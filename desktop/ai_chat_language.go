@@ -24,8 +24,7 @@ type chatLanguageResponse struct {
 	Language string `json:"language"`
 }
 
-// chatLanguageRoute always targets the local endpoint. Detection runs in the background, so it never sends chat content
-// to an online provider, even when one is selected for replies.
+// chatLanguageRoute always targets the local endpoint, so chat content used for detection stays on this computer.
 func chatLanguageRoute(preferences map[string]any) (aiRoute, error) {
 	return aiLocalRoute(preferences)
 }

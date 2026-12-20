@@ -163,7 +163,7 @@ func (s *AppService) AICancel(requestID string) bool {
 	return s.aiRuns.cancel(requestID)
 }
 
-// AITranscribeMedia transcribes cached Matrix audio with the local loopback AI endpoint. Audio never goes to an online provider.
+// AITranscribeMedia transcribes cached Matrix audio with the local loopback AI endpoint. Audio never leaves this computer.
 // language is the chat's ISO 639-1 code. An empty or unknown code leaves the language to the model.
 func (s *AppService) AITranscribeMedia(mxcURI, filename, contentType, language string) (string, error) {
 	preferences := s.preferenceValues()
@@ -209,26 +209,9 @@ func aiTranscriptionPrompt(languageName string) string {
 	return "Transcribe this audio word for word. The speech is in " + languageName + ". Output only the transcript."
 }
 
-// TestAIEndpoint checks the configured AI provider. Local checks that the server is up and the model is loaded.
-// Online sends one short request, which also verifies the key and model.
+// TestAIEndpoint checks the local AI endpoint is up and the model is loaded.
 func (s *AppService) TestAIEndpoint() error {
 	preferences := s.preferenceValues()
-	if stringPreference(preferences, aiProviderPreference, aiProviderLocal) == aiProviderOnline {
-		route, err := aiOnlineRoute(preferences)
-		if err != nil {
-			return err
-		}
-		ctx, cancel := context.WithTimeout(s.aiContext(), aiCompletionTimeout)
-		defer cancel()
-		_, err = route.complete(ctx, []AIMessage{{Role: "user", Content: "Reply with OK."}}, aiCompletionOptions{MaxTokens: 256}, nil)
-		if errors.Is(err, errAIEmptyResponse) {
-			// The key and model were accepted. Some models use a small token budget on reasoning and return no text.
-			s.recordAIHealthOutcome(route.provider, route.endpoint, nil)
-			return nil
-		}
-		s.recordAIHealthOutcome(route.provider, route.endpoint, err)
-		return err
-	}
 	route, err := aiLocalRoute(preferences)
 	if err != nil {
 		return err

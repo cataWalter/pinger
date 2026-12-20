@@ -151,6 +151,7 @@ func touchesAnyKey(writes []write, keys ...string) bool {
 
 // retiredPreferenceKeys lists exact keys written by features that have been removed.
 var retiredPreferenceKeys = map[string]bool{
+	"ai.provider":                 true,
 	"busy_mode.enabled":           true,
 	"composer.spellcheck":         true,
 	"ghostwriter.enabled":         true,
@@ -162,6 +163,7 @@ var retiredPreferenceKeys = map[string]bool{
 
 // retiredPreferencePrefixes lists key prefixes written by features that have been removed.
 var retiredPreferencePrefixes = []string{
+	"ai.online.",
 	"room.ghostwriter.",
 	"room.tone_guard.",
 	"ai.feature.ghostwriter.",

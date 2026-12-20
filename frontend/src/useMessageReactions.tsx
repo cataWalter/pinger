@@ -5,7 +5,7 @@ import { describeSendError } from './messages'
 import { emojiQueryAt, suggestEmoji } from './composerText'
 import { isLocalAIRoomID, localAIIncludeInAllPreference } from './localAIChats'
 import { describeError, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, isUnreadRoom } from './appShared'
-import { textAIConfigured } from './aiProvider'
+import { localAIEndpointConfigured } from './aiProvider'
 import { i18n } from './i18n'
 import type { useComposerActions } from './useComposerActions'
 
@@ -138,7 +138,7 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
     setEmojiActiveIndex(0)
   }
 
-  const aiEnabled = textAIConfigured(preferences)
+  const aiEnabled = localAIEndpointConfigured(preferences)
   // Native menu state mirrors the selected room and filters; menu actions reuse the keyboard handlers.
   const menuRoom = selectedRoom && !isLocalAIRoomID(selectedRoom.id) ? selectedRoom : undefined
   const menuRoomSelected = Boolean(menuRoom)

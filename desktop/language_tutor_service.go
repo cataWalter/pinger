@@ -256,13 +256,6 @@ func analyzeLanguageTutor(ctx context.Context, route aiRoute, tuning aiFeatureTu
 		}
 	}
 	if err != nil {
-		// Providers that bill max_tokens against credits can reject budgets they cannot cover; retry once
-		// within the affordable budget the error names.
-		if budget, ok := aiAffordableTokenBudget(err); ok && budget < maxTokens {
-			response, err = complete(messages, budget, false)
-		}
-	}
-	if err != nil {
 		return TutorAnalysis{}, fmt.Errorf("analyze text with Language Tutor: %w", err)
 	}
 	analysis, parseErr := parseTutorAnalysis(response, request)

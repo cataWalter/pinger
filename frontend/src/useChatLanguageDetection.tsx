@@ -10,8 +10,7 @@ import { useWorkspaceEffects } from './useWorkspaceEffects'
 export const CHAT_LANGUAGE_DETECTION_PREFERENCE = 'ai.detect_chat_language'
 
 // useChatLanguageDetection sets the learning language of each unarchived chat from its latest messages, one chat at a
-// time in the background. It needs the setting on and the local model endpoint, even when replies use an online
-// provider, because chat content is never sent online automatically. It leaves archived chats alone.
+// time in the background. It needs the setting on and the local model endpoint. It leaves archived chats alone.
 export function useChatLanguageDetection(app: ReturnType<typeof useWorkspaceEffects>) {
   const { activeAccountID, archivedPreferenceKey, newAIRequestID, preferences, preferencesRef, rooms, roomsRef, setPreferences } = app
   const accountIDRef = useRef(activeAccountID)

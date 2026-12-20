@@ -105,10 +105,6 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 		if !oneOf(value, "none", "low", "medium", "high") {
 			return errors.New("AI thinking level has an unsupported value")
 		}
-	case "ai.provider":
-		if !oneOf(value, "local", "online") {
-			return errors.New("AI provider must be local or online")
-		}
 	case "ai.endpoint":
 		endpoint, ok := value.(string)
 		if !ok {
@@ -117,27 +113,13 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 		if endpoint != "" {
 			return ValidateLocalHTTPEndpoint(endpoint)
 		}
-	case "ai.online.endpoint":
-		endpoint, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("preference %q must be a string", key)
-		}
-		if endpoint != "" {
-			return ValidateOnlineAIEndpoint(endpoint)
-		}
-	case "ai.online.fallback_services":
-		serialized, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("preference %q must be a JSON string", key)
-		}
-		return validateAIFallbackServices(serialized)
 	case "ai.local.fallback_endpoints":
 		serialized, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("preference %q must be a JSON string", key)
 		}
 		return validateAILocalFallbackEndpoints(serialized)
-	case "ai.model", "ai.transcription_model", "ai.online.model", "ai.online.consent_endpoint", "appearance.bubble_color", "audio.input_device":
+	case "ai.model", "ai.transcription_model", "appearance.bubble_color", "audio.input_device":
 		if _, ok := value.(string); !ok {
 			return fmt.Errorf("preference %q must be a string", key)
 		}
@@ -294,6 +276,12 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 		return fmt.Errorf("unknown preference %q", key)
 	}
 	return nil
+}
+
+// Validate checks one preference against the built-in languages. Set and SetMany also accept
+// the custom languages stored in ai.custom_languages.
+func Validate(key string, value any) error {
+	return validatePreference(key, value, LanguageLookupFor(""))
 }
 
 // roomTutorLanguagePrefix prefixes the per-chat tutor language, room.tutor_language.<roomID>.

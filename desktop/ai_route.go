@@ -12,7 +12,7 @@ import (
 )
 
 // aiRoute is the provider, endpoint, and model one AI call uses.
-// fallbacks lists backup online routes tried, in order, when this route fails with an infrastructure error.
+// fallbacks lists backup local routes tried, in order, when this route fails with an infrastructure error.
 type aiRoute struct {
 	client     *http.Client
 	provider   AIProvider
@@ -44,45 +44,13 @@ func aiLocalRoute(preferences map[string]any) (aiRoute, error) {
 	return route, nil
 }
 
-// aiOnlineRoute targets the online service in ai.online.*. It requires consent to that endpoint, a saved key,
-// and a model (OpenRouter defaults to openrouter/auto when no model is set).
-func aiOnlineRoute(preferences map[string]any) (aiRoute, error) {
-	endpoint, host, err := aiOnlineEndpointSetting(preferences)
-	if err != nil {
-		return aiRoute{}, err
-	}
-	if !aiOnlineConsented(preferences, endpoint) {
-		return aiRoute{}, errors.New("allow online AI in Settings > AI before sending requests to it")
-	}
-	model := aiOnlineModelSetting(preferences, host)
-	if model == "" {
-		return aiRoute{}, errors.New("set an online AI model in Settings > AI")
-	}
-	key, err := loadOnlineAIKey(host)
-	if err != nil {
-		return aiRoute{}, err
-	}
-	route := aiRoute{client: onlineAIClient(host, key), provider: AIProviderOnline, endpoint: endpoint, model: model}
-	// Backup services only join the chain; they never replace the primary and never fall back to a local model.
-	route.fallbacks = aiOnlineFallbackRoutes(preferences, route)
-	return route, nil
-}
-
-// aiFeatureRoute sends text features such as suggested replies, the Language Tutor, and AIComplete to the provider in ai.provider.
+// aiFeatureRoute sends text features such as suggested replies, the Language Tutor, and AIComplete to the local server.
 func aiFeatureRoute(preferences map[string]any) (aiRoute, error) {
-	if stringPreference(preferences, aiProviderPreference, aiProviderLocal) == aiProviderOnline {
-		return aiOnlineRoute(preferences)
-	}
 	return aiLocalRoute(preferences)
 }
 
-// aiChatRoute sends chat to the provider in ai.provider. Local chat falls back to Ollama when ai.endpoint is unset.
-// Online chat fails over between the configured online services, but never falls back to a local model,
-// so a failed online request is reported instead of being answered locally.
+// aiChatRoute sends chat to the local server. It falls back to Ollama when ai.endpoint is unset.
 func aiChatRoute(preferences map[string]any) (aiRoute, error) {
-	if stringPreference(preferences, aiProviderPreference, aiProviderLocal) == aiProviderOnline {
-		return aiOnlineRoute(preferences)
-	}
 	provider, endpoint, model, err := aiModelConfig(preferences)
 	if err != nil {
 		return aiRoute{}, err
@@ -92,7 +60,7 @@ func aiChatRoute(preferences map[string]any) (aiRoute, error) {
 	return route, nil
 }
 
-// complete runs one request on the route, falling over to its backup servers (local or online) when the primary
+// complete runs one request on the route, falling over to its backup servers when the primary
 // fails with an infrastructure error (network, timeout, rate limit, auth, or server error) before any
 // text was streamed. Cancellations and post-stream failures are reported instead of retried, because a
 // partial answer is already on screen and retrying would duplicate it.
@@ -158,12 +126,11 @@ func (r aiRoute) completeOnce(ctx context.Context, messages []AIMessage, options
 			outcome = "failed"
 		}
 	}
-	logging.For("ai").Debug().Bool("online", r.provider == AIProviderOnline).
+	logging.For("ai").Debug().
 		Str("outcome", outcome).Dur("duration_ms", time.Since(startedAt)).Msg("text completion finished")
 	var emptyErr *aiEmptyResponseError
 	if errors.As(err, &emptyErr) {
 		logging.For("ai").Warn().Err(err).
-			Bool("online", r.provider == AIProviderOnline).
 			Str("endpoint", r.endpoint).
 			Str("model", r.model).
 			Bool("streamed", onChunk != nil).

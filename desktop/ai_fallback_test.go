@@ -9,8 +9,6 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
-
-	"github.com/zalando/go-keyring"
 )
 
 func TestIsAIFailoverError(t *testing.T) {
@@ -41,97 +39,6 @@ func TestIsAIFailoverError(t *testing.T) {
 				t.Fatalf("isAIFailoverError(%v) = %t, want %t", test.err, got, test.want)
 			}
 		})
-	}
-}
-
-func serializeFallbackServicesForTest(t *testing.T, services []aiOnlineFallbackService) string {
-	t.Helper()
-	data, err := json.Marshal(services)
-	if err != nil {
-		t.Fatalf("json.Marshal() error = %v", err)
-	}
-	return string(data)
-}
-
-func TestAIOneFallbackServicesSetting(t *testing.T) {
-	prefs := map[string]any{aiOnlineFallbackServicesPreference: ""}
-	services, err := aiOnlineFallbackServicesSetting(prefs, aiOnlineDefaultEndpoint)
-	if err != nil || services != nil {
-		t.Fatalf("aiOnlineFallbackServicesSetting(empty) = %+v, %v; want nil, nil", services, err)
-	}
-
-	prefs = map[string]any{aiOnlineFallbackServicesPreference: "not json"}
-	if _, err = aiOnlineFallbackServicesSetting(prefs, aiOnlineDefaultEndpoint); err == nil {
-		t.Fatal("aiOnlineFallbackServicesSetting() accepted invalid JSON")
-	}
-
-	prefs = map[string]any{aiOnlineFallbackServicesPreference: `[{"endpoint":"http://insecure.example/v1","model":"m","consent":true}]`}
-	if _, err = aiOnlineFallbackServicesSetting(prefs, aiOnlineDefaultEndpoint); err == nil {
-		t.Fatal("aiOnlineFallbackServicesSetting() accepted a non-HTTPS endpoint")
-	}
-
-	// More than five raw entries are rejected outright.
-	tooMany := make([]aiOnlineFallbackService, 0, aiOnlineMaxFallbackServices+1)
-	for i := 0; i <= aiOnlineMaxFallbackServices; i++ {
-		tooMany = append(tooMany, aiOnlineFallbackService{Endpoint: fmt.Sprintf("https://s%d.example/v1", i), Model: "m", Consent: true})
-	}
-	prefs = map[string]any{aiOnlineFallbackServicesPreference: serializeFallbackServicesForTest(t, tooMany)}
-	if _, err = aiOnlineFallbackServicesSetting(prefs, aiOnlineDefaultEndpoint); err == nil {
-		t.Fatal("aiOnlineFallbackServicesSetting() accepted more than the cap")
-	}
-
-	// The primary endpoint and duplicates are dropped.
-	list := []aiOnlineFallbackService{
-		{Endpoint: aiOnlineDefaultEndpoint, Model: "primary-copy", Consent: true},
-		{Endpoint: aiGroqDefaultEndpoint, Model: "groq", Consent: true},
-		{Endpoint: aiGroqDefaultEndpoint, Model: "groq-again", Consent: true},
-		{Endpoint: aiClineDefaultEndpoint, Model: "cline", Consent: true},
-		{Endpoint: "https://a.example/v1", Model: "a", Consent: true},
-	}
-	prefs = map[string]any{aiOnlineFallbackServicesPreference: serializeFallbackServicesForTest(t, list)}
-	services, err = aiOnlineFallbackServicesSetting(prefs, aiOnlineDefaultEndpoint)
-	if err != nil {
-		t.Fatalf("aiOnlineFallbackServicesSetting() error = %v", err)
-	}
-	if len(services) != 3 {
-		t.Fatalf("aiOnlineFallbackServicesSetting() kept %+v; want primary and duplicates dropped", services)
-	}
-	for _, service := range services {
-		if service.Endpoint == aiOnlineDefaultEndpoint || service.Endpoint == aiGroqDefaultEndpoint && service.Model != "groq" {
-			t.Fatalf("aiOnlineFallbackServicesSetting() = %+v; want primary and duplicates dropped", services)
-		}
-	}
-}
-
-func TestAIOneFallbackRoutesSkipsUnconsentedAndKeyless(t *testing.T) {
-	keyring.MockInit()
-	prefs := map[string]any{
-		aiOnlineFallbackServicesPreference: serializeFallbackServicesForTest(t, []aiOnlineFallbackService{
-			{Endpoint: aiGroqDefaultEndpoint, Model: "groq-model", Consent: false},
-			{Endpoint: aiClineDefaultEndpoint, Model: "", Consent: true},
-			{Endpoint: "https://keyless.example/v1", Model: "m", Consent: true},
-		}),
-	}
-	primary := aiRoute{endpoint: aiOnlineDefaultEndpoint}
-	if routes := aiOnlineFallbackRoutes(prefs, primary); len(routes) != 0 {
-		t.Fatalf("aiOnlineFallbackRoutes() = %+v; want no backups without consent or a saved key", routes)
-	}
-	if err := keyring.Set(aiOnlineKeychainService, aiOnlineKeyAccount(aiClineHost), "sk_test"); err != nil {
-		t.Fatalf("keyring.Set() error = %v", err)
-	}
-	routes := aiOnlineFallbackRoutes(prefs, primary)
-	if len(routes) != 1 {
-		t.Fatalf("aiOnlineFallbackRoutes() = %+v; want only Cline to join once its key is saved", routes)
-	}
-	if routes[0].model != aiClineDefaultModel || routes[0].endpoint != aiClineDefaultEndpoint {
-		t.Fatalf("aiOnlineFallbackRoutes()[0] = %+v, want model %q and endpoint %q", routes[0], aiClineDefaultModel, aiClineDefaultEndpoint)
-	}
-	if err := keyring.Set(aiOnlineKeychainService, aiOnlineKeyAccount("keyless.example"), "k"); err != nil {
-		t.Fatalf("keyring.Set() error = %v", err)
-	}
-	routes = aiOnlineFallbackRoutes(prefs, primary)
-	if len(routes) != 2 || routes[1].model != "m" {
-		t.Fatalf("aiOnlineFallbackRoutes() = %+v; want the custom service to join with its saved model", routes)
 	}
 }
 
@@ -210,27 +117,6 @@ func TestAIRouteCompleteDoesNotRetryCanceledRequests(t *testing.T) {
 	}
 	if backupHits != 0 {
 		t.Fatalf("backup received %d requests after cancellation; want 0", backupHits)
-	}
-}
-
-func TestAIRouteOnlineRouteAttachesFallbacks(t *testing.T) {
-	keyring.MockInit()
-	if err := keyring.Set(aiOnlineKeychainService, aiOnlineKeyAccount(aiOpenRouterHost), "primary-key"); err != nil {
-		t.Fatalf("keyring.Set(primary) error = %v", err)
-	}
-	if err := keyring.Set(aiOnlineKeychainService, aiOnlineKeyAccount(aiGroqHost), "groq-key"); err != nil {
-		t.Fatalf("keyring.Set(groq) error = %v", err)
-	}
-	prefs := testOnlinePreferences()
-	prefs[aiOnlineFallbackServicesPreference] = serializeFallbackServicesForTest(t, []aiOnlineFallbackService{
-		{Endpoint: aiGroqDefaultEndpoint, Model: "llama-3.3-70b-versatile", Consent: true},
-	})
-	route, err := aiOnlineRoute(prefs)
-	if err != nil {
-		t.Fatalf("aiOnlineRoute() error = %v", err)
-	}
-	if len(route.fallbacks) != 1 || route.fallbacks[0].endpoint != aiGroqDefaultEndpoint {
-		t.Fatalf("aiOnlineRoute().fallbacks = %+v; want one Groq backup", route.fallbacks)
 	}
 }
 

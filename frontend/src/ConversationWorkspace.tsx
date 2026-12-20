@@ -3,7 +3,6 @@ import LocalAIChat from './LocalAIChat'
 import { useSessionRooms } from './AppDomainContexts'
 import { ConversationMessages } from './ConversationMessages'
 import { ConversationComposer } from './ConversationComposer'
-import { onlineAIEndpointOf, textAIProviderOf } from './aiSettings'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, preferenceBoolean } from './preferences'
 
 export const ConversationWorkspace = memo(function ConversationWorkspace() {
@@ -29,7 +28,6 @@ export const ConversationWorkspace = memo(function ConversationWorkspace() {
         onChatsChanged={localAIChatList.reload}
         newChatKind={localAINewChatKind}
         continueInstructions={aiInstructions('continue_conversation')}
-        onlineEndpoint={textAIProviderOf(preferences) === 'online' ? onlineAIEndpointOf(preferences) : undefined}
       />}
       {localAIChatOpen ? null : <>
         <div className="conversation-thread">

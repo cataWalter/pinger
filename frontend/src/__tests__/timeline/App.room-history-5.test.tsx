@@ -268,13 +268,10 @@ describe('room history updates', () => {
     expect(harness.service.SendReply).not.toHaveBeenCalled()
   })
 
-  it('drafts an online reply without a confirmation prompt and omits other messages', async () => {
+  it('drafts a reply with nearby context without a confirmation prompt', async () => {
     const user = userEvent.setup()
-    const endpoint = 'https://example.org/v1'
     harness.service.AIComplete.mockResolvedValue('A suggested reply')
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: {
-      'ai.provider': 'online', 'ai.online.endpoint': endpoint, 'ai.online.consent_endpoint': endpoint, 'ai.online.model': 'test',
-    } })
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.endpoint': 'http://localhost:8080' } })
     harness.service.History.mockResolvedValue({ messages: [message('$previous', 'earlier context', 200), message('$latest', 'selected message', 300)], before: 0, hasMore: false })
     const { container } = render(<App />)
     await screen.findByText('selected message')
@@ -284,7 +281,7 @@ describe('room history updates', () => {
     await waitFor(() => expect(harness.service.AIComplete).toHaveBeenCalledTimes(1))
     const request = harness.service.AIComplete.mock.calls[0]?.[0]
     expect(request?.[1].content).toContain('selected message')
-    expect(request?.[1].content).not.toContain('earlier context')
+    expect(request?.[1].content).toContain('earlier context')
     expect(screen.queryByRole('alertdialog')).toBeNull()
 
     const dialog = await screen.findByRole('dialog', { name: 'Draft reply' })

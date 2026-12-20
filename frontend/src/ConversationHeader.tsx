@@ -1,8 +1,7 @@
 import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, BellOff, Check, Globe, Languages, MoreHorizontal, Search, Sparkles, Star, UsersRound, Download, EyeOff, Images } from 'lucide-react'
+import { ArrowLeft, BellOff, Check, Languages, MoreHorizontal, Search, Sparkles, Star, UsersRound, Download, EyeOff, Images } from 'lucide-react'
 import { languageName, roomLearningLanguageChoice, roomLearningLanguageKey, roomTutorLanguageChoice, roomTutorLanguageKey } from './aiSettings'
-import { onlineAIEndpointOf, onlineServiceLabelForEndpoint, textAIProviderOf } from './aiProvider'
 import { ActionMenu } from './appShared'
 import { RoomLanguageMenu } from './RoomLanguageMenu'
 import { LOCAL_AI_TITLE_CHARACTERS } from './localAIChats'
@@ -29,8 +28,6 @@ export const ConversationHeader = memo(function ConversationHeader() {
   const { activeAccountID, chatExport, exportSelectedRoomChat, languageRoles, loadingHistory, localAIActiveChat, localAIChatOpen, localAIRenameDraft, markRoomAnswered, openMediaGallery, openRoomInfo, preferences, saveLocalAIRename, selectedRoom, selectedRoomAvatar, selectedRoomAvatarSource, selectedRoomID, setLocalAIRenameDraft, setMobilePane, setPreference, setProfilePhotoPreview, setSearchOpen } = useSessionRooms()
   const compactHeader = useCompactHeader()
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false)
-  const onlineAI = localAIChatOpen && textAIProviderOf(preferences) === 'online'
-  const providerName = onlineAI ? onlineServiceLabelForEndpoint(onlineAIEndpointOf(preferences)) : ''
   const roomLanguageMenu = selectedRoom ? <RoomLanguageMenu
     showTrigger={!compactHeader}
     open={languageMenuOpen}
@@ -64,9 +61,9 @@ export const ConversationHeader = memo(function ConversationHeader() {
             }} />}
             <span>{t('workspaceHeader.notSharedWithRooms')}</span>
           </div>
-          <span className="conversation-ai-route" title={t(onlineAI ? 'workspaceHeader.onlineRouteTitle' : 'workspaceHeader.localRouteTitle')}>
-            {onlineAI ? <Globe size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
-            <span>{onlineAI ? (providerName === 'Online AI' ? t('workspaceHeader.onlineAI') : `${providerName} · ${t('workspaceHeader.online')}`) : t('workspaceHeader.localModel')}</span>
+          <span className="conversation-ai-route" title={t('workspaceHeader.localRouteTitle')}>
+            <Sparkles size={14} aria-hidden="true" />
+            <span>{t('workspaceHeader.localModel')}</span>
           </span>
         </>
       ) : selectedRoom ? (

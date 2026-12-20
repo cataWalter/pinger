@@ -29,7 +29,7 @@ import LocalAIToolbar from './LocalAIToolbar'
 
 export type { LocalAIChatProps } from './localAIChatTypes'
 
-export default function LocalAIChat({ chatId, chatTitle, agentId, agents, hidden, initialDraft = '', initialDraftVersion = 0, onAgentChange, onCreateAgent, onChatCreated, onChatsChanged, newChatKind = 'chat', continueInstructions = '', onlineEndpoint }: LocalAIChatProps) {
+export default function LocalAIChat({ chatId, chatTitle, agentId, agents, hidden, initialDraft = '', initialDraftVersion = 0, onAgentChange, onCreateAgent, onChatCreated, onChatsChanged, newChatKind = 'chat', continueInstructions = '' }: LocalAIChatProps) {
   const [submitting, setSubmitting] = useState(false)
   const [runView, setRunView] = useState<LocalAIRun | null>(null)
   const [failure, setFailure] = useState<LocalAIFailure | null>(null)
@@ -90,7 +90,6 @@ export default function LocalAIChat({ chatId, chatTitle, agentId, agents, hidden
   })
   const { runModel, stopRun, stopImage } = useLocalAIRuns({
     agents,
-    allowModelTitle: !onlineEndpoint,
     chatIdRef,
     runRef,
     imageRunRef,

@@ -56,7 +56,6 @@ type aiChatRequest struct {
 	Stop               []string          `json:"stop,omitempty"`
 	ResponseFormat     json.RawMessage   `json:"response_format,omitempty"`
 	ChatTemplateKwargs map[string]any    `json:"chat_template_kwargs,omitempty"`
-	Reasoning          map[string]any    `json:"reasoning,omitempty"`
 }
 
 type aiChatChoice struct {
@@ -74,22 +73,8 @@ func (c aiChatChoice) hasReasoning() bool {
 }
 
 type aiChatResponse struct {
-	Choices []aiChatChoice `json:"choices"`
-	// Cline wraps non-streaming chat completion payloads inside a top-level "data" envelope.
-	Data *struct {
-		Choices []aiChatChoice `json:"choices"`
-	} `json:"data"`
-	Error json.RawMessage `json:"error"`
-}
-
-func (r aiChatResponse) resolvedChoices() []aiChatChoice {
-	if len(r.Choices) > 0 {
-		return r.Choices
-	}
-	if r.Data != nil {
-		return r.Data.Choices
-	}
-	return nil
+	Choices []aiChatChoice  `json:"choices"`
+	Error   json.RawMessage `json:"error"`
 }
 
 func extractAIErrorMessage(raw json.RawMessage) string {
@@ -174,7 +159,7 @@ func aiChatCompletionWithThinking(ctx context.Context, client *http.Client, endp
 	if decodeErr != nil {
 		return "", fmt.Errorf("decode AI response: %w", decodeErr)
 	}
-	choices := parsed.resolvedChoices()
+	choices := parsed.Choices
 	if len(choices) == 0 {
 		return "", errors.New("AI endpoint returned no choices")
 	}

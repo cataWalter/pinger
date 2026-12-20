@@ -29,6 +29,14 @@ func openSharedPreferences(dataDir, preferencesPath string) (*sharedpreferences.
 			log.Printf("could not import legacy preferences: %v", importErr)
 		}
 	}
+	// Read the online endpoints before DeleteRetired removes them, so their keychain entries can still be found.
+	preferenceValues, snapshotErr := sharedPreferences.Snapshot(primaryAccountID)
+	if snapshotErr != nil {
+		log.Printf("could not read preferences for online AI key cleanup: %v", snapshotErr)
+	}
+	if keyErr := removeOnlineAIKeys(preferenceValues); keyErr != nil {
+		log.Printf("could not remove online AI keys: %v", keyErr)
+	}
 	if _, cleanupErr := sharedPreferences.DeleteRetired(); cleanupErr != nil {
 		log.Printf("could not remove preferences for retired features: %v", cleanupErr)
 	}

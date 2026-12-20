@@ -382,46 +382,6 @@ func TestAnalyzeLanguageTutorDefaultBudgetRetriesEmptyLengthUnderTwoThousandToke
 	}
 }
 
-func TestAnalyzeLanguageTutorRetriesPaymentRequiredWithAffordableBudget(t *testing.T) {
-	budgets := []int{}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var request struct {
-			MaxTokens int `json:"max_tokens"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-			t.Errorf("decode request: %v", err)
-		}
-		budgets = append(budgets, request.MaxTokens)
-		if len(budgets) == 1 {
-			w.WriteHeader(http.StatusPaymentRequired)
-			if err := json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{
-				"message": "This request requires more credits, or fewer max_tokens. You requested up to 1024 tokens, but can only afford 300. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account",
-			}}); err != nil {
-				t.Errorf("encode response: %v", err)
-			}
-			return
-		}
-		if err := json.NewEncoder(w).Encode(map[string]any{"choices": []any{
-			map[string]any{"message": map[string]string{"content": `{"detected_language":"tr","corrected_text":"Merhaba.","translation":"Ciao."}`}},
-		}}); err != nil {
-			t.Errorf("encode response: %v", err)
-		}
-	}))
-	defer server.Close()
-
-	request := mustLanguageTutorRequest(t, "Merhaba.", languageTutorModeMessage, "tr", "it")
-	analysis, err := analyzeLanguageTutor(context.Background(), testLocalAIRoute(server, "tutor-model"), testLanguageTutorTuning(), request, nil)
-	if err != nil {
-		t.Fatalf("analyzeLanguageTutor() error = %v", err)
-	}
-	if analysis.CorrectedText != "Merhaba." {
-		t.Fatalf("analysis = %+v", analysis)
-	}
-	if len(budgets) != 2 || budgets[0] != languageTutorDefaultMaxTokens || budgets[1] != 300 {
-		t.Fatalf("token budgets = %v, want the default budget then the affordable budget", budgets)
-	}
-}
-
 func FuzzParseTutorAnalysis(f *testing.F) {
 	request, err := newLanguageTutorRequest("Merhaba.", languageTutorModeMessage, "tr", "it", testLanguageTutorLanguages())
 	if err != nil {

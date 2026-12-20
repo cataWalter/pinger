@@ -3,8 +3,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import { describeError } from './appShared'
 import { MAX_LOCAL_FALLBACK_ENDPOINTS, parseLocalFallbackEndpoints, serializeLocalFallbackEndpoints, validLocalAIEndpoint } from './aiSettings'
 
-export function LocalAISettings({ active, endpoint, model, transcriptionModel, thinkingLevel, onSave }: {
-  active: boolean
+export function LocalAISettings({ endpoint, model, transcriptionModel, thinkingLevel, onSave }: {
   endpoint: string
   model: string
   transcriptionModel: string
@@ -60,15 +59,13 @@ export function LocalAISettings({ active, endpoint, model, transcriptionModel, t
       <label><span>Transcription model (optional)</span><input type="text" value={transcriptionModelDraft} placeholder="Uses the model above" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setTranscriptionModelDraft(event.target.value)} /></label>
       <div className="ai-settings-actions">
         <button className="settings-command" type="submit" disabled={busy}>Save</button>
-        {active && (
-          <button
-            className="settings-command"
-            type="button"
-            disabled={busy || !endpoint || endpointUnsaved}
-            title={endpointUnsaved ? 'Save the endpoint before testing' : undefined}
-            onClick={() => void testEndpoint()}
-          >Test endpoint</button>
-        )}
+        <button
+          className="settings-command"
+          type="button"
+          disabled={busy || !endpoint || endpointUnsaved}
+          title={endpointUnsaved ? 'Save the endpoint before testing' : undefined}
+          onClick={() => void testEndpoint()}
+        >Test endpoint</button>
       </div>
       {status && <p className="settings-note" role="status">{status}</p>}
     </form>
