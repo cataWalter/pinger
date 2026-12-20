@@ -97,6 +97,8 @@ type aiCompletionOptions struct {
 	ChatTemplateKwargs map[string]any
 	// MaxResponseBytes limits the accepted reply size. Zero uses aiMaxResponseBytes.
 	MaxResponseBytes int64
+	// OnActivity is called whenever a streamed reply delivers bytes, including reasoning that is not shown as text.
+	OnActivity func()
 }
 
 // aiThinkingDisabled returns the default chat template arguments for no hidden reasoning.
@@ -284,7 +286,11 @@ func aiProviderCompletion(ctx context.Context, client *http.Client, provider AIP
 	var completion string
 	if streaming && (provider == AIProviderOllama || isEventStreamResponse(response)) {
 		// The stream readers cap decoded text, so SSE framing does not count against the reply size.
-		completion, err = streamAICompletion(response.Body, provider, options.Chat, maxBytes, onChunk)
+		var source io.Reader = response.Body
+		if options.OnActivity != nil {
+			source = aiActivityReader{reader: response.Body, onRead: options.OnActivity}
+		}
+		completion, err = streamAICompletion(source, provider, options.Chat, maxBytes, onChunk)
 	} else {
 		data, readErr := io.ReadAll(limited)
 		if readErr != nil {

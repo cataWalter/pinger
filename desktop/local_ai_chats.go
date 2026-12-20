@@ -28,7 +28,6 @@ const (
 	localAIChatAgentLimit       = 8000
 	localAIChatResponseBytes    = 256 << 10
 	localAIChatDefaultMaxTokens = 8192
-	localAIChatTimeout          = time.Hour
 	localAIChatStreamEventName  = "local-ai:stream"
 )
 

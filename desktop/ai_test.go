@@ -279,6 +279,52 @@ func TestLocalAIRouteStreamsDeltasInOrder(t *testing.T) {
 	}
 }
 
+func TestStreamedReplyIsNotCutOffWhileItKeepsWriting(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher := w.(http.Flusher)
+		// Reasoning arrives first without visible text, and that still counts as activity.
+		for i := 0; i < 4; i++ {
+			_, _ = io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"think\"}}]}\n\n")
+			flusher.Flush()
+			time.Sleep(100 * time.Millisecond)
+		}
+		for _, text := range []string{"Hel", "lo"} {
+			_, _ = io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\""+text+"\"}}]}\n\n")
+			flusher.Flush()
+			time.Sleep(100 * time.Millisecond)
+		}
+		_, _ = io.WriteString(w, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+
+	var chunks []string
+	reply, err := aiStreamedComplete(context.Background(), testLocalAIRoute(server, "local.gguf"), []AIMessage{{Role: "user", Content: "Say hello"}}, aiCompletionOptions{}, 300*time.Millisecond, func(text string) {
+		chunks = append(chunks, text)
+	})
+	if err != nil {
+		t.Fatalf("aiStreamedComplete() error = %v; a reply that keeps streaming must not hit the idle limit", err)
+	}
+	if reply != "Hello" || !reflect.DeepEqual(chunks, []string{"Hel", "lo"}) {
+		t.Fatalf("reply = %q, chunks = %q; want Hello from [Hel lo]", reply, chunks)
+	}
+}
+
+func TestStreamedReplyFailsAfterIdleWindowWithoutOutput(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n")
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+
+	_, err := aiStreamedComplete(context.Background(), testLocalAIRoute(server, "local.gguf"), []AIMessage{{Role: "user", Content: "Say hello"}}, aiCompletionOptions{}, 200*time.Millisecond, func(string) {})
+	if !errors.Is(err, errAIStreamIdle) {
+		t.Fatalf("error = %v, want errAIStreamIdle after the endpoint stalls", err)
+	}
+}
+
 func TestAICompletionTimeoutIsTwentyMinutesForAnyPromptSize(t *testing.T) {
 	short := []AIMessage{{Role: "user", Content: "Summarize this"}}
 	if got := aiCompletionTimeoutFor(short); got != 20*time.Minute {

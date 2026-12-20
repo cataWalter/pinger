@@ -8,6 +8,20 @@ import (
 	"strings"
 )
 
+// aiActivityReader reports every read that returns data, so an idle timer can tell a slow reply from a stalled one.
+type aiActivityReader struct {
+	reader io.Reader
+	onRead func()
+}
+
+func (r aiActivityReader) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	if n > 0 {
+		r.onRead()
+	}
+	return n, err
+}
+
 func streamOpenAICompatibleCompletion(reader io.Reader, maxBytes int64, onChunk func(string)) (string, error) {
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 4096), int(maxBytes+1))

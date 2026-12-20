@@ -107,6 +107,7 @@ func aiCompletionTimeoutFor(messages []AIMessage) time.Duration {
 
 // AIComplete sends chat messages to the configured AI provider and returns the reply text.
 // Each reply delta is emitted as an ai:stream event while the model writes, so the panel shows text early.
+// A streamed reply fails only after aiCompletionTimeout without any output, so a long reply is never cut off mid-write.
 // The temperature argument is kept for the frontend binding; every request uses the fixed sampling values.
 func (s *AppService) AIComplete(messages []AIMessage, requestID string, temperature float64, maxTokens int) (string, error) {
 	preferences := s.preferenceValues()
@@ -116,17 +117,45 @@ func (s *AppService) AIComplete(messages []AIMessage, requestID string, temperat
 	}
 	route = s.trackAIRoute(route)
 	thinkingLevel := stringPreference(preferences, aiThinkingLevelPreference, aiThinkingLevelDefault)
+	options := aiCompletionOptions{MaxTokens: maxTokens, ChatTemplateKwargs: aiThinkingOptions(thinkingLevel)}
 	ctx, release := s.aiRuns.begin(s.aiContext(), requestID)
 	defer release()
-	ctx, cancel := context.WithTimeout(ctx, aiCompletionTimeoutFor(messages))
-	defer cancel()
-	var onChunk func(string)
-	if requestID != "" && s.emitAIStream != nil {
-		onChunk = func(text string) {
-			s.emitAIStream(AIStreamEvent{RequestID: requestID, Text: text})
-		}
+	if requestID == "" || s.emitAIStream == nil {
+		callCtx, cancel := context.WithTimeout(ctx, aiCompletionTimeoutFor(messages))
+		defer cancel()
+		return route.complete(callCtx, messages, options, nil)
 	}
-	return route.complete(ctx, messages, aiCompletionOptions{MaxTokens: maxTokens, ChatTemplateKwargs: aiThinkingOptions(thinkingLevel)}, onChunk)
+	return aiStreamedComplete(ctx, route, messages, options, aiCompletionTimeout, func(text string) {
+		s.emitAIStream(AIStreamEvent{RequestID: requestID, Text: text})
+	})
+}
+
+// errAIStreamIdle reports a streamed reply that sent nothing for the whole idle window.
+var errAIStreamIdle = errors.New("AI endpoint stopped sending text")
+
+// aiStreamedComplete runs a streamed request that is cancelled only after idle time without any bytes from the endpoint.
+func aiStreamedComplete(ctx context.Context, route aiRoute, messages []AIMessage, options aiCompletionOptions, idle time.Duration, onChunk func(string)) (string, error) {
+	ctx, touch, stop := aiStreamIdleContext(ctx, idle)
+	defer stop()
+	options.OnActivity = touch
+	reply, err := route.complete(ctx, messages, options, onChunk)
+	if err != nil && errors.Is(context.Cause(ctx), errAIStreamIdle) {
+		return reply, fmt.Errorf("%w for %s", errAIStreamIdle, idle)
+	}
+	return reply, err
+}
+
+// aiStreamIdleContext cancels the returned context with errAIStreamIdle once idle time passes without a call to touch.
+// stop releases the timer and cancels the context.
+func aiStreamIdleContext(parent context.Context, idle time.Duration) (context.Context, func(), func()) {
+	ctx, cancel := context.WithCancelCause(parent)
+	timer := time.AfterFunc(idle, func() { cancel(errAIStreamIdle) })
+	touch := func() { timer.Reset(idle) }
+	stop := func() {
+		timer.Stop()
+		cancel(nil)
+	}
+	return ctx, touch, stop
 }
 
 // AICancel stops a running AI request.

@@ -170,8 +170,6 @@ func (s *AppService) LocalAIChat(request LocalAIChatRequest) (string, error) {
 
 	ctx, release := s.aiRuns.begin(s.aiContext(), request.RequestID)
 	defer release()
-	ctx, cancel := context.WithTimeout(ctx, localAIChatTimeout)
-	defer cancel()
 
 	var onChunk func(string)
 	if request.RequestID != "" && s.emitLocalAIChatStream != nil {
@@ -180,12 +178,21 @@ func (s *AppService) LocalAIChat(request LocalAIChatRequest) (string, error) {
 		}
 	}
 	thinkingLevel := stringPreference(preferences, aiThinkingLevelPreference, aiThinkingLevelDefault)
-	reply, err := route.complete(ctx, conversation, localAIChatCompletionOptions(tuning, thinkingLevel), onChunk)
+	options := localAIChatCompletionOptions(tuning, thinkingLevel)
+	var reply string
+	if onChunk != nil {
+		reply, err = aiStreamedComplete(ctx, route, conversation, options, aiCompletionTimeout, onChunk)
+	} else {
+		// Without streamed output there is nothing to watch, so the whole reply gets one budget.
+		callCtx, cancel := context.WithTimeout(ctx, aiCompletionTimeout)
+		defer cancel()
+		reply, err = route.complete(callCtx, conversation, options, nil)
+		if err != nil && callCtx.Err() == context.DeadlineExceeded {
+			return "", errors.New("local AI reply timed out")
+		}
+	}
 	if err != nil && ctx.Err() == context.Canceled {
 		return "", errAIRunStopped
-	}
-	if err != nil && ctx.Err() == context.DeadlineExceeded {
-		return "", errors.New("local AI reply timed out")
 	}
 	return reply, err
 }
