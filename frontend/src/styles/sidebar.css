@@ -957,34 +957,6 @@
   text-overflow: ellipsis;
 }
 
-.ai-health-banner {
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.ai-health-banner>span {
-  flex: 1;
-  min-width: 0;
-}
-
-.ai-health-banner-action {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-}
-
-.ai-health-banner-action:hover:not(:disabled) {
-  background: var(--sidebar-hover);
-}
-
 .conversation-room-avatar {
   width: 40px;
   height: 40px;

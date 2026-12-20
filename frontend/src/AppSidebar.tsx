@@ -3,7 +3,6 @@ import { Archive, ArchiveRestore, Bell, BellOff, Check, CircleDot, MessageCircle
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { InviteList } from './RoomMembership'
 import { ConnectionStatusBanner } from './ConnectionStatusBanner'
-import { AIStatusBanner } from './AIStatusBanner'
 import { localAIFavoritePreference, localAIIncludeInAllPreference } from './localAIChats'
 import { preferenceBoolean, preferenceString, isNeedsReplyRoom, primaryModifierLabel, primaryShiftShortcutLabel, RoomButton, reportRoomListVisibleRange, VirtualRoomList } from './appShared'
 import { ROOM_ROW_HEIGHT, ROOM_ROW_HEIGHT_COMPACT } from './appConstants'
@@ -197,7 +196,6 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
       {/* Empty drag strip under the macOS traffic lights; the window title bar is transparent. */}
       <div className="sidebar-titlebar" aria-hidden="true" style={{ '--wails-draggable': 'drag' } as React.CSSProperties} />
       <ConnectionStatusBanner problem={connectionProblem} pendingEvents={app.snapshot.pendingEvents ?? 0} />
-      <AIStatusBanner />
       {!app.snapshot.syncReady && !connectionProblem && app.snapshot.connectionState !== 'offline' && (
         <div className="connection-banner" role="status">Syncing your Matrix chats...</div>
       )}
