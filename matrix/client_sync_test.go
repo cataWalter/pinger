@@ -168,6 +168,26 @@ func TestRefreshRoomFromTimelineUsesNewestMessageSender(t *testing.T) {
 	if room.Preview != "decrypted incoming" || !room.Unanswered {
 		t.Fatalf("preview = %q, unanswered = %t, want incoming preview and unanswered room", room.Preview, room.Unanswered)
 	}
+
+	// Edits only count when they come from the original sender, as Matrix requires.
+	edit := &database.Event{
+		RoomID:       roomID,
+		ID:           id.EventID("$incoming-edit"),
+		Sender:       id.UserID("@friend:example.org"),
+		Type:         event.EventMessage.Type,
+		Timestamp:    jsontime.UM(base.Add(2 * time.Hour)),
+		Content:      json.RawMessage(`{"msgtype":"m.text","body":"* edited incoming","m.new_content":{"msgtype":"m.text","body":"edited incoming"}}`),
+		Unsigned:     json.RawMessage(`{}`),
+		RelatesTo:    id.EventID("$incoming"),
+		RelationType: event.RelReplace,
+	}
+	if _, err = client.engine.DB.Event.Insert(ctx, edit); err != nil {
+		t.Fatalf("insert decrypted edit: %v", err)
+	}
+	client.refreshRoomFromTimeline(roomID.String())
+	if preview := client.Rooms()[0].Preview; preview != "edited incoming" {
+		t.Fatalf("preview after decrypted edit = %q, want the edited text", preview)
+	}
 }
 
 func TestSyncStatusPublishesConnectionStates(t *testing.T) {

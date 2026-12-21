@@ -6,6 +6,7 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"log"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 	"sort"
@@ -94,4 +95,19 @@ func (c *Client) populateEditHistories(ctx context.Context, roomID string, event
 		}
 	}
 	return nil
+}
+
+// applyLatestEdit sets message to the latest stored edit of evt, so a sidebar
+// preview shows the same text as the timeline. On a lookup failure the
+// original body is kept.
+func (c *Client) applyLatestEdit(ctx context.Context, roomID id.RoomID, evt *database.Event, message *Message) {
+	if c.engine == nil || c.engine.DB == nil {
+		return
+	}
+	messages := []Message{*message}
+	if err := c.populateEditHistories(ctx, roomID.String(), []*database.Event{evt}, messages); err != nil {
+		log.Printf("load latest edit for preview in %s: %v", roomID, err)
+		return
+	}
+	*message = messages[0]
 }

@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"go.mau.fi/gomuks/pkg/hicli"
+	"go.mau.fi/gomuks/pkg/hicli/database"
 	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"log"
 	"maunium.net/go/mautrix/id"
+	"slices"
 )
 
 // previewPageFunc matches HiClient.PaginateServer. Tests substitute a fake.
@@ -80,18 +82,64 @@ func (c *Client) fillMissingPreviews(ctx context.Context, allowNetwork bool) {
 }
 
 // storedRoomPreview returns the newest preview-eligible message already stored
-// locally for the room. RecalculatePreview only reads, so the room is unchanged.
+// locally for the room, with its latest edit applied. RecalculatePreview only
+// reads, so the room is unchanged.
 func (c *Client) storedRoomPreview(ctx context.Context, roomID id.RoomID) (Message, bool, error) {
+	evt, message, ok, err := c.storedRoomPreviewEvent(ctx, roomID)
+	if err != nil || !ok {
+		return Message{}, false, err
+	}
+	c.applyLatestEdit(ctx, roomID, evt, &message)
+	return message, message.Body != "", nil
+}
+
+// storedRoomPreviewEvent returns the newest preview-eligible event stored
+// locally for the room and its message, without applying edits.
+func (c *Client) storedRoomPreviewEvent(ctx context.Context, roomID id.RoomID) (*database.Event, Message, bool, error) {
 	rowID, err := c.engine.DB.Room.RecalculatePreview(ctx, roomID)
 	if err != nil || rowID == 0 {
-		return Message{}, false, err
+		return nil, Message{}, false, err
 	}
 	evt, err := c.engine.DB.Event.GetByRowID(ctx, rowID)
 	if err != nil || evt == nil {
-		return Message{}, false, err
+		return nil, Message{}, false, err
 	}
 	message, ok := messageFromEvent(evt)
-	return message, ok && message.Body != "", nil
+	return evt, message, ok && message.Body != "", nil
+}
+
+// roomPreviewEdit is the sidebar text change for a room whose preview message was edited.
+type roomPreviewEdit struct {
+	from string
+	to   string
+}
+
+// editedRoomPreviews finds rooms whose preview message was edited in this sync.
+// Edits never count as a preview, so an edit that arrives alone does not change
+// the sidebar text, and the preview must be checked against the edit here.
+func (c *Client) editedRoomPreviews(editTargetsByRoom map[string][]id.EventID) map[string]roomPreviewEdit {
+	var edits map[string]roomPreviewEdit
+	for roomKey, targets := range editTargetsByRoom {
+		roomID := id.RoomID(roomKey)
+		evt, message, ok, err := c.storedRoomPreviewEvent(context.Background(), roomID)
+		if err != nil {
+			log.Printf("load preview for %s: %v", roomKey, err)
+			continue
+		}
+		if !ok || !slices.Contains(targets, id.EventID(message.ID)) {
+			continue
+		}
+		original := message.Body
+		c.applyLatestEdit(context.Background(), roomID, evt, &message)
+		if message.Body == "" || message.Body == original {
+			continue
+		}
+		if edits == nil {
+			edits = make(map[string]roomPreviewEdit)
+		}
+		edits[roomKey] = roomPreviewEdit{from: original, to: message.Body}
+	}
+	return edits
 }
 
 // previewFromHistory reads older server history for the room, one page at a

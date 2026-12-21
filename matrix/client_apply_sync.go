@@ -229,12 +229,15 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 		// event the open chat shows, rather than re-deriving it from whatever
 		// happens to arrive in this payload.
 		previewResolved := false
+		var previewEvent *database.Event
+		var previewMessage Message
 		if meta := syncRoom.Meta; meta != nil && meta.PreviewEventRowID != 0 {
 			for _, evt := range syncRoom.Events {
 				if evt == nil || evt.RowID != meta.PreviewEventRowID {
 					continue
 				}
 				if preview, ok := messageFromEvent(evt); ok && preview.Body != "" {
+					c.applyLatestEdit(context.Background(), roomID, evt, &preview)
 					room.Preview = preview.Body
 					room.LastEventSender = preview.Sender
 					previewResolved = true
@@ -272,6 +275,7 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 					room.LastSeen = message.Timestamp
 					room.Preview = message.Body
 					room.LastEventSender = message.Sender
+					previewEvent, previewMessage = evt, message
 				}
 			}
 			if notify && inTimeline {
@@ -304,6 +308,10 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 					reloadTimelineRooms = append(reloadTimelineRooms, key)
 				}
 			}
+		}
+		if previewEvent != nil {
+			c.applyLatestEdit(context.Background(), roomID, previewEvent, &previewMessage)
+			room.Preview = previewMessage.Body
 		}
 		setRoomNeedsReply(&room, self.String(), dismissed[key])
 		if notify && !syncRoom.Reset && len(syncRoom.Receipts) > 0 {
@@ -358,10 +366,12 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 	}
 
 	var editedItems []MessageItem
+	var previewEdits map[string]roomPreviewEdit
 	if notify && len(editTargetsByRoom) > 0 {
 		var reloadRooms []string
 		editedItems, reloadRooms = c.editedMessageItems(editTargetsByRoom)
 		reloadTimelineRooms = append(reloadTimelineRooms, reloadRooms...)
+		previewEdits = c.editedRoomPreviews(editTargetsByRoom)
 	}
 
 	var reactionItems []ReactionDeltaItem
@@ -387,6 +397,12 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 	}
 	for key, room := range preparedRooms {
 		c.rooms[key] = room
+	}
+	for key, edit := range previewEdits {
+		if room, ok := c.rooms[key]; ok && room.Preview == edit.from {
+			room.Preview = edit.to
+			c.rooms[key] = room
+		}
 	}
 	for key, evts := range localEventsToRemove {
 		for _, evt := range evts {

@@ -291,8 +291,8 @@ func TestStoredRoomPreviewReturnsNewestStoredMessage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load stored preview: %v", err)
 	}
-	if !ok || message.ID != "$newer" || message.Body != "newer text" {
-		t.Fatalf("stored preview = %+v (found %t), want the newest original message", message, ok)
+	if !ok || message.ID != "$newer" || message.Body != "edited text" {
+		t.Fatalf("stored preview = %+v (found %t), want the newest message with its latest edit", message, ok)
 	}
 
 	stateOnlyRoomID := id.RoomID("!state-only-preview:example.org")

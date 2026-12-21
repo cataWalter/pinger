@@ -237,28 +237,35 @@ func (c *Client) refreshRoomFromTimeline(roomID string) {
 	if err != nil || len(events) == 0 {
 		return
 	}
+	// Timeline.Get returns newest first, so the first message found is the latest.
+	var latest *database.Event
+	var message Message
+	for _, evt := range events {
+		if found, ok := messageFromEvent(evt); ok {
+			latest, message = evt, found
+			break
+		}
+	}
+	if latest != nil {
+		// Read the edit before taking the lock, so the sidebar shows the edited text.
+		c.applyLatestEdit(ctx, id.RoomID(roomID), latest, &message)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	room, ok := c.rooms[roomID]
 	if !ok {
 		return
 	}
-	// Timeline.Get returns newest first, so the first message found is the latest.
-	for _, evt := range events {
-		message, ok := messageFromEvent(evt)
-		if !ok {
-			continue
-		}
+	if latest != nil {
 		if room.Preview == "" || !message.Timestamp.Before(room.LastSeen) {
 			room.LastSeen = message.Timestamp
 			room.Preview = message.Body
 		}
-		if !evt.Timestamp.Time.Before(room.LastEventAt) {
-			room.LastEventAt = evt.Timestamp.Time
-			room.LastEventID = evt.ID.String()
-			room.LastEventSender = evt.Sender.String()
+		if !latest.Timestamp.Time.Before(room.LastEventAt) {
+			room.LastEventAt = latest.Timestamp.Time
+			room.LastEventID = latest.ID.String()
+			room.LastEventSender = latest.Sender.String()
 		}
-		break
 	}
 	setRoomNeedsReply(&room, c.currentUserID(), c.dismissedEvents[roomID])
 	c.rooms[roomID] = room
