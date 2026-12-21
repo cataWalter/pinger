@@ -143,18 +143,46 @@
   .composer-tool-group-message .composer-tool-caption {
     display: none;
   }
+
+  .composer-ai-shortcut-prefix {
+    display: none;
+  }
 }
 
 @container (max-width: 540px) {
+  .composer-ai-cluster {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+
   .composer-ai-cluster .composer-tool-button {
     flex-direction: column;
     align-items: center;
     gap: 1px;
     padding: 0 4px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .composer-ai-cluster .composer-tool-caption-group {
+    max-width: 100%;
   }
 
   .composer-ai-cluster .composer-tool-caption {
+    min-width: 0;
     font-size: 0.625rem;
+  }
+}
+
+@container (min-width: 541px) and (max-width: 1200px) {
+  .composer-ai-cluster .composer-tool-button {
+    gap: 2px;
+    padding-inline: 3px;
+  }
+
+  .composer-tool-shortcut {
+    padding-inline: 2px;
   }
 }
 
