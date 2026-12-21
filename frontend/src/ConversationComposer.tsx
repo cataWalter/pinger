@@ -8,7 +8,7 @@ import { themeModeForPreference } from './themes'
 import { SnippetPopover } from './SnippetPopover'
 import { SuggestedRepliesPicker } from './SuggestedRepliesPicker'
 import { formatAudioTime } from './VoiceMessagePlayer'
-import { initials, preferenceBoolean, preferenceString, IconTooltip, primaryShiftShortcutLabel } from './appShared'
+import { initials, preferenceBoolean, preferenceString, IconTooltip, primaryModifierLabel, primaryShiftShortcutLabel } from './appShared'
 import { useComposer } from './AppDomainContexts'
 
 const formattingTools: { action: ComposerFormat; labelKey: string; captionKey: string; icon: ReactNode }[] = [
@@ -28,6 +28,7 @@ export const ConversationComposer = memo(function ConversationComposer() {
   const { t } = useTranslation()
   const { applyEmojiSuggestion, applyFormatting, applyMention, attachmentInputRef, busy, cancelSuggestedReplies, captureNoun, chatTutorLanguage, composeDraftStore, composeTextRef, composerAIItems, composerContextMessage, composerEmojiControlRef, composerInputRef, editTarget, emojiActiveIndex, emojiOptions, emojiPickerOpen, focusTimelineMessage, handleAttachmentInput, handleComposerKeyDown, handleComposerPaste, imageRunHere, imageRunStatus, improveRestore, insertPickedEmoji, mentionActiveIndex, mentionOptions, preferencesRef, removeStagedAttachment, replyTarget, restoreImprovedDraft, roomChatGoal, roomDrafts, saveChatGoal, selectedRoom, selectedRoomID, sendableStagedAttachments, setComposeDraft, setComposeText, setEditTarget, setEmojiActiveIndex, setMentionActiveIndex, setMentionBindings, setMentionStart, setReplyTarget, snippetExpander, snippetMatch, snippetMenuVisible, snippetOptions, stagedRoomAttachments, startRecording, stopImageGeneration, stopRecording, submitMessage, suggestRepliesForRoom, suggestedReplies, summaryStatus, systemPrefersDark, themePreference, toggleComposerEmojiPicker, updateEmojiQuery, updateMentionQuery, useSuggestedReply, videoPreviewRef, videoRecordingActive, voiceCaptureStatus, voiceRecordingActive } = useComposer()
   const composeText = useComposeText(composeDraftStore)
+  const aiShortcutPrefix = primaryModifierLabel() === '⌘' ? '⌘⇧' : 'Ctrl+Shift'
   useLayoutEffect(() => {
     snippetExpander.flushCaret(composeText)
   }, [composeText, snippetExpander])
@@ -207,10 +208,11 @@ export const ConversationComposer = memo(function ConversationComposer() {
             </div>
           </div>
           <div className="composer-tool-cluster composer-ai-cluster" role="group" aria-label={t('composer.aiTools')}>
+            <span className="composer-ai-shortcut-prefix" aria-hidden="true">{aiShortcutPrefix}</span>
             {composerAIItems(composeText).map((item) => {
               const title = item.title ?? item.label
               const key = item.primaryShiftKey
-              return <ComposerToolButton key={item.label} caption={item.caption ?? item.label} icon={item.icon} aria-label={item.label} aria-keyshortcuts={key ? `Control+Shift+${key} Meta+Shift+${key}` : undefined} title={key ? `${title} (${primaryShiftShortcutLabel(key)})` : title} disabled={item.disabled} onMouseDown={(event) => event.preventDefault()} onClick={() => item.onSelect()} />
+              return <ComposerToolButton key={item.label} caption={item.caption ?? item.label} shortcut={key} icon={item.icon} aria-label={item.label} aria-keyshortcuts={key ? `Control+Shift+${key} Meta+Shift+${key}` : undefined} title={key ? `${title} (${primaryShiftShortcutLabel(key)})` : title} disabled={item.disabled} onMouseDown={(event) => event.preventDefault()} onClick={() => item.onSelect()} />
             })}
             {imageRunHere && <ComposerToolButton caption={t('composer.stopCaption')} icon={<Square size={15} />} aria-label={t('composer.stopImageGeneration')} title={t('composer.stopImageGeneration')} className="is-recording" onClick={stopImageGeneration} />}
           </div>
@@ -245,11 +247,13 @@ export const ConversationComposer = memo(function ConversationComposer() {
   )
 })
 
-function ComposerToolButton({ caption, icon, className, ...buttonProps }: ComponentPropsWithoutRef<'button'> & { caption: string; icon: ReactNode }) {
+function ComposerToolButton({ caption, icon, shortcut, className, ...buttonProps }: ComponentPropsWithoutRef<'button'> & { caption: string; icon: ReactNode; shortcut?: string }) {
   return (
     <button className={className ? `composer-tool-button ${className}` : 'composer-tool-button'} type="button" {...buttonProps}>
       {icon}
-      <span className="composer-tool-caption">{caption}</span>
+      {shortcut
+        ? <span className="composer-tool-caption-group"><span className="composer-tool-caption">{caption}</span><kbd className="composer-tool-shortcut" aria-hidden="true">{shortcut}</kbd></span>
+        : <span className="composer-tool-caption">{caption}</span>}
     </button>
   )
 }

@@ -78,7 +78,10 @@ describe('browser smoke: chat layout', () => {
       const draft = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement
       await user.type(draft, 'I will bring my camera.')
       const toolButtons = Array.from(container.querySelectorAll<HTMLElement>('.composer-tool-button'))
-      if (oneLine) expect(new Set(toolButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1)
+      if (oneLine) {
+        expect(new Set(toolButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1)
+        expect(new Set(toolButtons.map((button) => Math.round(button.getBoundingClientRect().bottom))).size).toBe(1)
+      }
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
       expect(screen.getByRole('button', { name: 'Formatting' })).toBeTruthy()
       expect(draft.value).toBe('I will bring my camera.')
@@ -100,7 +103,7 @@ describe('browser smoke: chat layout', () => {
       for (const button of aiButtons) expect(button.querySelector<HTMLElement>('.composer-tool-caption')!.getBoundingClientRect().width).toBeGreaterThan(0)
       if (oneLine) {
         const attachCaption = screen.getByRole('button', { name: 'Attach file' }).querySelector('.composer-tool-caption')!
-        expect(attachCaption.getBoundingClientRect().width).toBeGreaterThan(0)
+        expect(attachCaption.getBoundingClientRect().width).toBe(0)
       }
       const controls = [...['Attach file', 'Emoji picker', 'Record voice note', 'Record video message', 'Send message'].map((name) => screen.getByRole('button', { name })), ...aiButtons]
       for (const control of controls) {
@@ -233,6 +236,7 @@ describe('browser smoke: chat layout', () => {
     await document.fonts.ready
     await settleSurfaces()
     const bounds = aiTools.getBoundingClientRect()
+    expect(aiTools.querySelector('.composer-ai-shortcut-prefix')?.textContent).toMatch(/^(?:⌘⇧|Ctrl\+Shift)$/)
     expect(bounds.left).toBeGreaterThanOrEqual(0)
     expect(bounds.right).toBeLessThanOrEqual(width + 1)
     expect(bounds.top).toBeGreaterThanOrEqual(0)
@@ -246,9 +250,14 @@ describe('browser smoke: chat layout', () => {
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Control+Shift+')
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Meta+Shift+')
       expect(button.getAttribute('title')).toMatch(/\((?:⌘⇧|Ctrl\+Shift\+)[A-Z]\)$/)
+      expect(button.querySelector('.composer-tool-shortcut')?.textContent).toMatch(/^[A-Z]$/)
       const label = button.querySelector('.composer-tool-caption')!.getBoundingClientRect()
       const icon = button.querySelector('svg')!.getBoundingClientRect()
-      if (width === 1100) expect(icon.right).toBeLessThan(label.left)
+      if (width === 1100) {
+        expect(icon.right).toBeLessThan(label.left)
+        const captionGroup = button.querySelector('.composer-tool-caption-group')!.getBoundingClientRect()
+        expect(Math.abs(icon.bottom - captionGroup.bottom)).toBeLessThanOrEqual(1)
+      }
       else expect(icon.bottom).toBeLessThan(label.top)
       expect(buttonBounds.height).toBeLessThanOrEqual(34)
     }
