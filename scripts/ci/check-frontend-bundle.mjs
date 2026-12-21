@@ -2,7 +2,8 @@ import { readdir, readFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 
 const rawBudget = 2_220_000
-const gzipBudget = 630_000
+// Node 22 (CI) gzips about 0.5 kB larger than newer Node versions, so this leaves room for that difference.
+const gzipBudget = 631_000
 // Lazy Ogg Opus decoder (without unused ML speech enhancement WASM); loads only for voice notes that need it.
 const oggOpusRawBudget = 200_000
 const oggOpusGzipBudget = 120_000
