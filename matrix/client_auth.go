@@ -246,6 +246,17 @@ func loadOrCreatePickleKey(path string) ([]byte, error) {
 		if len(key) != 32 {
 			return nil, fmt.Errorf("invalid gomuks crypto key at %q: expected 32 bytes", path)
 		}
+		existing, found, keyringErr := loadPickleKeyFromKeyring(path)
+		switch {
+		case keyringErr == nil && found && !bytes.Equal(existing, key):
+			// Replacing the keychain key would make the existing database unreadable, so stop and keep both copies.
+			return nil, fmt.Errorf("conflicting gomuks crypto keys: %q does not match the OS keychain item; move it aside to continue", path)
+		case keyringErr == nil && found:
+			shredAndRemoveFile(path)
+			return key, nil
+		case keyringErr != nil && !errors.Is(keyringErr, keyring.ErrNotFound) && !errors.Is(keyringErr, errPickleKeyringDisabled):
+			return nil, keyringErr
+		}
 		// Migrate on-disk key (including keys restored from a profile backup) into OS keychain.
 		if storePickleKeyInKeyring(path, key) {
 			shredAndRemoveFile(path)

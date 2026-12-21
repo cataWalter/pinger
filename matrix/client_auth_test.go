@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/zalando/go-keyring"
 	"go.mau.fi/gomuks/pkg/hicli"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/id"
@@ -108,7 +109,7 @@ type memoryPickleKeyring struct {
 func (m *memoryPickleKeyring) Get(service, account string) (string, error) {
 	value, ok := m.entries[service+"\x00"+account]
 	if !ok {
-		return "", os.ErrNotExist
+		return "", keyring.ErrNotFound
 	}
 	return value, nil
 }
@@ -166,21 +167,37 @@ func TestPickleKeyUsesKeyringMigratesDiskAndSupportsBackupRead(t *testing.T) {
 		t.Fatalf("ReadPickleKey() = %x, %v; want %x", backupKey, err, created)
 	}
 
-	// Restoring a crypto.key on disk overrides the keychain entry and removes the plaintext file.
-	restored := bytes.Repeat([]byte{0x42}, 32)
-	if err := os.WriteFile(path, restored, 0o600); err != nil {
+	// A plaintext crypto.key that differs from the keychain item must never replace it: the keychain key
+	// is the one the database was encrypted with. Both copies stay in place so the user can decide.
+	stray := bytes.Repeat([]byte{0x42}, 32)
+	if err := os.WriteFile(path, stray, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	migrated, err := loadOrCreatePickleKey(path)
-	if err != nil || !bytes.Equal(migrated, restored) {
-		t.Fatalf("migrated key = %x, %v; want %x", migrated, err, restored)
+	if _, err := loadOrCreatePickleKey(path); err == nil {
+		t.Fatal("loadOrCreatePickleKey() accepted a crypto.key that conflicts with the keychain item")
+	}
+	if onDisk, readErr := os.ReadFile(filepath.Clean(path)); readErr != nil || !bytes.Equal(onDisk, stray) {
+		t.Fatalf("conflicting crypto.key was modified or removed: %x, %v", onDisk, readErr)
+	}
+	afterConflict, found, err := loadPickleKeyFromKeyring(path)
+	if err != nil || !found || !bytes.Equal(afterConflict, created) {
+		t.Fatalf("keychain key changed after conflict: %x, found=%v, %v; want %x", afterConflict, found, err, created)
+	}
+
+	// A plaintext copy identical to the keychain item is a leftover and is removed.
+	if err := os.WriteFile(path, created, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	same, err := loadOrCreatePickleKey(path)
+	if err != nil || !bytes.Equal(same, created) {
+		t.Fatalf("duplicate key = %x, %v; want %x", same, err, created)
 	}
 	if _, statErr := os.Stat(path); !os.IsNotExist(statErr) {
-		t.Fatalf("expected migrated plaintext crypto.key to be deleted, stat err = %v", statErr)
+		t.Fatalf("expected duplicate plaintext crypto.key to be deleted, stat err = %v", statErr)
 	}
 	afterMigration, err := ReadPickleKey(dir)
-	if err != nil || !bytes.Equal(afterMigration, restored) {
-		t.Fatalf("ReadPickleKey() after migration = %x, %v; want %x", afterMigration, err, restored)
+	if err != nil || !bytes.Equal(afterMigration, created) {
+		t.Fatalf("ReadPickleKey() after duplicate = %x, %v; want %x", afterMigration, err, created)
 	}
 
 	// Deleting clears both keychain entry and ref file.
