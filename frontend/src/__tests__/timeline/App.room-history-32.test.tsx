@@ -142,6 +142,7 @@ describe('room history updates', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Emoji for replacement 1' }), '😎')
     await user.click(await screen.findByRole('button', { name: 'Save mappings' }))
     await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('emoji.emoticon_replacements', '[[":)","😎"]]'))
+    await screen.findByText('Custom emoji replacements saved.')
 
     await user.click(await screen.findByRole('button', { name: 'Close settings' }))
     const composer = await screen.findByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement
