@@ -1,7 +1,9 @@
 @import './styles/tokens.css';
+@import './styles/animations.css';
 @import './styles/layout.css';
 @import './styles/sidebar.css';
 @import './styles/timeline.css';
 @import './styles/context-menu.css';
 @import './styles/composer.css';
 @import './styles/dialogs.css';
+@import './styles/modes.css';

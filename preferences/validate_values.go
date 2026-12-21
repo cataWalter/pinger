@@ -93,6 +93,12 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 		if _, ok := value.(bool); !ok {
 			return fmt.Errorf("preference %q must be a boolean", key)
 		}
+	case "window.geometry":
+		serialized, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("preference %q must be a JSON string", key)
+		}
+		return validateWindowGeometry(serialized)
 	case "downloads.folder":
 		folder, ok := value.(string)
 		if !ok {

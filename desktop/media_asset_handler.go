@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"mychat/matrix"
@@ -14,6 +15,7 @@ import (
 
 const mediaAssetPathPrefix = "/media/"
 const mediaIPCPathPrefix = "/media/ipc/"
+const mediaAssetCSP = "default-src 'none'; sandbox"
 const maxRoomKeyBackupSize = 100 << 20
 const maxVideoMessageDurationMilliseconds = 3 * 60 * 1000
 
@@ -25,6 +27,8 @@ type mediaAssetSource interface {
 
 type mediaAssetHandler struct {
 	currentClient    func() mediaAssetSource
+	cacheEpoch       func() int64
+	stagedDrops      *stagedDroppedFileStore
 	exportRoomKeysFn func(context.Context, string) ([]byte, error)
 	importRoomKeysFn func(context.Context, string, []byte) (RoomKeyImportResult, error)
 	sendAttachmentFn func(context.Context, string, string, []byte, bool, bool, int64) error
@@ -42,6 +46,10 @@ func newMediaAssetHandler(service *AppService) http.Handler {
 		}
 		return client
 	}
+	handler.cacheEpoch = func() int64 {
+		return service.mediaCacheEpoch.Load()
+	}
+	handler.stagedDrops = &service.stagedDrops
 	handler.exportRoomKeysFn = func(ctx context.Context, passphrase string) ([]byte, error) {
 		client := service.currentClient()
 		if client == nil {
@@ -61,11 +69,17 @@ func newMediaAssetHandler(service *AppService) http.Handler {
 	return handler
 }
 
+func setMediaSecurityHeaders(w http.ResponseWriter) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", mediaAssetCSP)
+}
+
 func (handler mediaAssetHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.EscapedPath(), mediaIPCPathPrefix) {
 		handler.serveLocalBinaryRequest(w, r)
 		return
 	}
+	setMediaSecurityHeaders(w)
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
 		w.Header().Set("Cache-Control", "no-store")
@@ -131,19 +145,32 @@ func (handler mediaAssetHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "media could not be read", http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	safeType, forceAttachment := sanitizeMediaAssetContentType(contentType)
+	w.Header().Set("Content-Type", safeType)
+	if forceAttachment {
+		w.Header().Set("Content-Disposition", "attachment")
+	}
+	epoch := int64(0)
+	if handler.cacheEpoch != nil {
+		epoch = handler.cacheEpoch()
+	}
+	w.Header().Set("ETag", fmt.Sprintf(`"%d-%d-%d"`, epoch, info.Size(), info.ModTime().UnixNano()))
+	w.Header().Set("Cache-Control", "private, no-cache")
 	w.Header().Set("Accept-Ranges", "bytes")
 	http.ServeContent(w, r, eventID, info.ModTime(), file)
 }
 
 func (handler mediaAssetHandler) serveLocalBinaryRequest(w http.ResponseWriter, r *http.Request) {
+	segments := strings.Split(strings.TrimPrefix(r.URL.EscapedPath(), mediaIPCPathPrefix), "/")
+	if len(segments) >= 2 && segments[0] == "staged" {
+		handler.serveStagedDroppedFile(w, r, segments[1:])
+		return
+	}
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	segments := strings.Split(strings.TrimPrefix(r.URL.EscapedPath(), mediaIPCPathPrefix), "/")
 	switch {
 	case len(segments) == 2 && segments[0] == "room-keys" && segments[1] == "export":
 		handler.exportRoomKeys(w, r)

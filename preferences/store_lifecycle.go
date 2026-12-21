@@ -163,14 +163,24 @@ func (s *Store) watch() {
 	for {
 		select {
 		case <-ticker.C:
-			revision, err := s.revision()
-			if err == nil && s.markRevisionIfNew(revision) {
-				s.publish(Change{Revision: revision})
-			}
+			_, _ = s.Refresh()
 		case <-s.stop:
 			return
 		}
 	}
+}
+
+// Refresh checks whether the database revision advanced externally and notifies subscribers.
+func (s *Store) Refresh() (bool, error) {
+	revision, err := s.revision()
+	if err != nil {
+		return false, err
+	}
+	if !s.markRevisionIfNew(revision) {
+		return false, nil
+	}
+	s.publish(Change{Revision: revision})
+	return true, nil
 }
 
 func (s *Store) revision() (int64, error) {

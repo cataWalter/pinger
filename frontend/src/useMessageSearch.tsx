@@ -1,23 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
-import { type MessageSearchRequest } from '../bindings/mychat/desktop/models.js'
-import { i18n } from './i18n'
 import { MAX_AGENT_COLLECTION_LENGTH, serializeChatAgents, type ChatAgentProfile } from './aiPrompts'
 import { runWithViewTransition } from './viewTransition'
 import { newestPersistentMessage, firstUnreadMessageID, describeError } from './appShared'
 import type { useMediaGalleryState } from './useMediaGalleryState'
 
 export function useMessageSearch(app: ReturnType<typeof useMediaGalleryState>) {
-  const { activeAccountID, activeUnreadMarker, currentUserIDRef, historyRoomIDRef, lastReadEventByRoom, loadingHistory, localAIAgents, messageSearch, messages, roomSelectionAnchorRef, searchFrom, searchNextBatch, searchResults, searchRoomID, searchSender, searchTo, searching, selectedRoom, selectedRoomID, setError, setHistoryPageRevision, setPreferenceRef, setSearchNextBatch, setSearchOpen, setSearchResults, setSearchStatus, setSearching, setSelectedRoomIDs, setSnapshot, setUnreadMarker, snapshot, timelineRef, unreadMarkerID, unreadMarkerSeen, unreadObserverRef, visibleMessages, workspaceGenerationRef } = app
-  const [searchSource, setSearchSource] = useState<'local' | 'homeserver'>('local')
-
-  function selectSearchSource(source: 'local' | 'homeserver') {
-    if (source === searchSource) return
-    setSearchSource(source)
-    setSearchResults([])
-    setSearchNextBatch('')
-    setSearchStatus('')
-  }
+  const { activeAccountID, activeUnreadMarker, currentUserIDRef, historyRoomIDRef, lastReadEventByRoom, loadingHistory, localAIAgents, messages, roomSelectionAnchorRef, selectedRoom, selectedRoomID, setError, setHistoryPageRevision, setPreferenceRef, setSearchOpen, setSelectedRoomIDs, setSnapshot, setUnreadMarker, snapshot, timelineRef, unreadMarkerID, unreadMarkerSeen, unreadObserverRef, visibleMessages, workspaceGenerationRef } = app
 
   useEffect(() => {
     if (!selectedRoomID || loadingHistory || historyRoomIDRef.current !== selectedRoomID) return
@@ -70,67 +59,6 @@ export function useMessageSearch(app: ReturnType<typeof useMediaGalleryState>) {
       unreadObserverRef.current = null
     }
   }, [unreadMarkerID, unreadMarkerSeen, setUnreadMarker, timelineRef, unreadObserverRef])
-
-  function messageSearchRequest(nextBatch = ''): MessageSearchRequest | null {
-    const query = messageSearch.trim()
-    if (!query) return null
-    if (searchFrom && searchTo && searchFrom > searchTo) {
-      setSearchStatus(i18n.t('workspace.search.invalidDateRange'))
-      return null
-    }
-    const minTimestamp = searchFrom ? new Date(`${searchFrom}T00:00:00`).getTime() : 0
-    const maxTimestamp = searchTo ? new Date(`${searchTo}T23:59:59.999`).getTime() : 0
-    return {
-      source: searchSource,
-      query,
-      roomID: searchRoomID,
-      sender: searchSender.trim(),
-      minTimestamp,
-      maxTimestamp,
-      limit: 50,
-      nextBatch,
-    }
-  }
-
-  async function submitMessageSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const request = messageSearchRequest()
-    if (!request || searching) return
-    setSearching(true)
-    setSearchStatus('')
-    setSearchResults([])
-    setSearchNextBatch('')
-    try {
-      const found = await AppService.SearchMessages(request)
-      const results = found.results ?? []
-      setSearchResults(results)
-      setSearchNextBatch(found.nextBatch)
-      setSearchStatus(searchResultStatus(results.length, found.nextBatch, searchSource))
-    } catch (searchError) {
-      setSearchResults([])
-      setSearchStatus(describeError(searchError))
-    } finally {
-      setSearching(false)
-    }
-  }
-
-  async function loadMoreSearchResults() {
-    const request = messageSearchRequest(searchNextBatch)
-    if (!request || !searchNextBatch || searching) return
-    setSearching(true)
-    setSearchStatus('')
-    try {
-      const page = await AppService.SearchMessages(request)
-      const nextResults = page.results ?? []
-      setSearchResults((current) => [...current, ...nextResults])
-      setSearchNextBatch(page.nextBatch)
-      setSearchStatus(searchResultStatus(searchResults.length + nextResults.length, page.nextBatch, searchSource))
-    } catch (searchError) {
-      setSearchStatus(describeError(searchError))
-    } finally {
-      setSearching(false)
-    }
-  }
 
   function closeMessageSearch() {
     setSearchOpen(false)
@@ -221,11 +149,5 @@ export function useMessageSearch(app: ReturnType<typeof useMediaGalleryState>) {
     setSelectedRoomIDs([])
     roomSelectionAnchorRef.current = ''
   }
-  return { ...app, searchSource, selectSearchSource, createLocalAIAgent, messageSearchRequest, submitMessageSearch, loadMoreSearchResults, closeMessageSearch, setPreference, setPreferences, setPreferenceWithTransition, clearRoomSelection }
-}
-
-function searchResultStatus(count: number, nextBatch: string, source: 'local' | 'homeserver') {
-  if (count > 0) return i18n.t('workspace.search.resultsShown', { count })
-  if (nextBatch) return i18n.t('workspace.search.noMatchesOnPage')
-  return source === 'local' ? i18n.t('workspace.search.noLocalMatches') : i18n.t('workspace.search.noHomeserverMatches')
+  return { ...app, createLocalAIAgent, closeMessageSearch, setPreference, setPreferences, setPreferenceWithTransition, clearRoomSelection }
 }

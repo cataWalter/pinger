@@ -9,7 +9,7 @@ import { i18n } from './i18n'
 import type { useWorkspaceEffects } from './useWorkspaceEffects'
 
 export function useMenuActions(app: ReturnType<typeof useWorkspaceEffects>) {
-  const { aiEnabled, aiInstructions, analyzeWithLanguageTutor, applyBulkRoomAction, applyMenuFilter, busy, composeDraftStore, editTarget, hasOlder, jumpToLatest, loadingOlderRef, localAIChatId, localAIChatOpen, markRoomAnswered, menuActionRef, menuRoom, menuRoomArchived, menuRoomFavorite, menuRoomNeedsReply, menuRoomUnread, messages, olderCursor, preferences, promptMessages, roomSearchInputRef, roomsRef, selectRoomByOffset, selectedRoomID, selectedRoomRef, selectUnreadRoomByOffset, setError, setLoadingOlder, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setSettingsOpen, setSettingsTab, setSummaryStatus, startLocalAIChat, summaryLoadingRef, undoAnswered, undoRoomID, workspaceGenerationRef } = app
+  const { aiEnabled, aiInstructions, analyzeWithLanguageTutor, applyBulkRoomAction, applyMenuFilter, busy, composeDraftStore, editTarget, hasOlder, jumpToLatest, loadingOlderRef, localAIChatId, localAIChatOpen, markRoomAnswered, menuActionRef, menuRoom, menuRoomArchived, menuRoomFavorite, menuRoomNeedsReply, menuRoomUnread, messages, olderCursor, preferences, promptMessages, roomSearchInputRef, roomsRef, selectRoomByOffset, selectedRoomID, selectedRoomRef, selectUnreadRoomByOffset, setError, setLoadingOlder, setPreference, setSettingsOpen, setSettingsTab, setSummaryStatus, startLocalAIChat, summaryLoadingRef, uiOverlayStore, undoAnswered, undoRoomID, workspaceGenerationRef } = app
 
   function runMenuAction(action: string) {
     if (hasOpenDialog()) return
@@ -26,9 +26,7 @@ export function useMenuActions(app: ReturnType<typeof useWorkspaceEffects>) {
     switch (action) {
       case 'quick-switch':
         if (roomsRef.current.length > 0) {
-          setQuickSwitcherQuery('')
-          setQuickSwitcherIndex(0)
-          setQuickSwitcherOpen(true)
+          uiOverlayStore.openQuickSwitcher()
         }
         return
       case 'room-search':

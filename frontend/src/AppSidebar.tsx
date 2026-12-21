@@ -1,4 +1,5 @@
 import { memo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Archive, ArchiveRestore, Bell, BellOff, Check, CircleDot, MessageCircleMore, Pencil, Reply, Search, Settings, Sparkles, Star, Trash2, X, Plus } from 'lucide-react'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { InviteList } from './RoomMembership'
@@ -15,6 +16,7 @@ import { getVolatileAIDraft } from './volatileAIDrafts'
 import { ContextMenu } from './ContextMenu'
 
 const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
+  const { t } = useTranslation()
   const { answeredShortcut, applyBulkRoomAction, clearRoomSelection, deleteLocalAIChat, getRoomContextMenuState, handleMarkAnsweredKeyDown, localAIChatList, localAIDeleteArmedID, markRoomAnswered, markRoomRead, markRoomUnread, selectLocalAIChat, setLocalAIDeleteArmedID, setLocalAIRenameDraft, setPreference, setRoomArchived, setRoomContextMenu, uiOverlayStore } = useSessionRooms()
   const roomContextMenu = useRoomContextMenu(uiOverlayStore)
   if (!roomContextMenu) return null
@@ -28,21 +30,21 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           // Seed the raw title so an untitled chat is not renamed to the "Untitled chat" placeholder.
           setLocalAIRenameDraft(localAIChatList.chats.find((chat) => chat.id === contextMenuChatID)?.title ?? '')
         }}>
-          <Pencil size={15} /><span>Rename chat</span>
+          <Pencil size={15} /><span>{t('sidebar.renameChat')}</span>
         </button>
-        <button type="button" role="menuitem" aria-keyshortcuts="Control+Shift+G Meta+Shift+G" title={`${contextMenuLocalAIInAll ? 'Remove from' : 'Add to'} All rooms (Ctrl / ⌘ + Shift + G)`} onClick={() => {
+        <button type="button" role="menuitem" aria-keyshortcuts="Control+Shift+G Meta+Shift+G" title={`${contextMenuLocalAIInAll ? t('sidebar.removeFromAllRooms') : t('sidebar.addToAllRooms')} (Ctrl / ⌘ + Shift + G)`} onClick={() => {
           setRoomContextMenu(null)
           const preferenceKey = localAIIncludeInAllPreference(contextMenuChatID)
           void setPreference(preferenceKey, !contextMenuLocalAIInAll)
         }}>
-          <MessageCircleMore size={15} /><span>{contextMenuLocalAIInAll ? 'Remove from All rooms' : 'Add to All rooms'}</span><kbd aria-hidden="true">{primaryShiftShortcutLabel('G')}</kbd>
+          <MessageCircleMore size={15} /><span>{contextMenuLocalAIInAll ? t('sidebar.removeFromAllRooms') : t('sidebar.addToAllRooms')}</span><kbd aria-hidden="true">{primaryShiftShortcutLabel('G')}</kbd>
         </button>
         <button type="button" role="menuitem" onClick={() => {
           setRoomContextMenu(null)
           clearRoomSelection()
           void setPreference(localAIFavoritePreference(contextMenuChatID), !contextMenuLocalAIRoom.favorite)
         }}>
-          <Star size={15} /><span>{contextMenuLocalAIRoom.favorite ? 'Remove from Favorites' : 'Add to Favorites'}</span>
+          <Star size={15} /><span>{contextMenuLocalAIRoom.favorite ? t('workspaceHeader.removeFavorite') : t('workspaceHeader.addFavorite')}</span>
         </button>
         <div className="context-menu-separator" role="separator" />
         <button type="button" role="menuitem" className="is-danger" onClick={() => {
@@ -55,13 +57,13 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           setLocalAIDeleteArmedID('')
           void deleteLocalAIChat(contextMenuChatID)
         }}>
-          <Trash2 size={15} /><span>{localAIDeleteArmedID === contextMenuChatID ? 'Confirm delete' : 'Delete chat'}</span>
+          <Trash2 size={15} /><span>{localAIDeleteArmedID === contextMenuChatID ? t('sidebar.confirmDelete') : t('sidebar.deleteChat')}</span>
         </button>
       </ContextMenu>}
       {contextMenuChatID === null && <ContextMenu x={roomContextMenu.x} y={roomContextMenu.y}>
-        {contextMenuIsBulk && <div className="context-menu-meta">{contextMenuRooms.length} chats selected</div>}
-        {contextMenuNeedsReplyAddCount > 0 && <button type="button" role="menuitem" aria-keyshortcuts="N" title="Add to Needs reply (N)" onClick={() => void applyBulkRoomAction('needs-reply', contextMenuNeedsReplyAddRooms)}>
-          <Reply size={15} /><span>{contextMenuIsBulk ? `Add ${contextMenuNeedsReplyAddCount} to Needs reply` : 'Add to Needs reply'}</span><kbd aria-hidden="true">N</kbd>
+        {contextMenuIsBulk && <div className="context-menu-meta">{t('sidebar.chatsSelected', { count: contextMenuRooms.length })}</div>}
+        {contextMenuNeedsReplyAddCount > 0 && <button type="button" role="menuitem" aria-keyshortcuts="N" title={`${t('sidebar.addToNeedsReply')} (N)`} onClick={() => void applyBulkRoomAction('needs-reply', contextMenuNeedsReplyAddRooms)}>
+          <Reply size={15} /><span>{contextMenuIsBulk ? t('sidebar.addManyToNeedsReply', { count: contextMenuNeedsReplyAddCount }) : t('sidebar.addToNeedsReply')}</span><kbd aria-hidden="true">N</kbd>
         </button>}
         {contextMenuRooms.some((room) => isNeedsReplyRoom(room)) && <button type="button" role="menuitem" aria-keyshortcuts={answeredShortcut} onClick={() => contextMenuIsBulk ? void applyBulkRoomAction('answered', contextMenuRooms) : void markRoomAnswered(roomContextMenu.roomID)} onKeyDown={(event) => {
           if (!contextMenuIsBulk) {
@@ -73,20 +75,20 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           event.stopPropagation()
           void applyBulkRoomAction('answered', contextMenuRooms)
         }}>
-          <Check size={15} /><span>{contextMenuIsBulk ? `Remove ${contextMenuRooms.length} from Needs reply` : 'Remove from Needs reply'}</span><kbd aria-hidden="true">{answeredShortcut}</kbd>
+          <Check size={15} /><span>{contextMenuIsBulk ? t('sidebar.removeManyFromNeedsReply', { count: contextMenuRooms.length }) : t('sidebar.removeFromNeedsReply')}</span><kbd aria-hidden="true">{answeredShortcut}</kbd>
         </button>}
         {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="U" title="Toggle room unread (U)" onClick={() => {
           if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuHasUnread ? 'read' : 'unread', contextMenuRooms)
           else void (contextMenuHasUnread ? markRoomRead(roomContextMenu.roomID) : markRoomUnread(roomContextMenu.roomID))
         }}>
-          {contextMenuHasUnread ? <><Check size={15} /><span>{contextMenuIsBulk ? `Mark ${contextMenuRooms.length} chats read` : 'Mark room read'}</span></> : <><CircleDot size={15} /><span>{contextMenuIsBulk ? `Mark ${contextMenuRooms.length} chats unread` : 'Mark room unread'}</span></>}<kbd aria-hidden="true">U</kbd>
+          {contextMenuHasUnread ? <><Check size={15} /><span>{contextMenuIsBulk ? t('sidebar.markManyRead', { count: contextMenuRooms.length }) : t('sidebar.markRoomRead')}</span></> : <><CircleDot size={15} /><span>{contextMenuIsBulk ? t('sidebar.markManyUnread', { count: contextMenuRooms.length }) : t('sidebar.markRoomUnread')}</span></>}<kbd aria-hidden="true">U</kbd>
         </button>}
         {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="A" title="Archive or restore room (A)" onClick={() => {
           if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuNeedsArchive ? 'archive' : 'restore', contextMenuRooms)
           else void setRoomArchived(roomContextMenu.roomID, contextMenuNeedsArchive)
         }}>
           {contextMenuNeedsArchive ? <Archive size={15} /> : <ArchiveRestore size={15} />}
-          <span>{contextMenuIsBulk ? `${contextMenuNeedsArchive ? 'Archive' : 'Restore'} ${contextMenuRooms.length} chats` : contextMenuNeedsArchive ? 'Archive room' : 'Restore room'}</span><kbd aria-hidden="true">A</kbd>
+          <span>{contextMenuIsBulk ? t(contextMenuNeedsArchive ? 'sidebar.archiveMany' : 'sidebar.restoreMany', { count: contextMenuRooms.length }) : t(contextMenuNeedsArchive ? 'sidebar.archiveRoom' : 'sidebar.restoreRoom')}</span><kbd aria-hidden="true">A</kbd>
         </button>}
         {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="F" title="Toggle favorite (F)" onClick={() => {
           if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuNeedsFavorite ? 'favorite' : 'unfavorite', contextMenuRooms)
@@ -97,11 +99,11 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           }
         }}>
           <Star size={15} fill={contextMenuNeedsFavorite ? 'none' : 'currentColor'} />
-          <span>{contextMenuIsBulk ? `${contextMenuNeedsFavorite ? 'Add' : 'Remove'} ${contextMenuRooms.length} ${contextMenuNeedsFavorite ? 'to' : 'from'} Favorites` : contextMenuNeedsFavorite ? 'Add to Favorites' : 'Remove from Favorites'}</span><kbd aria-hidden="true">F</kbd>
+          <span>{contextMenuIsBulk ? t(contextMenuNeedsFavorite ? 'sidebar.addManyFavorites' : 'sidebar.removeManyFavorites', { count: contextMenuRooms.length }) : t(contextMenuNeedsFavorite ? 'workspaceHeader.addFavorite' : 'workspaceHeader.removeFavorite')}</span><kbd aria-hidden="true">F</kbd>
         </button>}
         {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="M" title="Mute or unmute notifications (M)" onClick={() => void applyBulkRoomAction(contextMenuNeedsMute ? 'mute' : 'unmute', contextMenuRooms)}>
           {contextMenuNeedsMute ? <BellOff size={15} /> : <Bell size={15} />}
-          <span>{contextMenuIsBulk ? `${contextMenuNeedsMute ? 'Mute' : 'Unmute'} notifications for ${contextMenuRooms.length} chats` : contextMenuNeedsMute ? 'Mute notifications' : 'Unmute notifications'}</span><kbd aria-hidden="true">M</kbd>
+          <span>{contextMenuIsBulk ? t(contextMenuNeedsMute ? 'sidebar.muteManyNotifications' : 'sidebar.unmuteManyNotifications', { count: contextMenuRooms.length }) : t(contextMenuNeedsMute ? 'sidebar.muteNotifications' : 'sidebar.unmuteNotifications')}</span><kbd aria-hidden="true">M</kbd>
         </button>}
       </ContextMenu>}
     </>
@@ -112,6 +114,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   sidebarWidth: number | null
   onSidebarWidthChange: (width: number) => void
 }) {
+  const { t } = useTranslation()
   const app = useSessionRooms()
   const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, roomSearchSummary, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setPreference, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
   const { aiEnabled, aiReplyDraftBatch, aiSuggestionBatch, busy, cancelAIDraftBatch, cancelAISuggestionBatch, hasEditTarget, generateNeedsReplyDrafts, generateUnansweredSuggestions, volatileAIDrafts } = app
@@ -162,34 +165,34 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
     const activate = () => activateRoomFilterSection(id, roomFilterActions)
     switch (id) {
       case 'all':
-        return <button type="button" className={isAllFilterActive ? 'is-active' : ''} aria-label="All" aria-pressed={isAllFilterActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+A Meta+Shift+A`} title={`All rooms (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + A)`} onClick={activate}><span className="filter-symbol"><MessageCircleMore size={14} /></span><span className="filter-label">All</span></button>
+        return <button type="button" className={isAllFilterActive ? 'is-active' : ''} aria-label={t('sidebar.filterAll')} aria-pressed={isAllFilterActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+A Meta+Shift+A`} title={`${t('navigation.allRooms')} (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + A)`} onClick={activate}><span className="filter-symbol"><MessageCircleMore size={14} /></span><span className="filter-label">{t('sidebar.filterAll')}</span></button>
       case 'needs-reply':
         return (
-          <button type="button" className={isNeedsReplyActive ? 'is-active' : ''} aria-label="Needs reply" aria-pressed={isNeedsReplyActive} aria-keyshortcuts={`Control+${position} Meta+${position} ${answeredShortcut} Control+Shift+U Meta+Shift+U`} title={`Needs reply (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + U; ${answeredShortcut} marks answered)`} onClick={activate} onKeyDown={(event) => handleMarkAnsweredKeyDown(event, selectedRoomID)}>
-            <span className="filter-symbol"><CircleDot size={14} /></span><span className="filter-label">Needs reply</span>{needsReplyCount > 0 && <span className="filter-count">{needsReplyCount}</span>}
+          <button type="button" className={isNeedsReplyActive ? 'is-active' : ''} aria-label={t('navigation.needsReply')} aria-pressed={isNeedsReplyActive} aria-keyshortcuts={`Control+${position} Meta+${position} ${answeredShortcut} Control+Shift+U Meta+Shift+U`} title={`${t('navigation.needsReply')} (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + U; ${answeredShortcut} marks answered)`} onClick={activate} onKeyDown={(event) => handleMarkAnsweredKeyDown(event, selectedRoomID)}>
+            <span className="filter-symbol"><CircleDot size={14} /></span><span className="filter-label">{t('navigation.needsReply')}</span>{needsReplyCount > 0 && <span className="filter-count">{needsReplyCount}</span>}
           </button>
         )
       case 'ai':
-        return <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label="AI chats" aria-pressed={roomScope === 'local-ai'} aria-keyshortcuts={`Control+${position} Meta+${position}`} title={`Private AI chats (Ctrl / ⌘ + ${position})`} onClick={activate}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">AI</span></button>
+        return <button type="button" className={roomScope === 'local-ai' ? 'is-active' : ''} aria-label={t('sidebar.filterAIChats')} aria-pressed={roomScope === 'local-ai'} aria-keyshortcuts={`Control+${position} Meta+${position}`} title={`${t('sidebar.filterAIChats')} (Ctrl / ⌘ + ${position})`} onClick={activate}><span className="filter-symbol"><Sparkles size={14} /></span><span className="filter-label">{t('sidebar.filterAI')}</span></button>
       case 'archive':
-        return <button type="button" className={roomScope === 'archived' ? 'is-active' : ''} aria-label="Archived rooms" aria-pressed={roomScope === 'archived'} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+H Meta+Shift+H`} title={`Archived rooms (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + H)`} onClick={activate}><span className="filter-symbol"><Archive size={14} /></span><span className="filter-label">Archive</span></button>
+        return <button type="button" className={roomScope === 'archived' ? 'is-active' : ''} aria-label={t('sidebar.filterArchivedRooms')} aria-pressed={roomScope === 'archived'} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+H Meta+Shift+H`} title={`${t('sidebar.filterArchivedRooms')} (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + H)`} onClick={activate}><span className="filter-symbol"><Archive size={14} /></span><span className="filter-label">{t('sidebar.filterArchive')}</span></button>
       case 'unanswered':
-        return <button type="button" className={`room-refinement-chip${isUnansweredActive ? ' is-active' : ''}`} aria-label="Unanswered rooms" aria-pressed={isUnansweredActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+R Meta+Shift+R`} title={`Unanswered rooms (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + R)`} onClick={activate}><span className="filter-symbol"><Reply size={14} /></span><span className="filter-label">Unanswered</span></button>
+        return <button type="button" className={`room-refinement-chip${isUnansweredActive ? ' is-active' : ''}`} aria-label={t('sidebar.filterUnansweredRooms')} aria-pressed={isUnansweredActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+R Meta+Shift+R`} title={`${t('sidebar.filterUnansweredRooms')} (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + R)`} onClick={activate}><span className="filter-symbol"><Reply size={14} /></span><span className="filter-label">{t('navigation.unanswered')}</span></button>
       case 'favorites':
-        return <button type="button" className={`room-refinement-chip${isFavoriteActive ? ' is-active' : ''}`} aria-label="Favorite rooms" aria-pressed={isFavoriteActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+F Meta+Shift+F`} title={`Favorites (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + F)`} onClick={activate}><span className="filter-symbol"><Star size={14} /></span><span className="filter-label">Favorites</span></button>
+        return <button type="button" className={`room-refinement-chip${isFavoriteActive ? ' is-active' : ''}`} aria-label={t('sidebar.filterFavoriteRooms')} aria-pressed={isFavoriteActive} aria-keyshortcuts={`Control+${position} Meta+${position} Control+Shift+F Meta+Shift+F`} title={`${t('navigation.favorites')} (Ctrl / ⌘ + ${position}; Ctrl / ⌘ + Shift + F)`} onClick={activate}><span className="filter-symbol"><Star size={14} /></span><span className="filter-label">{t('navigation.favorites')}</span></button>
     }
   }
   const roomEmpty = search.trim()
     ? roomSearchSummary.pending
-      ? { title: 'Searching messages…', detail: 'Rooms with matching messages will appear here.', icon: Search }
-      : { title: 'No matching rooms', detail: 'Try a different name, message text, or clear your search.', icon: Search }
+      ? { title: t('sidebar.emptySearchingTitle'), detail: t('sidebar.emptySearchingDetail'), icon: Search }
+      : { title: t('sidebar.emptyNoMatchesTitle'), detail: t('sidebar.emptyNoMatchesDetail'), icon: Search }
     : roomScope === 'archived'
-      ? { title: 'No archived rooms', detail: 'Rooms you archive will appear here.', icon: Archive }
+      ? { title: t('sidebar.emptyArchivedTitle'), detail: t('sidebar.emptyArchivedDetail'), icon: Archive }
       : roomScope === 'local-ai'
-        ? { title: 'No private model chats yet', detail: 'Start a new chat to save it here.', icon: Sparkles }
+        ? { title: t('sidebar.emptyAITitle'), detail: t('sidebar.emptyAIDetail'), icon: Sparkles }
         : listRooms.length === 0
-          ? { title: 'No rooms yet', detail: 'New conversations will appear here.', icon: MessageCircleMore }
-          : { title: 'No rooms match these filters', detail: 'Switch to All to see your rooms.', icon: MessageCircleMore }
+          ? { title: t('sidebar.emptyRoomsTitle'), detail: t('sidebar.emptyRoomsDetail'), icon: MessageCircleMore }
+          : { title: t('sidebar.emptyFilteredTitle'), detail: t('sidebar.emptyFilteredDetail'), icon: MessageCircleMore }
   const EmptyIcon = roomEmpty.icon
   return (
     <aside className="sidebar">
@@ -197,11 +200,11 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
       <div className="sidebar-titlebar" aria-hidden="true" style={{ '--wails-draggable': 'drag' } as React.CSSProperties} />
       <ConnectionStatusBanner problem={connectionProblem} pendingEvents={app.snapshot.pendingEvents ?? 0} />
       {!app.snapshot.syncReady && !connectionProblem && app.snapshot.connectionState !== 'offline' && (
-        <div className="connection-banner" role="status">Syncing your Matrix chats...</div>
+        <div className="connection-banner" role="status">{t('sidebar.syncing')}</div>
       )}
       <>
         <div className={`room-search-row${search ? ' has-query' : ''}`}>
-          <label className="room-search" title="Find a room">
+          <label className="room-search" title={t('sidebar.findRoom')}>
             <Search size={14} aria-hidden="true" />
             <input
               ref={roomSearchInputRef}
@@ -212,15 +215,15 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
                 if (search) setSearch('')
                 else event.currentTarget.blur()
               }}
-              placeholder="Search rooms and messages"
-              aria-label="Find a room"
+              placeholder={t('sidebar.searchPlaceholder')}
+              aria-label={t('sidebar.findRoom')}
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="off"
             />
-            {search && <button type="button" aria-label="Clear room search" title="Clear room search" onClick={() => { setSearch(''); roomSearchInputRef.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
+            {search && <button type="button" aria-label={t('sidebar.clearRoomSearch')} title={t('sidebar.clearRoomSearch')} onClick={() => { setSearch(''); roomSearchInputRef.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
           </label>
-          <div className="room-filters" role="group" aria-label="Filter rooms">
+          <div className="room-filters" role="group" aria-label={t('sidebar.filterRooms')}>
             {roomFilterOrder.map((id, index) => (
               <span
                 key={id}
@@ -254,19 +257,19 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
               </span>
             ))}
           </div>
-          <button className="sidebar-icon" type="button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
+          <button className="sidebar-icon" type="button" aria-label={t('common.settings')} title={t('common.settings')} onClick={() => setSettingsOpen(true)}>
             <Settings size={14} />
           </button>
         </div>
         {menuFilter === 'all' && <InviteList invites={snapshot.invites ?? []} busyRoomID={inviteBusyRoomID} onAccept={(invite) => void acceptInvite(invite)} onDecline={(invite) => void declineInvite(invite)} />}
         {roomScope === 'local-ai' && (
-          <button className="local-ai-new-chat" type="button" title="New private chat (Ctrl / ⌘ + Shift + M)" onClick={() => startLocalAIChat()}>
+          <button className="local-ai-new-chat" type="button" title={`${t('sidebar.newPrivateChat')} (Ctrl / ⌘ + Shift + M)`} onClick={() => startLocalAIChat()}>
             <Plus size={14} aria-hidden="true" />
-            <span>New private chat</span>
+            <span>{t('sidebar.newPrivateChat')}</span>
             <kbd aria-hidden="true">{primaryModifierLabel()}⇧M</kbd>
           </button>
         )}
-        <div className="room-section-label">{roomScope !== 'all' && <span>{roomScope === 'archived' ? 'ARCHIVED' : 'AI CHATS'}</span>}<span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{aiSuggestionBatch.notice && <span className="room-section-notice" role="status">{aiSuggestionBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running' || aiSuggestionBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}{roomScope === 'all' && roomRefinements.unanswered && <button className="room-archive-all" type="button" aria-label={aiSuggestionBatch.status === 'running' ? `Generating AI suggested replies, ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total} complete` : 'Generate AI suggested replies'} title={suggestionBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiSuggestionBatch.status === 'running' || aiReplyDraftBatch.status === 'running'} onClick={() => void generateUnansweredSuggestions()}><Sparkles size={13} /></button>}</span></div>
+        <div className="room-section-label">{roomScope !== 'all' && <span>{roomScope === 'archived' ? t('sidebar.sectionArchived') : t('sidebar.sectionAIChats')}</span>}<span className="room-section-actions">{aiReplyDraftBatch.notice && <span className="room-section-notice" role="status">{aiReplyDraftBatch.notice}</span>}{aiSuggestionBatch.notice && <span className="room-section-notice" role="status">{aiSuggestionBatch.notice}</span>}{roomScope === 'all' && roomRefinements.needsReply && <button className="room-archive-all" type="button" aria-label={aiReplyDraftBatch.status === 'running' ? `Generating AI reply drafts, ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total} complete` : 'Generate AI reply drafts'} title={draftBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiReplyDraftBatch.status === 'running' || aiSuggestionBatch.status === 'running'} onClick={() => void generateNeedsReplyDrafts()}><Sparkles size={13} /></button>}{roomScope === 'all' && roomRefinements.unanswered && <button className="room-archive-all" type="button" aria-label={aiSuggestionBatch.status === 'running' ? `Generating AI suggested replies, ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total} complete` : 'Generate AI suggested replies'} title={suggestionBatchTitle} disabled={!aiEnabled || busy || hasEditTarget || aiSuggestionBatch.status === 'running' || aiReplyDraftBatch.status === 'running'} onClick={() => void generateUnansweredSuggestions()}><Sparkles size={13} /></button>}</span></div>
         {activeDraftBatch && (
           <div className="draft-progress">
             <div className="draft-progress-track" role="progressbar" aria-label={activeBatchLabel} aria-valuemin={0} aria-valuemax={activeBatchTotal} aria-valuenow={activeBatchCompleted} aria-valuetext={activeBatchValueText}>
@@ -278,10 +281,10 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
         )}
         {roomSearchSummary.active && (
           <div className="room-search-status" aria-live="polite">
-            <span>{roomSearchSummary.nameMatches} by name</span>
+            <span>{t('sidebar.byNameCount', { count: roomSearchSummary.nameMatches })}</span>
             <span aria-hidden="true">·</span>
-            <span>{roomSearchSummary.contentMatches} by conversation content</span>
-            {roomSearchSummary.pending && <span className="room-search-pending">Searching…</span>}
+            <span>{t('sidebar.byContentCount', { count: roomSearchSummary.contentMatches })}</span>
+            {roomSearchSummary.pending && <span className="room-search-pending">{t('sidebar.searchingShort')}</span>}
           </div>
         )}
         <VirtualRoomList

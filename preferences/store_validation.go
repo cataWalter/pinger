@@ -7,6 +7,7 @@ import (
 	"fmt"
 	_ "github.com/mattn/go-sqlite3"
 	"strings"
+	"time"
 )
 
 // readPreferenceRaw returns the stored JSON for one preference inside tx.
@@ -261,6 +262,61 @@ func (s *Store) DeleteAccountsExcept(keepAccountID string) (int, error) {
 	if deleted == 0 {
 		return 0, nil
 	}
+	revision, err := bumpPreferenceRevision(tx)
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("commit account preference cleanup: %w", err)
+	}
+	s.markRevision(revision)
+	s.publish(Change{Revision: revision})
+	return int(deleted), nil
+}
+
+// PromoteAccount makes toAccountID's account-scoped preferences a copy of fromAccountID's: it discards the
+// destination's existing preferences, moves the source's, and records migrationName in the same transaction.
+// The move therefore runs once even if the process stops right after it. It returns false when migrationName
+// has already completed, and it clears the destination even when the source has no preferences.
+func (s *Store) PromoteAccount(fromAccountID, toAccountID, migrationName string) (bool, error) {
+	if fromAccountID == toAccountID {
+		return false, errors.New("cannot promote an account onto itself")
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return false, fmt.Errorf("begin account preference promotion: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var completed int
+	if err := tx.QueryRow("SELECT COUNT(*) FROM preference_migrations WHERE name = ?", migrationName).Scan(&completed); err != nil {
+		return false, fmt.Errorf("check account preference promotion: %w", err)
+	}
+	if completed > 0 {
+		return false, nil
+	}
+	if _, err := tx.Exec("DELETE FROM preferences WHERE scope = ? AND account_id = ?", AccountScope, toAccountID); err != nil {
+		return false, fmt.Errorf("replace preferences of destination account: %w", err)
+	}
+	if _, err := tx.Exec("UPDATE preferences SET account_id = ? WHERE scope = ? AND account_id = ?", toAccountID, AccountScope, fromAccountID); err != nil {
+		return false, fmt.Errorf("move account preferences: %w", err)
+	}
+	if _, err := tx.Exec("INSERT INTO preference_migrations (name, completed_at) VALUES (?, ?)", migrationName, time.Now().UnixMilli()); err != nil {
+		return false, fmt.Errorf("record account preference promotion: %w", err)
+	}
+	revision, err := bumpPreferenceRevision(tx)
+	if err != nil {
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("commit account preference promotion: %w", err)
+	}
+	s.markRevision(revision)
+	s.publish(Change{Revision: revision})
+	return true, nil
+}
+
+// bumpPreferenceRevision advances the stored revision inside tx and returns the new value.
+func bumpPreferenceRevision(tx *sql.Tx) (int64, error) {
 	var revision int64
 	if err := tx.QueryRow("SELECT revision FROM preference_meta WHERE id = 1").Scan(&revision); err != nil {
 		return 0, fmt.Errorf("read preference revision: %w", err)
@@ -269,10 +325,5 @@ func (s *Store) DeleteAccountsExcept(keepAccountID string) (int, error) {
 	if _, err := tx.Exec("UPDATE preference_meta SET revision = ? WHERE id = 1", revision); err != nil {
 		return 0, fmt.Errorf("write preference revision: %w", err)
 	}
-	if err := tx.Commit(); err != nil {
-		return 0, fmt.Errorf("commit account preference cleanup: %w", err)
-	}
-	s.markRevision(revision)
-	s.publish(Change{Revision: revision})
-	return int(deleted), nil
+	return revision, nil
 }

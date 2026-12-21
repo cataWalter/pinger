@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Message, type Room } from '../bindings/mychat/desktop/models.js'
-import { useScheduledJobs } from './hooks/useScheduledJobs'
-import { type PcmVoiceCapture, type TimelineListHandle } from './appShared'
+import { type PcmVoiceCapture, type StagedDroppedFile, type TimelineListHandle } from './appShared'
 import { type SuggestedRepliesState } from './SuggestedRepliesPicker'
 import { type MatrixNotification, type PreferenceValues, type AIPanel, type AIStreamHandler, type LanguageTutorState, type ChatTranslationState, type TimelineMessageActions, type RoomButtonActions, preferenceString } from './appShared'
 import type { useShellState } from './useShellState'
@@ -9,7 +8,7 @@ import type { VolatileAIDraftState } from './volatileAIDrafts'
 import type { VolatileSuggestedRepliesState } from './volatileSuggestedReplies'
 
 export function useAuthFormState(app: ReturnType<typeof useShellState> & VolatileAIDraftState & VolatileSuggestedRepliesState) {
-  const { captureKind, scheduledNoticeTimerRef, selectedRoomID, snapshot, undoToastTimerRef, voiceCaptureStatus } = app
+  const { captureKind, selectedRoomID, snapshot, undoToastTimerRef, voiceCaptureStatus } = app
   const [audioInputDevices, setAudioInputDevices] = useState<MediaDeviceInfo[]>([])
   const [selectedAudioInputDeviceId, setSelectedAudioInputDeviceId] = useState<string>(preferenceString(snapshot?.preferences ?? {}, 'audio.input_device', ''))
   // The unread count is captured when a room opens, so the divider stays put after the room is marked read.
@@ -19,19 +18,6 @@ export function useAuthFormState(app: ReturnType<typeof useShellState> & Volatil
     if (element) unreadObserverRef.current?.observe(element)
   }, [])
   const [error, setError] = useState('')
-  const {
-    jobs: scheduledJobs,
-    setJobs: setScheduledJobs,
-    open: scheduledJobsOpen,
-    setOpen: setScheduledJobsOpen,
-    times: scheduledTimes,
-    setTimes: setScheduledTimes,
-    loading: scheduledLoading,
-    error: scheduledJobsError,
-    setError: setScheduledJobsError,
-    refresh: refreshScheduledJobs,
-    openDialog: openScheduledJobs,
-  } = useScheduledJobs()
   const selectedRoomRef = useRef('')
   const roomListRef = useRef<HTMLElement | null>(null)
   const editTargetRef = useRef<Message | null>(null)
@@ -53,7 +39,7 @@ export function useAuthFormState(app: ReturnType<typeof useShellState> & Volatil
   const currentUserIDRef = useRef('')
   const currentDisplayNameRef = useRef('')
   const triageBusyRef = useRef(false)
-  const stageDroppedFilesRef = useRef<(files: File[]) => void>(() => undefined)
+  const stageDroppedFilesRef = useRef<(files: (File | StagedDroppedFile)[]) => void>(() => undefined)
   const timelineRef = useRef<HTMLDivElement>(null)
   const timelineListRef = useRef<TimelineListHandle>(null)
   const timelineHeightBeforePrepend = useRef<number | null>(null)
@@ -88,8 +74,7 @@ export function useAuthFormState(app: ReturnType<typeof useShellState> & Volatil
     notificationBatchesRef.current.forEach((batch) => window.clearTimeout(batch.timer))
     repeatRemindersRef.current.forEach((timer) => window.clearTimeout(timer))
     if (undoToastTimerRef.current !== null) window.clearTimeout(undoToastTimerRef.current)
-    if (scheduledNoticeTimerRef.current !== null) window.clearTimeout(scheduledNoticeTimerRef.current)
-  }, [scheduledNoticeTimerRef, undoToastTimerRef])
+  }, [undoToastTimerRef])
   const attachmentInputRef = useRef<HTMLInputElement>(null)
   const voiceRecorderRef = useRef<MediaRecorder | null>(null)
   const voicePcmRef = useRef<PcmVoiceCapture | null>(null)
@@ -133,5 +118,5 @@ export function useAuthFormState(app: ReturnType<typeof useShellState> & Volatil
   const chatTranslationRequestRef = useRef(0)
   const quickSwitcherInputRef = useRef<HTMLInputElement>(null)
   const pendingSearchJumpRef = useRef<{ roomID: string; eventID: string; timelineCursor: number; context?: Message[] } | null>(null)
-  return { ...app, scheduledJobs, setScheduledJobs, scheduledJobsOpen, setScheduledJobsOpen, scheduledTimes, setScheduledTimes, scheduledLoading, scheduledJobsError, setScheduledJobsError, refreshScheduledJobs, openScheduledJobs, audioInputDevices, setAudioInputDevices, selectedAudioInputDeviceId, setSelectedAudioInputDeviceId, unreadMarker, setUnreadMarker, unreadObserverRef, observeUnreadDivider, error, setError, selectedRoomRef, roomListRef, editTargetRef, markRoomAnsweredRef, showRoomRef, preferencesRef, setPreferenceRef, automaticArchiveInFlightRef, roomsRef, roomSelectionAnchorRef, messagesRef, composeTextRef, composerEmojiControlRef, composerEmojiSelectionRef, selectedRoomIDRef, nativeNotificationsRef, lastReadEventByRoom, currentUserIDRef, currentDisplayNameRef, triageBusyRef, stageDroppedFilesRef, timelineRef, timelineListRef, timelineHeightBeforePrepend, stickToBottomRef, roomSwitchRef, pinnedScrollTopRef, timelineResizeObserverRef, startingDirectChatRef, pendingReactionsRef, reactionErrorRef, timelineMessageActionsRef, roomButtonActionsRef, notificationBatchesRef, repeatRemindersRef, attachmentInputRef, voiceRecorderRef, voicePcmRef, voiceChunksRef, voiceStreamRef, voiceRoomIDRef, voiceTimeoutRef, videoPreviewRef, voiceRecordingActive, videoRecordingActive, captureNoun, roomSearchInputRef, menuActionRef, composerInputRef, aiPanel, setAIPanel, languageTutorState, setLanguageTutorState, languageTutorRequestRef, suggestedReplies, setSuggestedReplies, suggestedRepliesRequestRef, imageSendRun, setImageSendRun, generatedImageReview, setGeneratedImageReview, chatTranslation, setChatTranslation, activeAIRequestRef, stoppedAIRequestRef, aiStreamHandlersRef, chatTranslationAIRequestRef, chatTranslationRequestRef, quickSwitcherInputRef, pendingSearchJumpRef }
+  return { ...app, audioInputDevices, setAudioInputDevices, selectedAudioInputDeviceId, setSelectedAudioInputDeviceId, unreadMarker, setUnreadMarker, unreadObserverRef, observeUnreadDivider, error, setError, selectedRoomRef, roomListRef, editTargetRef, markRoomAnsweredRef, showRoomRef, preferencesRef, setPreferenceRef, automaticArchiveInFlightRef, roomsRef, roomSelectionAnchorRef, messagesRef, composeTextRef, composerEmojiControlRef, composerEmojiSelectionRef, selectedRoomIDRef, nativeNotificationsRef, lastReadEventByRoom, currentUserIDRef, currentDisplayNameRef, triageBusyRef, stageDroppedFilesRef, timelineRef, timelineListRef, timelineHeightBeforePrepend, stickToBottomRef, roomSwitchRef, pinnedScrollTopRef, timelineResizeObserverRef, startingDirectChatRef, pendingReactionsRef, reactionErrorRef, timelineMessageActionsRef, roomButtonActionsRef, notificationBatchesRef, repeatRemindersRef, attachmentInputRef, voiceRecorderRef, voicePcmRef, voiceChunksRef, voiceStreamRef, voiceRoomIDRef, voiceTimeoutRef, videoPreviewRef, voiceRecordingActive, videoRecordingActive, captureNoun, roomSearchInputRef, menuActionRef, composerInputRef, aiPanel, setAIPanel, languageTutorState, setLanguageTutorState, languageTutorRequestRef, suggestedReplies, setSuggestedReplies, suggestedRepliesRequestRef, imageSendRun, setImageSendRun, generatedImageReview, setGeneratedImageReview, chatTranslation, setChatTranslation, activeAIRequestRef, stoppedAIRequestRef, aiStreamHandlersRef, chatTranslationAIRequestRef, chatTranslationRequestRef, quickSwitcherInputRef, pendingSearchJumpRef }
 }

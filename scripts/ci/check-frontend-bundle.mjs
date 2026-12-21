@@ -3,9 +3,9 @@ import { gzipSync } from 'node:zlib'
 
 const rawBudget = 2_220_000
 const gzipBudget = 630_000
-// Lazy Ogg Opus decoder, including the multichannel build; loads only for voice notes that need it.
-const oggOpusRawBudget = 4_400_000
-const oggOpusGzipBudget = 3_500_000
+// Lazy Ogg Opus decoder (without unused ML speech enhancement WASM); loads only for voice notes that need it.
+const oggOpusRawBudget = 200_000
+const oggOpusGzipBudget = 120_000
 const assetsDirectory = new URL('../../frontend/dist/assets/', import.meta.url)
 const entries = await readdir(assetsDirectory, { withFileTypes: true })
 const bundleFiles = entries.filter((entry) => entry.isFile() && /\.(?:css|js)$/.test(entry.name))

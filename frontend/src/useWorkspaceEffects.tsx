@@ -160,9 +160,13 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
       }
     })
     const unsubscribeFilesDropped = Events.On('matrix:files-dropped', (event: { data: unknown }) => {
-      const dropped = (event.data as { files?: { name: string; type: string; data: string }[] } | undefined)?.files ?? []
+      const dropped = (event.data as { files?: Array<{ token?: string; name: string; type: string; size?: number; previewUrl?: string; data?: string }> } | undefined)?.files ?? []
       if (active && dropped.length > 0) {
-        stageDroppedFilesRef.current(dropped.map((item) => new File([base64ToBytes(item.data)], item.name, { type: item.type })))
+        stageDroppedFilesRef.current(dropped.map((item) => (
+          item.token
+            ? item
+            : new File([base64ToBytes(item.data ?? '')], item.name, { type: item.type })
+        )))
       }
     })
     AppService.Snapshot()

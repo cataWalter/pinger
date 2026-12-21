@@ -24,6 +24,7 @@ type desktopShell struct {
 	tray            *application.SystemTray
 	icons           trayIconVariants
 	menus           *applicationMenus
+	windowGeometry  *windowGeometryTracker
 	trayHasUnread   atomic.Bool
 	trayDarkMode    atomic.Bool
 	needsReplyCount atomic.Int64
@@ -151,7 +152,21 @@ func closeHidesToTray(values map[string]any) bool {
 }
 
 func (s *desktopShell) wireWindowHooks() {
+	s.windowGeometry = newWindowGeometryTracker(s.service.preferenceValues(), func(encoded string) error {
+		if s.service.sharedPreferences == nil {
+			return nil
+		}
+		return s.service.sharedPreferences.SetGlobal(windowGeometryPreferenceKey, encoded)
+	})
+	captureDebounced := func(_ *application.WindowEvent) {
+		s.windowGeometry.capture(s.window, false)
+	}
+	s.window.OnWindowEvent(events.Common.WindowDidResize, captureDebounced)
+	s.window.OnWindowEvent(events.Common.WindowDidMove, captureDebounced)
+	s.window.OnWindowEvent(events.Common.WindowMaximise, captureDebounced)
+	s.window.OnWindowEvent(events.Common.WindowUnMaximise, captureDebounced)
 	s.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+		s.windowGeometry.capture(s.window, true)
 		values := s.service.preferenceValues()
 		if quitOnClose, _ := values["window.quit_on_close"].(bool); quitOnClose {
 			s.app.Quit()
@@ -171,11 +186,11 @@ func (s *desktopShell) wireWindowHooks() {
 			return
 		}
 		go func() {
-			files, readErr := readDroppedFiles(paths)
+			files, stageErr := s.service.stagedDrops.Stage(paths)
 			if len(files) > 0 {
 				s.app.Event.Emit(droppedFilesEventName, map[string]any{"files": files})
 			}
-			s.emitHostError(readErr)
+			s.emitHostError(stageErr)
 		}()
 	})
 }

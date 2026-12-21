@@ -81,6 +81,76 @@ func (handler mediaAssetHandler) uploadAttachment(w http.ResponseWriter, r *http
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (handler mediaAssetHandler) serveStagedDroppedFile(w http.ResponseWriter, r *http.Request, segments []string) {
+	setMediaSecurityHeaders(w)
+	w.Header().Set("Cache-Control", "no-store")
+	if handler.stagedDrops == nil {
+		http.NotFound(w, r)
+		return
+	}
+	token := segments[0]
+	switch {
+	case len(segments) == 1 && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		file, info, declaredMIME, err := handler.stagedDrops.OpenPreview(token)
+		if err != nil {
+			if errors.Is(err, errStagedFileNotFound) {
+				http.NotFound(w, r)
+				return
+			}
+			http.Error(w, "staged file unavailable", http.StatusBadRequest)
+			return
+		}
+		defer func() { _ = file.Close() }()
+		contentType, err := mediaAssetContentType(file, declaredMIME)
+		if err != nil {
+			http.Error(w, "staged file could not be read", http.StatusInternalServerError)
+			return
+		}
+		safeType, forceAttachment := sanitizeMediaAssetContentType(contentType)
+		w.Header().Set("Content-Type", safeType)
+		if forceAttachment {
+			w.Header().Set("Content-Disposition", "attachment")
+		}
+		http.ServeContent(w, r, info.Name(), info.ModTime(), file)
+	case len(segments) == 1 && r.Method == http.MethodDelete:
+		handler.stagedDrops.Delete(token)
+		w.WriteHeader(http.StatusNoContent)
+	case len(segments) == 3 && segments[1] == "send" && r.Method == http.MethodPost:
+		roomID, err := url.PathUnescape(segments[2])
+		if err != nil || !validMediaAssetSegment(roomID) {
+			http.Error(w, "malformed room ID", http.StatusBadRequest)
+			return
+		}
+		filename, data, err := handler.stagedDrops.Read(token)
+		if err != nil {
+			if errors.Is(err, errStagedFileNotFound) {
+				http.NotFound(w, r)
+				return
+			}
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		defer clear(data)
+		if len(data) == 0 {
+			http.Error(w, "attachment is empty", http.StatusBadRequest)
+			return
+		}
+		if handler.sendAttachmentFn == nil {
+			http.Error(w, "Matrix service unavailable", http.StatusInternalServerError)
+			return
+		}
+		if err = handler.sendAttachmentFn(r.Context(), roomID, safeDownloadName(filename), data, false, false, 0); err != nil {
+			log.Printf("send staged Matrix attachment: %v", err)
+			http.Error(w, "attachment upload failed", http.StatusInternalServerError)
+			return
+		}
+		handler.stagedDrops.Delete(token)
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
 func parseMediaAssetPath(escapedPath string) (source, roomID, eventID string, err error) {
 	if !strings.HasPrefix(escapedPath, mediaAssetPathPrefix) {
 		return "", "", "", errors.New("media URL has no media prefix")
@@ -109,6 +179,50 @@ func validMediaAssetSegment(value string) bool {
 		}
 	}
 	return true
+}
+
+var safeInlineMediaTypes = map[string]struct{}{
+	"image/avif":               {},
+	"image/bmp":                {},
+	"image/gif":                {},
+	"image/heic":               {},
+	"image/heif":               {},
+	"image/jpeg":               {},
+	"image/png":                {},
+	"image/tiff":               {},
+	"image/vnd.microsoft.icon": {},
+	"image/webp":               {},
+	"image/x-icon":             {},
+	"audio/aac":                {},
+	"audio/flac":               {},
+	"audio/mp3":                {},
+	"audio/mp4":                {},
+	"audio/mpeg":               {},
+	"audio/ogg":                {},
+	"audio/opus":               {},
+	"audio/wav":                {},
+	"audio/webm":               {},
+	"audio/x-m4a":              {},
+	"video/mp2t":               {},
+	"video/mp4":                {},
+	"video/ogg":                {},
+	"video/quicktime":          {},
+	"video/webm":               {},
+	"video/x-matroska":         {},
+}
+
+// sanitizeMediaAssetContentType permits only passive raster/audio/video types inline;
+// active or scriptable types (HTML, SVG, XML, JS, PDF, etc.) are forced to download as binary.
+func sanitizeMediaAssetContentType(raw string) (string, bool) {
+	parsed, _, err := mime.ParseMediaType(strings.TrimSpace(raw))
+	if err != nil {
+		return "application/octet-stream", true
+	}
+	normalized := strings.ToLower(matrix.NormalizeMediaType(parsed))
+	if _, ok := safeInlineMediaTypes[normalized]; ok {
+		return normalized, false
+	}
+	return "application/octet-stream", true
 }
 
 func mediaAssetContentType(file *os.File, declared string) (string, error) {

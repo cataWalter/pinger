@@ -1,0 +1,206 @@
+.settings-section>.settings-advanced {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-advanced-body>.settings-section {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.settings-dialog .setting-row, .settings-dialog .setting-toggle {
+  min-height: 48px;
+  padding: 10px 0;
+  color: var(--ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.settings-dialog .settings-group>.setting-row:last-child, .settings-dialog .settings-group>.setting-toggle:last-child {
+  border-bottom: 0;
+}
+
+.settings-dialog .setting-row strong {
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.settings-dialog .setting-row small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.settings-dialog .setting-row select, .settings-dialog .shortcut-input {
+  height: 36px;
+  color: var(--ink);
+  background: var(--canvas-warm);
+  border-color: var(--control-border);
+  font-size: 0.8125rem;
+}
+
+.settings-dialog .setting-toggle {
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.settings-dialog .setting-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-text);
+}
+
+.settings-search-results {
+  display: grid;
+  gap: 16px;
+}
+
+.settings-search-group h3 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-search-list {
+  display: grid;
+  gap: 6px;
+}
+
+.settings-search-result {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  color: var(--ink);
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.settings-search-result:hover, .settings-search-result:focus-visible {
+  background: var(--surface-hover);
+}
+
+.settings-search-result.is-best-match {
+  border-inline-start: 3px solid var(--accent-text);
+  padding-inline-start: 10px;
+}
+
+.settings-search-result mark {
+  padding: 0 2px;
+  color: inherit;
+  background: color-mix(in srgb, var(--accent-text) 22%, transparent);
+  border-radius: 3px;
+}
+
+.settings-search-result strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.settings-search-result small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+@media (min-width: 900px) and (min-height: 580px) {
+  .settings-dialog {
+    grid-template-columns: minmax(168px, 21%) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    border-radius: var(--radius-xl);
+  }
+
+  .settings-header, .settings-dialog > .settings-search {
+    grid-column: 1 / -1;
+  }
+
+  .settings-dialog > .settings-search {
+    margin-bottom: 14px;
+  }
+
+  .settings-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 12px 9px;
+    border-block-start: 1px solid var(--line);
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--line);
+    overflow: auto;
+  }
+
+  .settings-tabs button {
+    min-width: 0;
+    justify-content: flex-start;
+    padding-inline: 12px 9px;
+    border-radius: var(--radius-md);
+    text-align: start;
+  }
+
+  .settings-tabs svg {
+    display: block;
+  }
+
+  .settings-tab-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .settings-tabs button.is-active::after {
+    inset: 9px auto 9px 0;
+    width: 3px;
+    height: auto;
+  }
+
+  .settings-tab-count {
+    margin-inline-start: auto;
+  }
+
+  .settings-content {
+    border-block-start: 1px solid var(--line);
+    padding: 20px 24px 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .settings-scrim {
+    padding: 0;
+  }
+
+  .settings-dialog {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .settings-header {
+    padding: 14px 16px 0;
+  }
+
+  .settings-search {
+    margin: 10px 16px 0;
+  }
+
+  .settings-tabs {
+    padding: 0 12px;
+  }
+
+  .settings-content {
+    padding: 14px 12px 20px;
+  }
+
+  .settings-section {
+    padding: 16px 14px 14px;
+  }
+}

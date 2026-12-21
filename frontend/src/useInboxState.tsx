@@ -5,7 +5,7 @@ import { type Room } from '../bindings/mychat/desktop/models.js'
 import { DEFAULT_ACCENT_NAME, accentPaletteFor } from './accent'
 import { SYSTEM_THEME_NAME, themeIdForPreference } from './themes'
 import { isLocalAIRoomID, localAIChatIDFromRoomID, localAIChatToRoom, localAIFavoritePreference, localAIIncludeInAllPreference, localAIChatIcon, localAIRoomID } from './localAIChats'
-import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, rankQuickSwitcherRooms, ROOM_SEARCH_CONTENT_RANK, roomSearchRank, type RoomSearchSummary } from './appShared'
+import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, ROOM_SEARCH_CONTENT_RANK, roomSearchRank, type RoomSearchSummary } from './appShared'
 import type { RoomContextMenuState } from './uiOverlayStore'
 import type { useTimelineHistory } from './useTimelineHistory'
 
@@ -35,7 +35,7 @@ async function roomIDsWithMessageMatches(query: string, isActive: () => boolean)
 }
 
 export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
-  const { activeAccountID, chatExport, editTarget, editTargetRef, imageSendRun, localAIChatId, localAIChatList, localAIChatOpen, mentionQuery, mentionStart, preferences, quickSwitcherQuery, replyTarget, roomMembers, roomRefinements, roomScope, roomSelectionAnchorRef, rooms, scheduledJobs, search, selectedRoom, selectedRoomID, selectedRoomIDs, setAudioInputDevices, setChatExport, setImageSendRun, setSelectedAudioInputDeviceId, setSelectedRoomIDs, setSystemPrefersDark, systemPrefersDark } = app
+  const { activeAccountID, chatExport, editTarget, editTargetRef, imageSendRun, localAIChatId, localAIChatList, localAIChatOpen, mentionQuery, mentionStart, preferences, replyTarget, roomMembers, roomRefinements, roomScope, roomSelectionAnchorRef, rooms, search, selectedRoom, selectedRoomID, selectedRoomIDs, setAudioInputDevices, setChatExport, setImageSendRun, setSelectedAudioInputDeviceId, setSelectedRoomIDs, setSystemPrefersDark, systemPrefersDark } = app
   // Progress is only listened to while an image from the composer is generating.
   const imageRunRequestID = imageSendRun?.requestID ?? ''
   useEffect(() => {
@@ -152,7 +152,6 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
   }, [activeAccountID, contentMatches, contentQuery, contentRoomIDs, filteredRooms])
   // The open private chat takes the highlight, because the Matrix selection is cleared while it is open.
   const activeListRoomID = localAIChatOpen ? (localAIChatId ? localAIRoomID(localAIChatId) : '') : selectedRoomID
-  const quickSwitcherRooms = useMemo(() => rankQuickSwitcherRooms(rooms, quickSwitcherQuery), [rooms, quickSwitcherQuery])
   const needsReplyCount = useMemo(() => rooms.filter((room) => isNeedsReplyRoom(room) && !preferenceBoolean(preferences, archivedPreferenceKey(room.id, room.accountId))).length, [rooms, preferences, archivedPreferenceKey])
   const getRoomContextMenuState = useCallback((roomContextMenu: RoomContextMenuState) => {
     const contextMenuRooms = roomContextMenu
@@ -172,7 +171,6 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     const contextMenuLocalAIInAll = contextMenuChatID !== null && preferenceBoolean(preferences, localAIIncludeInAllPreference(contextMenuChatID))
     return { contextMenuRooms, contextMenuNeedsReplyAddRooms, contextMenuNeedsReplyAddCount, contextMenuIsBulk, contextMenuHasUnread, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuChatID, contextMenuLocalAIRoom, contextMenuLocalAIInAll }
   }, [archivedPreferenceKey, localAIRooms, preferences, rooms, selectedRoomIDs])
-  const scheduledJobCount = scheduledJobs.length
 
   useEffect(() => {
     setSelectedRoomIDs([])
@@ -198,9 +196,5 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     return () => mediaQuery.removeEventListener('change', updateSystemTheme)
   }, [setSystemPrefersDark])
 
-  function defaultScheduleDelayMinutes(key: string, fallback: number) {
-    const minutes = Number(preferenceString(preferences, key, String(fallback)))
-    return Number.isInteger(minutes) && minutes >= 1 && minutes <= 10080 ? minutes : fallback
-  }
-  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, listRooms, filteredRooms, roomSearchSummary, activeListRoomID, quickSwitcherRooms, needsReplyCount, getRoomContextMenuState, scheduledJobCount, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage, defaultScheduleDelayMinutes }
+  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, listRooms, filteredRooms, roomSearchSummary, activeListRoomID, needsReplyCount, getRoomContextMenuState, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage }
 }

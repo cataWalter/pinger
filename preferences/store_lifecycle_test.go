@@ -7,6 +7,56 @@ import (
 	"time"
 )
 
+func TestOpenDoesNotPollAndPublishesLocalWritesImmediately(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "preferences.db")
+	store, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = store.Close() }()
+	if store.interval != 0 {
+		t.Fatalf("Open() polling interval = %s, want 0", store.interval)
+	}
+	select {
+	case <-store.done:
+	default:
+		t.Fatal("Open() unexpectedly started a background polling goroutine")
+	}
+	changes, unsubscribe := store.Subscribe(1)
+	defer unsubscribe()
+	if err := store.SetGlobal("notifications.enabled", false); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case change := <-changes:
+		if change.Changed["notifications.enabled"] != false {
+			t.Fatalf("unexpected change payload: %#v", change)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for local preference change")
+	}
+
+	other, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = other.Close() }()
+	otherChanges, otherUnsub := other.Subscribe(1)
+	defer otherUnsub()
+	if err := store.SetGlobal("notifications.enabled", true); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := other.Refresh()
+	if err != nil || !changed {
+		t.Fatalf("Refresh() = %t, %v; want true, nil", changed, err)
+	}
+	select {
+	case <-otherChanges:
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for Refresh() change")
+	}
+}
+
 func TestStorePublishesChangesAcrossOpenStores(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "preferences.db")
 	writer, err := open(path, 5*time.Millisecond)

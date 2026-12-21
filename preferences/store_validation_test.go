@@ -275,6 +275,74 @@ func TestDeleteAccountsExceptKeepsOnlySurvivorPreferences(t *testing.T) {
 	}
 }
 
+func TestPromoteAccountReplacesDestinationPreferencesOnce(t *testing.T) {
+	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = store.Close() }()
+	const fromID = "0123456789abcdef0123456789abcdef"
+	const migration = "legacy-account-promote-test"
+	rows := []struct {
+		accountID string
+		key       string
+	}{
+		{fromID, "room.favorite.!shared:example.org"},
+		{fromID, "room.favorite.!moved:example.org"},
+		{"primary", "room.favorite.!shared:example.org"},
+		{"primary", "room.favorite.!discarded:example.org"},
+	}
+	for _, row := range rows {
+		if err := store.SetAccount(row.accountID, row.key, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := store.PromoteAccount(fromID, fromID, migration); err == nil {
+		t.Fatal("PromoteAccount(same ID) accepted an account onto itself")
+	}
+	promoted, err := store.PromoteAccount(fromID, "primary", migration)
+	if err != nil || !promoted {
+		t.Fatalf("PromoteAccount() = %t, %v; want true, nil", promoted, err)
+	}
+	primary, err := store.All(AccountScope, "primary")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(primary) != 2 || primary["room.favorite.!moved:example.org"] == nil || primary["room.favorite.!shared:example.org"] == nil {
+		t.Fatalf("primary preferences = %v, want the source's two favorites", primary)
+	}
+	if left, err := store.All(AccountScope, fromID); err != nil || len(left) != 0 {
+		t.Fatalf("source preferences = %v, %v; want none left", left, err)
+	}
+	if err := store.SetAccount("primary", "room.favorite.!later:example.org", true); err != nil {
+		t.Fatal(err)
+	}
+	again, err := store.PromoteAccount(fromID, "primary", migration)
+	if err != nil || again {
+		t.Fatalf("second PromoteAccount() = %t, %v; want false, nil", again, err)
+	}
+	if primary, err = store.All(AccountScope, "primary"); err != nil || len(primary) != 3 {
+		t.Fatalf("repeated promotion changed primary preferences to %v (%v)", primary, err)
+	}
+}
+
+func TestPromoteAccountClearsDestinationWhenSourceIsEmpty(t *testing.T) {
+	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = store.Close() }()
+	if err := store.SetAccount("primary", "room.favorite.!stale:example.org", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.PromoteAccount("0123456789abcdef0123456789abcdef", "primary", "legacy-account-promote-empty"); err != nil {
+		t.Fatalf("PromoteAccount() error = %v", err)
+	}
+	if primary, err := store.All(AccountScope, "primary"); err != nil || len(primary) != 0 {
+		t.Fatalf("primary preferences = %v, %v; want the stale ones removed", primary, err)
+	}
+}
+
 func TestStorePublishesChanges(t *testing.T) {
 	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
 	if err != nil {

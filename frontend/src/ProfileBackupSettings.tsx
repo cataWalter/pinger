@@ -1,26 +1,46 @@
 import { useState } from 'react'
-import { Download, Upload } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Download, LockKeyhole, Upload } from 'lucide-react'
+import './i18n'
 import { AppService } from '../bindings/mychat/desktop'
-import { ConfirmDialog } from './ConfirmDialog'
 import { describeError } from './appShared'
 import { ErrorNotice } from './ErrorNotice'
 import { snapshotProfileWebStorage } from './profileWebStorage'
 
-type ConfirmAction = 'export' | 'restore'
+type DialogAction = 'export' | 'restore'
+const MIN_BACKUP_PASSPHRASE_LENGTH = 8
 
 export function ProfileBackupSettings() {
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null)
-  const [busy, setBusy] = useState<ConfirmAction | ''>('')
+  const { t } = useTranslation()
+  const [dialogAction, setDialogAction] = useState<DialogAction | null>(null)
+  const [passphrase, setPassphrase] = useState('')
+  const [confirmPassphrase, setConfirmPassphrase] = useState('')
+  const [dialogError, setDialogError] = useState('')
+  const [busy, setBusy] = useState<DialogAction | ''>('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
 
-  async function exportProfile() {
+  function openDialog(action: DialogAction) {
+    setPassphrase('')
+    setConfirmPassphrase('')
+    setDialogError('')
+    setDialogAction(action)
+  }
+
+  function closeDialog() {
+    setDialogAction(null)
+    setPassphrase('')
+    setConfirmPassphrase('')
+    setDialogError('')
+  }
+
+  async function exportProfile(secret: string) {
     setBusy('export')
     setError('')
     setStatus('')
     try {
-      const created = await AppService.ExportProfileBackup(snapshotProfileWebStorage(window.localStorage))
-      setStatus(created ? 'Profile backup created.' : 'Backup canceled.')
+      const created = await AppService.ExportProfileBackup(snapshotProfileWebStorage(window.localStorage), secret)
+      setStatus(created ? t('backup.created') : t('backup.canceled'))
     } catch (actionError) {
       setError(describeError(actionError))
     } finally {
@@ -28,14 +48,14 @@ export function ProfileBackupSettings() {
     }
   }
 
-  async function restoreProfile() {
+  async function restoreProfile(secret: string) {
     setBusy('restore')
     setError('')
     setStatus('')
     try {
-      const prepared = await AppService.PrepareProfileRestore()
+      const prepared = await AppService.PrepareProfileRestore(secret)
       if (!prepared) {
-        setStatus('Restore canceled.')
+        setStatus(t('backup.restoreCanceled'))
         return
       }
       try {
@@ -44,12 +64,12 @@ export function ProfileBackupSettings() {
         try {
           await AppService.CancelProfileRestore()
         } catch (cleanupError) {
-          setError(`${describeError(commitError)}; staged restore cleanup failed: ${describeError(cleanupError)}`)
+          setError(t('backup.cleanupFailed', { commitError: describeError(commitError), cleanupError: describeError(cleanupError) }))
           return
         }
         throw commitError
       }
-      setStatus('Pinger is restarting to restore the selected profile.')
+      setStatus(t('backup.restarting'))
     } catch (actionError) {
       setError(describeError(actionError))
     } finally {
@@ -57,36 +77,128 @@ export function ProfileBackupSettings() {
     }
   }
 
+  function submitExportDialog() {
+    if (passphrase.length < MIN_BACKUP_PASSPHRASE_LENGTH) {
+      setDialogError(t('backup.passphraseMinLength', { min: MIN_BACKUP_PASSPHRASE_LENGTH }))
+      return
+    }
+    if (passphrase !== confirmPassphrase) {
+      setDialogError(t('backup.passphraseMismatch'))
+      return
+    }
+    const secret = passphrase
+    closeDialog()
+    void exportProfile(secret)
+  }
+
+  function submitRestoreDialog() {
+    const secret = passphrase
+    closeDialog()
+    void restoreProfile(secret)
+  }
+
   return (
     <div className="storage-profile-backup">
-      <h3>Profile backup</h3>
-      <p className="settings-note">Backups include account databases and encryption keys, preferences, local AI chats, cached media, and browser local storage. The ZIP is unencrypted and may contain access tokens and decrypted messages; store it securely.</p>
+      <h3>{t('backup.title')}</h3>
+      <p className="settings-note">{t('backup.note')}</p>
       {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
       {status && <p className="settings-note" role="status">{status}</p>}
-      <button className="settings-command" type="button" disabled={busy !== ''} onClick={() => setConfirmAction('export')}>
-        <Download size={15} />{busy === 'export' ? 'Creating backup…' : 'Export unencrypted backup'}
+      <button className="settings-command" type="button" disabled={busy !== ''} onClick={() => openDialog('export')}>
+        <Download size={15} />{busy === 'export' ? t('backup.creating') : t('backup.exportAction')}
       </button>
-      <button className="settings-command" type="button" disabled={busy !== ''} onClick={() => setConfirmAction('restore')}>
-        <Upload size={15} />{busy === 'restore' ? 'Preparing restore…' : 'Restore profile backup'}
+      <button className="settings-command" type="button" disabled={busy !== ''} onClick={() => openDialog('restore')}>
+        <Upload size={15} />{busy === 'restore' ? t('backup.preparingRestore') : t('backup.restoreAction')}
       </button>
-      {confirmAction === 'export' && (
-        <ConfirmDialog
-          title="Create an unencrypted profile backup?"
-          message="The ZIP contains account access tokens, encryption keys, decrypted messages, local AI chats, cached media, and browser storage. Anyone who can read the file can access this data."
-          confirmLabel="Create unencrypted backup"
-          onCancel={() => setConfirmAction(null)}
-          onConfirm={() => { setConfirmAction(null); void exportProfile() }}
-        />
+      {dialogAction === 'export' && (
+        <div className="modal-backdrop" role="presentation" onClick={closeDialog}>
+          <section className="modal-card confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="profile-backup-export-title" onClick={(event) => event.stopPropagation()}>
+            <header className="modal-header">
+              <div>
+                <h2 id="profile-backup-export-title">{t('backup.exportTitle')}</h2>
+              </div>
+            </header>
+            <p className="settings-note">{t('backup.exportPrompt')}</p>
+            <form
+              className="auth-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                submitExportDialog()
+              }}
+            >
+              <label>
+                <span>{t('backup.passphraseLabel')}</span>
+                <input
+                  type="password"
+                  value={passphrase}
+                  autoComplete="new-password"
+                  minLength={MIN_BACKUP_PASSPHRASE_LENGTH}
+                  onChange={(event) => {
+                    setPassphrase(event.target.value)
+                    setDialogError('')
+                  }}
+                  required
+                />
+              </label>
+              <label>
+                <span>{t('backup.confirmPassphraseLabel')}</span>
+                <input
+                  type="password"
+                  value={confirmPassphrase}
+                  autoComplete="new-password"
+                  minLength={MIN_BACKUP_PASSPHRASE_LENGTH}
+                  onChange={(event) => {
+                    setConfirmPassphrase(event.target.value)
+                    setDialogError('')
+                  }}
+                  required
+                />
+              </label>
+              {dialogError && <ErrorNotice message={dialogError} onDismiss={() => setDialogError('')} />}
+              <div className="confirm-dialog-actions">
+                <button className="secondary-button" type="button" onClick={closeDialog}>{t('common.cancel')}</button>
+                <button className="primary-button" type="submit">
+                  <LockKeyhole size={15} />{t('backup.confirmExport')}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
       )}
-      {confirmAction === 'restore' && (
-        <ConfirmDialog
-          title="Replace this profile?"
-          message="Restoring replaces the current profile and media cache, then restarts Pinger. Only restore a trusted, unencrypted backup. If the restored profile cannot start, Pinger rolls back to the previous profile."
-          confirmLabel="Choose backup and restart"
-          danger
-          onCancel={() => setConfirmAction(null)}
-          onConfirm={() => { setConfirmAction(null); void restoreProfile() }}
-        />
+      {dialogAction === 'restore' && (
+        <div className="modal-backdrop" role="presentation" onClick={closeDialog}>
+          <section className="modal-card confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="profile-backup-restore-title" onClick={(event) => event.stopPropagation()}>
+            <header className="modal-header">
+              <div>
+                <h2 id="profile-backup-restore-title">{t('backup.restoreTitle')}</h2>
+              </div>
+            </header>
+            <p className="settings-note">{t('backup.restorePrompt')}</p>
+            <form
+              className="auth-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                submitRestoreDialog()
+              }}
+            >
+              <label>
+                <span>{t('backup.restorePassphraseLabel')}</span>
+                <input
+                  type="password"
+                  value={passphrase}
+                  autoComplete="off"
+                  onChange={(event) => {
+                    setPassphrase(event.target.value)
+                    setDialogError('')
+                  }}
+                />
+              </label>
+              <div className="confirm-dialog-actions">
+                <button className="secondary-button" type="button" onClick={closeDialog}>{t('common.cancel')}</button>
+                <button className="primary-button danger-button" type="submit">{t('backup.confirmRestore')}</button>
+              </div>
+            </form>
+          </section>
+        </div>
       )}
     </div>
   )

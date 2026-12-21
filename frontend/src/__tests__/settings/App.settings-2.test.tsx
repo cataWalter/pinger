@@ -63,7 +63,6 @@ describe('settings storage, integrations, help, and about', () => {
     harness.eventHandlers.clear()
     harness.service.Snapshot.mockResolvedValue(snapshot)
     harness.service.History.mockResolvedValue({ messages: [], before: 0, hasMore: false })
-    harness.service.ScheduledJobs.mockResolvedValue([])
     harness.service.SetActiveRoom.mockResolvedValue(undefined)
     harness.service.SetRoomUnanswered.mockResolvedValue(undefined)
     harness.service.Devices.mockResolvedValue([])

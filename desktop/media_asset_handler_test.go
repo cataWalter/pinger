@@ -106,11 +106,102 @@ func TestMediaAssetHandlerServesRangesAndEventMIME(t *testing.T) {
 	if got := response.Header().Get("Accept-Ranges"); got != "bytes" {
 		t.Fatalf("Accept-Ranges = %q, want bytes", got)
 	}
-	if got := response.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
-		t.Fatalf("Cache-Control = %q", got)
+	if got := response.Header().Get("Cache-Control"); got != "private, no-cache" {
+		t.Fatalf("Cache-Control = %q, want private, no-cache", got)
+	}
+	if got := response.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
+	}
+	if got := response.Header().Get("Content-Security-Policy"); got != mediaAssetCSP {
+		t.Fatalf("Content-Security-Policy = %q, want %q", got, mediaAssetCSP)
+	}
+	if got := response.Header().Get("ETag"); got == "" {
+		t.Fatal("ETag header is missing")
 	}
 	if source.roomID != "!room:example.org" || source.eventID != "$photo" {
 		t.Fatalf("resolved event = %q/%q", source.roomID, source.eventID)
+	}
+}
+
+func TestMediaAssetHandlerBlocksActiveContentTypesAndInvalidatesCacheEpoch(t *testing.T) {
+	dir := t.TempDir()
+	htmlPath := filepath.Join(dir, "payload")
+	if err := os.WriteFile(htmlPath, []byte("<!doctype html><script>alert(1)</script>"), 0o600); err != nil {
+		t.Fatalf("write payload: %v", err)
+	}
+	svgPath := filepath.Join(dir, "vector")
+	if err := os.WriteFile(svgPath, []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`), 0o600); err != nil {
+		t.Fatalf("write svg: %v", err)
+	}
+
+	cases := []struct {
+		name     string
+		path     string
+		mimeType string
+	}{
+		{name: "declared HTML", path: htmlPath, mimeType: "text/html; charset=utf-8"},
+		{name: "sniffed HTML", path: htmlPath, mimeType: ""},
+		{name: "declared SVG", path: svgPath, mimeType: "image/svg+xml"},
+		{name: "declared XHTML", path: htmlPath, mimeType: "application/xhtml+xml"},
+		{name: "declared JS", path: htmlPath, mimeType: "application/javascript"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := &testMediaAssetSource{path: tc.path, mimeType: tc.mimeType}
+			handler := mediaAssetHandler{currentClient: func() mediaAssetSource { return source }}
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/media/matrix/%21room%3Aexample.org/%24active", nil))
+			if response.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", response.Code)
+			}
+			if got := response.Header().Get("Content-Type"); got != "application/octet-stream" {
+				t.Fatalf("Content-Type = %q, want application/octet-stream", got)
+			}
+			if got := response.Header().Get("Content-Disposition"); got != "attachment" {
+				t.Fatalf("Content-Disposition = %q, want attachment", got)
+			}
+			if got := response.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+				t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
+			}
+			if got := response.Header().Get("Content-Security-Policy"); got != mediaAssetCSP {
+				t.Fatalf("Content-Security-Policy = %q, want %q", got, mediaAssetCSP)
+			}
+		})
+	}
+
+	// Verify ETag changes when cacheEpoch advances (e.g. after ClearMediaCache / Logout).
+	imgPath := filepath.Join(dir, "img")
+	if err := os.WriteFile(imgPath, []byte("GIF89a"), 0o600); err != nil {
+		t.Fatalf("write img: %v", err)
+	}
+	epoch := int64(1)
+	source := &testMediaAssetSource{path: imgPath, mimeType: "image/gif"}
+	handler := mediaAssetHandler{
+		currentClient: func() mediaAssetSource { return source },
+		cacheEpoch:    func() int64 { return epoch },
+	}
+	first := httptest.NewRecorder()
+	handler.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/media/matrix/%21room%3Aexample.org/%24gif", nil))
+	etag := first.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("missing initial ETag")
+	}
+
+	revalidated := httptest.NewRecorder()
+	revalReq := httptest.NewRequest(http.MethodGet, "/media/matrix/%21room%3Aexample.org/%24gif", nil)
+	revalReq.Header.Set("If-None-Match", etag)
+	handler.ServeHTTP(revalidated, revalReq)
+	if revalidated.Code != http.StatusNotModified {
+		t.Fatalf("same-epoch If-None-Match status = %d, want 304", revalidated.Code)
+	}
+
+	epoch = 2
+	afterClear := httptest.NewRecorder()
+	afterReq := httptest.NewRequest(http.MethodGet, "/media/matrix/%21room%3Aexample.org/%24gif", nil)
+	afterReq.Header.Set("If-None-Match", etag)
+	handler.ServeHTTP(afterClear, afterReq)
+	if afterClear.Code != http.StatusOK || afterClear.Header().Get("ETag") == etag {
+		t.Fatalf("post-clear status = %d etag = %q, want 200 with new ETag", afterClear.Code, afterClear.Header().Get("ETag"))
 	}
 }
 

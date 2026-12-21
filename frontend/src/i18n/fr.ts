@@ -1,3 +1,5 @@
+import { appFr } from './app/fr'
+
 const fr = {
   common: {
     settings: 'Paramètres',
@@ -193,43 +195,6 @@ const fr = {
     noMembersFound: 'Aucun membre trouvé dans ce salon.',
     leaveRoom: 'Quitter le salon',
   },
-  scheduled: {
-    queueEyebrow: 'VOTRE FILE',
-    jobsTitle: 'Messages planifiés et rappels',
-    closeJobs: 'Fermer les tâches planifiées',
-    loadingJobs: 'Chargement des tâches planifiées',
-    emptyJobs: 'Aucun message planifié ni rappel.',
-    kindMessage: 'Message planifié',
-    kindReminder: 'Rappel',
-    statusScheduled: 'Planifié',
-    statusSending: 'Envoi',
-    statusFailed: 'Échec',
-    statusDueNow: 'Dû maintenant',
-    statusSentLate: 'Envoyé en retard',
-    replyToEvent: 'Réponse à {{eventId}}',
-    reminderFallback: 'Rappel pour un message',
-    newTime: 'Nouvelle heure',
-    saveTime: 'Enregistrer l’heure',
-    retry: 'Réessayer',
-    dismiss: 'Ignorer',
-    eyebrowReply: 'PLANIFIER LA RÉPONSE',
-    eyebrowSend: 'PLANIFIER L’ENVOI',
-    eyebrowReminder: 'RAPPEL DE MESSAGE',
-    titleReply: 'Planifier la réponse',
-    titleMessage: 'Planifier le message',
-    titleReminder: 'Définir un rappel',
-    closeDraftDialog: 'Fermer la fenêtre de planification',
-    toRoom: 'À {{room}}',
-    replyingTo: 'Réponse à {{sender}}',
-    reminderNote: 'Note de rappel',
-    optionalNote: 'Note facultative',
-    archiveAfterLabel: 'Archiver le salon après avoir défini le rappel',
-    archiveAfterText: 'Archiver ce salon après avoir défini le rappel',
-    sendAt: 'Envoyer à',
-    remindMeAt: 'Me le rappeler à',
-    timeSuggestions: 'Suggestions d’heure',
-    saving: 'Enregistrement…',
-  },
   errors: {
     chooseFutureTime: 'Choisissez une heure dans le futur.',
     unknownSender: 'Expéditeur inconnu',
@@ -374,4 +339,4 @@ export const workspaceAccessible = {
   removeReaction: 'Retirer la réaction {{emoji}}',
 } as const
 
-export default { ...fr, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const
+export default { ...fr, ...appFr, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const

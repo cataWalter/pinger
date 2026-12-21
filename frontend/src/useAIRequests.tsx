@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, type FormEvent } from 'react'
 import { AppService, LanguageTutorService } from '../bindings/mychat/desktop'
 import { type AIMessage, type Message } from '../bindings/mychat/desktop/models.js'
 import { type PromptMessage, endsWithAssistantTurn } from './aiPrompts'
@@ -38,10 +38,10 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
     }
   }
 
-  function cancelAIRequest(requestID: string) {
+  const cancelAIRequest = useCallback((requestID: string) => {
     if (!requestID) return
     void Promise.resolve(AppService.AICancel(requestID)).catch(() => false)
-  }
+  }, [])
 
   // Finished translations are parked in RAM when their chat is left and taken back when it is reopened.
   // In-flight translation work still stops on a chat switch.
@@ -61,7 +61,7 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
     }
     parkChatTranslation(activeAccountID, chatTranslationRef.current)
     setChatTranslation(takeParkedChatTranslation(activeAccountID, selectedRoomID))
-  }, [selectedRoomID, activeAccountID, chatTranslationAIRequestRef, chatTranslationRequestRef, preferencesRef, setChatTranslation])
+  }, [selectedRoomID, activeAccountID, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, preferencesRef, setChatTranslation])
 
   // aiInstructions returns the tunable prompt for a feature. Built-in defaults are returned when no override is saved.
   function aiInstructions(featureID: AIFeatureID) {

@@ -9,7 +9,7 @@ import { EMPTY_CHAT_AGENTS, parseChatAgents, type ChatAgentCollection } from './
 import { languageName, resolveChatLearningLanguage, resolveChatTutorLanguage, resolveLanguageRoles } from './aiSettings'
 import { matrixMXCMediaURL } from './ChatMediaRenderer'
 import { localAIErrorMessage } from './localAIChats'
-import { type AIStreamChunk, EMPTY_ROOMS, formatTypingStatus, newestOtherAvatar, preferenceBoolean, preferenceString, preferenceNumber, parseTimeSuggestionMinutes } from './appShared'
+import { type AIStreamChunk, EMPTY_ROOMS, formatTypingStatus, newestOtherAvatar, preferenceBoolean, preferenceString, preferenceNumber } from './appShared'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
 import type { useAuthFormState } from './useAuthFormState'
 
@@ -121,7 +121,6 @@ export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
   }
 
   const appZoom = preferenceNumber(preferences, 'appearance.zoom', 100, 75, 125)
-  const scheduleTimeSuggestions = parseTimeSuggestionMinutes(preferenceString(preferences, 'schedule.suggestions_minutes', '5,15,60'))
   const answeredShortcut = preferenceString(preferences, 'shortcuts.mark_answered', 'E').trim().toUpperCase() || 'E'
   const singleKeyShortcuts = preferenceBoolean(preferences, 'shortcuts.single_keys', true)
   const hideDeletedMessages = preferenceBoolean(preferences, 'appearance.hide_deleted_messages')
@@ -145,5 +144,5 @@ export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
     if (!chunk?.requestId) return
     aiStreamHandlersRef.current.get(chunk.requestId)?.(chunk)
   }), [aiStreamHandlersRef])
-  return { ...app, loadingHistory, setLoadingHistory, historyRevision, setHistoryRevision, setHistoryPageRevision, historyRoomIDRef, pendingHistoryRefreshRoomIDRef, olderCursor, setOlderCursor, hasOlder, setHasOlder, hasOlderRef, loadingOlder, setLoadingOlder, loadingOlderRef, loadOlderMessages, preferences, languagePreference, roomDrafts, chatTutorLanguage, chatLearningLanguage, languageRoles, translateRecentLabel, rooms, roomsByID, selectedRoom, selectedRoomAvatar, selectedRoomAvatarSource, typingStatus, imageEngineReady, imageRunHere, imageRunStatus, imageButtonTooltip, roomAgentsPreferenceKey, roomAgents, roomChatGoalKey, roomChatGoal, localAIAgents, localAIActiveChat, localAIAgentCandidate, localAIAgentId, saveLocalAIRename, renameLocalAIChat, deleteLocalAIChat, appZoom, scheduleTimeSuggestions, answeredShortcut, singleKeyShortcuts, hideDeletedMessages, automaticArchiveEnabled, timelineMessages, threadSummaries, visibleMessages, activeThread, activeUnreadMarker, unreadMarkerID, unreadMarkerSeen }
+  return { ...app, loadingHistory, setLoadingHistory, historyRevision, setHistoryRevision, setHistoryPageRevision, historyRoomIDRef, pendingHistoryRefreshRoomIDRef, olderCursor, setOlderCursor, hasOlder, setHasOlder, hasOlderRef, loadingOlder, setLoadingOlder, loadingOlderRef, loadOlderMessages, preferences, languagePreference, roomDrafts, chatTutorLanguage, chatLearningLanguage, languageRoles, translateRecentLabel, rooms, roomsByID, selectedRoom, selectedRoomAvatar, selectedRoomAvatarSource, typingStatus, imageEngineReady, imageRunHere, imageRunStatus, imageButtonTooltip, roomAgentsPreferenceKey, roomAgents, roomChatGoalKey, roomChatGoal, localAIAgents, localAIActiveChat, localAIAgentCandidate, localAIAgentId, saveLocalAIRename, renameLocalAIChat, deleteLocalAIChat, appZoom, answeredShortcut, singleKeyShortcuts, hideDeletedMessages, automaticArchiveEnabled, timelineMessages, threadSummaries, visibleMessages, activeThread, activeUnreadMarker, unreadMarkerID, unreadMarkerSeen }
 }

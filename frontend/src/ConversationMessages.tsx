@@ -1,8 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, Check, MessageCircleMore, RotateCcw, Search, X, Download } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, MessageCircleMore, RotateCcw, X, Download } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
-import { activeLocale } from './i18n'
 import { DialogPresence } from './DialogPresence'
 import { primaryShiftShortcutLabel, VIRTUAL_TIMELINE_THRESHOLD } from './appShared'
 import { DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD, LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD } from './appConstants'
@@ -12,6 +11,7 @@ import { themeModeForPreference } from './themes'
 import { dropUnloadedChatTranslations } from './chatTranslationStash'
 import { useTimeline } from './AppDomainContexts'
 import { useMessageContextMenu, useSearchOpen } from './uiOverlayStore'
+import { MessageSearchPanel } from './MessageSearchPanel'
 import { filterViewerMediaItems, hasGalleryMedia, mediaGalleryMessageKey } from './mediaGallery'
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { MediaViewerDialog } from './MediaViewerDialog'
@@ -31,8 +31,7 @@ type PendingOlderMedia = { roomID: string; key: string; polls: number; requested
 
 export const ConversationMessages = memo(function ConversationMessages() {
   const { t } = useTranslation()
-  const { activeAccountID, activeUnreadMarker, autoPlayNextMessageId, cancelChatExport, chatExportForSelectedRoom, chatTranslation, clearUndoToast, closeMessageSearch, dismissChatExport, editTarget, error, focusTimelineMessage, handleTimelineKeyDown, hasOlder, hasOlderRef, isNearBottom, isNearTop, loadMoreSearchResults, loadOlderMessages, loadingHistory, loadingOlder, loadingOlderRef, messageContextMenuItems, messageSearch, messages, observeUnreadDivider, openSearchResult, pinnedScrollTopRef, preferences, reactingMessageID, revealChatExport, rooms, roomsByID, searchFrom, searchNextBatch, searchResults, searchRoomID, searchSender, searchStatus, searchTo, searching, selectedRoom, selectedRoomID, setChatTranslation, setError, setMessageContextMenu, setMessageSearch, setSearchFrom, setSearchRoomID, setSearchSender, setSearchTo, setUnreadMarker, snapshot, stickToBottomRef, submitMessageSearch, systemPrefersDark, themePreference, threadSummaries, timelineListRef, timelineMessageActionsRef, timelineMessages, timelineRef, typingStatus, uiOverlayStore, undoAnswered, undoRoomID, unreadMarkerID, visibleMessages } = useTimeline()
-  const { searchSource, selectSearchSource } = useTimeline()
+  const { activeAccountID, activeUnreadMarker, autoPlayNextMessageId, cancelChatExport, chatExportForSelectedRoom, chatTranslation, clearUndoToast, closeMessageSearch, dismissChatExport, editTarget, error, focusTimelineMessage, handleTimelineKeyDown, hasOlder, hasOlderRef, isNearBottom, isNearTop, loadOlderMessages, loadingHistory, loadingOlder, loadingOlderRef, messageContextMenuItems, messageSearchStore, messages, observeUnreadDivider, openSearchResult, pinnedScrollTopRef, preferences, reactingMessageID, revealChatExport, rooms, roomsByID, selectedRoom, selectedRoomID, setChatTranslation, setError, setMessageContextMenu, setUnreadMarker, snapshot, stickToBottomRef, systemPrefersDark, themePreference, threadSummaries, timelineListRef, timelineMessageActionsRef, timelineMessages, timelineRef, typingStatus, uiOverlayStore, undoAnswered, undoRoomID, unreadMarkerID, visibleMessages } = useTimeline()
   const searchOpen = useSearchOpen(uiOverlayStore)
   const messageContextMenu = useMessageContextMenu(uiOverlayStore)
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
@@ -160,75 +159,13 @@ export const ConversationMessages = memo(function ConversationMessages() {
       </div>}
 
       {searchOpen && (
-        <section className="message-search-panel" aria-label={t('workspace.search.panelLabel')}>
-          <div className="message-search-heading">
-            <h3>{t('workspace.search.title')}</h3>
-            <button className="icon-button" type="button" aria-label={t('workspace.search.close')} title={t('workspace.search.closeTitle')} onClick={closeMessageSearch}>
-              <X size={16} />
-            </button>
-          </div>
-          <div className="message-search-scope" role="group" aria-label={t('workspace.search.source')}>
-            <button type="button" disabled={searching} aria-pressed={searchSource === 'local'} onClick={() => selectSearchSource('local')}>{t('workspace.search.thisDevice')}</button>
-            <button type="button" disabled={searching} aria-pressed={searchSource === 'homeserver'} onClick={() => selectSearchSource('homeserver')}>{t('workspace.search.homeserver')}</button>
-          </div>
-          {searchSource === 'homeserver' && <p className="message-search-privacy-note">{t('workspace.search.privacy')}</p>}
-          <form className="message-search-form" onSubmit={submitMessageSearch}>
-            <input
-              autoFocus
-              value={messageSearch}
-              onChange={(event) => setMessageSearch(event.target.value)}
-              placeholder={t(searchSource === 'local' ? 'workspace.search.localPlaceholder' : 'workspace.search.homeserverPlaceholder')}
-              aria-label={t(searchSource === 'local' ? 'workspace.search.localLabel' : 'workspace.search.homeserverLabel')}
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
-            />
-            <button className="search-submit" type="submit" aria-label={t('workspace.search.submit')} title={t('workspace.search.title')} disabled={!messageSearch.trim() || searching}>
-              <Search size={16} />
-            </button>
-          </form>
-          <details className="message-search-filters">
-            <summary>{t('workspace.search.filters')}</summary>
-            <div className="message-search-filter-grid">
-              <label>
-                <span>{t('workspace.search.chat')}</span>
-                <select aria-label={t('workspaceAccessible.filterByRoom')} value={searchRoomID} onChange={(event) => setSearchRoomID(event.target.value)}>
-                  <option value="">{t('workspace.search.allChats')}</option>
-                  {rooms.map((room) => <option key={room.id} value={room.id}>{room.name || room.id}</option>)}
-                </select>
-              </label>
-              <label>
-                <span>{t('workspace.search.sender')}</span>
-                <input aria-label={t('workspaceAccessible.filterBySender')} value={searchSender} onChange={(event) => setSearchSender(event.target.value)} placeholder={t('workspace.search.senderPlaceholder')} spellCheck={false} autoCorrect="off" autoCapitalize="off" />
-              </label>
-              <label>
-                <span>{t('workspace.search.from')}</span>
-                <input aria-label={t('workspace.search.fromDate')} type="date" value={searchFrom} onChange={(event) => setSearchFrom(event.target.value)} />
-              </label>
-              <label>
-                <span>{t('workspace.search.to')}</span>
-                <input aria-label={t('workspace.search.toDate')} type="date" value={searchTo} onChange={(event) => setSearchTo(event.target.value)} />
-              </label>
-            </div>
-          </details>
-          {searchStatus && <p className="message-search-status" role="status">{searchStatus}</p>}
-          <div className="message-search-results" aria-live="polite">
-            {searching && <div className="message-search-empty"><span className="loading-mark" />{t(searchSource === 'local' ? 'workspace.search.searchingLocal' : 'workspace.search.searchingHomeserver')}</div>}
-            {!searching && searchResults.map((result, index) => {
-              const room = roomsByID.get(result.roomID)
-              const message = result.message
-              return <button className="message-search-result" key={`${result.roomID}:${message.id || message.transactionId || index}`} type="button" aria-label={t('workspace.search.openInRoom', { room: room?.name || result.roomID })} title={t('workspace.search.openInRoom', { room: room?.name || result.roomID })} onClick={() => openSearchResult(result)}>
-                <span className="message-search-room">{room?.name || result.roomID}{room?.bridge && <small>{room.bridge}</small>}</span>
-                <div className="message-search-meta">
-                  <strong>{message.senderName || message.sender}</strong>
-                  {message.timestamp > 0 && <time>{new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(message.timestamp))}</time>}
-                </div>
-                <p>{message.body}</p>
-              </button>
-            })}
-            {!searching && searchNextBatch && <button className="message-search-more" type="button" onClick={() => void loadMoreSearchResults()}>{t('workspace.search.loadMore')}</button>}
-          </div>
-        </section>
+        <MessageSearchPanel
+          store={messageSearchStore}
+          rooms={rooms}
+          roomsByID={roomsByID}
+          onClose={closeMessageSearch}
+          onOpenResult={openSearchResult}
+        />
       )}
 
       {error && <ErrorNotice className="timeline-error-notice" message={error} onDismiss={() => setError('')} />}

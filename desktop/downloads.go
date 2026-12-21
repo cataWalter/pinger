@@ -81,7 +81,11 @@ func (s *AppService) ClearMediaCache() error {
 	if err != nil {
 		return err
 	}
-	return client.ClearMediaCache()
+	if err = client.ClearMediaCache(); err != nil {
+		return err
+	}
+	s.mediaCacheEpoch.Add(1)
+	return nil
 }
 
 // RoomStorageUsage reports cached media and approximate message storage per chat.
@@ -121,6 +125,9 @@ func (s *AppService) ClearCachedMedia(request MediaCleanupRequest) (MediaCleanup
 	result, err := client.ClearCachedMedia(s.ctx, filter)
 	if err != nil {
 		return MediaCleanupResult{}, err
+	}
+	if result.Files > 0 {
+		s.mediaCacheEpoch.Add(1)
 	}
 	return MediaCleanupResult{Files: result.Files, Bytes: result.Bytes}, nil
 }

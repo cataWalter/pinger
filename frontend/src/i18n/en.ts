@@ -1,3 +1,5 @@
+import { appEn } from './app/en'
+
 const en = {
   common: {
     settings: 'Settings',
@@ -192,43 +194,6 @@ const en = {
     loadingMembers: 'Loading members',
     noMembersFound: 'No room members found.',
     leaveRoom: 'Leave room',
-  },
-  scheduled: {
-    queueEyebrow: 'YOUR QUEUE',
-    jobsTitle: 'Scheduled messages and reminders',
-    closeJobs: 'Close scheduled jobs',
-    loadingJobs: 'Loading scheduled jobs',
-    emptyJobs: 'No scheduled messages or reminders.',
-    kindMessage: 'Scheduled message',
-    kindReminder: 'Reminder',
-    statusScheduled: 'Scheduled',
-    statusSending: 'Sending',
-    statusFailed: 'Failed',
-    statusDueNow: 'Due now',
-    statusSentLate: 'Sent late',
-    replyToEvent: 'Reply to {{eventId}}',
-    reminderFallback: 'Reminder for a message',
-    newTime: 'New time',
-    saveTime: 'Save time',
-    retry: 'Retry',
-    dismiss: 'Dismiss',
-    eyebrowReply: 'SCHEDULE REPLY',
-    eyebrowSend: 'SCHEDULE SEND',
-    eyebrowReminder: 'MESSAGE REMINDER',
-    titleReply: 'Schedule reply',
-    titleMessage: 'Schedule message',
-    titleReminder: 'Set reminder',
-    closeDraftDialog: 'Close schedule dialog',
-    toRoom: 'To {{room}}',
-    replyingTo: 'Replying to {{sender}}',
-    reminderNote: 'Reminder note',
-    optionalNote: 'Optional note',
-    archiveAfterLabel: 'Archive room after setting reminder',
-    archiveAfterText: 'Archive this room after setting the reminder',
-    sendAt: 'Send at',
-    remindMeAt: 'Remind me at',
-    timeSuggestions: 'Time suggestions',
-    saving: 'Saving…',
   },
   errors: {
     chooseFutureTime: 'Choose a time in the future.',
@@ -579,4 +544,4 @@ export const workspaceAccessible = {
   removeReaction: 'Remove {{emoji}} reaction',
 } as const
 
-export default { ...en, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const
+export default { ...en, ...appEn, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const

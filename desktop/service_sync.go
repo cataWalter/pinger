@@ -86,6 +86,8 @@ func (s *AppService) Logout() error {
 		s.loggingOut.Store(false)
 		return err
 	}
+	s.mediaCacheEpoch.Add(1)
+	s.stagedDrops.Clear()
 	if s.quit != nil {
 		s.quit()
 	}
@@ -153,6 +155,7 @@ func (s *AppService) startSync() {
 
 func (s *AppService) close() {
 	s.cancel()
+	s.stagedDrops.Clear()
 	s.imageEngine.Stop()
 	s.workers.Wait()
 	if err := s.cleanupUncommittedProfileRestore(); err != nil {

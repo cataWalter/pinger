@@ -40,7 +40,7 @@ func TestProfileBackupSnapshotsDatabasesMediaAndBrowserStorage(t *testing.T) {
 	archivePath := filepath.Join(root, "profile.zip")
 	webStorage := map[string]string{"pinger.room-drafts.v1": `{"drafts":[]}`}
 
-	if err := createProfileBackup(archivePath, dataDir, mediaDir, webStorage); err != nil {
+	if err := createProfileBackup(archivePath, dataDir, mediaDir, webStorage, ""); err != nil {
 		t.Fatalf("createProfileBackup() error = %v", err)
 	}
 	archive, err := zip.OpenReader(archivePath)
@@ -85,7 +85,7 @@ func TestProfileBackupSnapshotsDatabasesMediaAndBrowserStorage(t *testing.T) {
 		t.Fatalf("backup manifest = %+v, want complete unencrypted profile", manifest)
 	}
 
-	stage, err := stageProfileRestoreArchive(archivePath, filepath.Join(root, "restored-profile"), filepath.Join(root, "restored-media"))
+	stage, err := stageProfileRestoreArchive(archivePath, filepath.Join(root, "restored-profile"), filepath.Join(root, "restored-media"), "")
 	if err != nil {
 		t.Fatalf("stageProfileRestoreArchive() error = %v", err)
 	}
@@ -109,48 +109,60 @@ func TestProfileBackupSnapshotsDatabasesMediaAndBrowserStorage(t *testing.T) {
 	assertProfileTestDatabase(t, filepath.Join(stage.dataStageRoot, "new", "matrix.db"))
 }
 
-func TestStageProfileRestoreRejectsTraversal(t *testing.T) {
-	root := t.TempDir()
-	archivePath := filepath.Join(root, "unsafe.zip")
-	file, err := os.Create(archivePath)
-	if err != nil {
-		t.Fatal(err)
+func TestStageProfileRestoreRejectsUnsafeEntries(t *testing.T) {
+	tests := []struct {
+		name      string
+		entryName string
+	}{
+		{name: "traversal", entryName: "profile/../escape.txt"},
+		{name: "reserved crypto key ref", entryName: "profile/crypto.key.ref"},
+		{name: "nested crypto key ref", entryName: "profile/nested/crypto.key.ref"},
 	}
-	writer := zip.NewWriter(file)
-	manifest, err := writer.Create(profileBackupManifestName)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = manifest.Write([]byte(`{"format":"pinger-profile-backup","version":1,"encryption":"none","includesMedia":true,"includesWebStorage":true}`)); err != nil {
-		t.Fatal(err)
-	}
-	storage, err := writer.Create(profileBackupWebStorageName)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = storage.Write([]byte(`{}`)); err != nil {
-		t.Fatal(err)
-	}
-	traversal, err := writer.Create("profile/../escape.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = traversal.Write([]byte("outside")); err != nil {
-		t.Fatal(err)
-	}
-	if err = writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err = file.Close(); err != nil {
-		t.Fatal(err)
-	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			archivePath := filepath.Join(root, "unsafe.zip")
+			file, err := os.Create(filepath.Clean(archivePath))
+			if err != nil {
+				t.Fatal(err)
+			}
+			writer := zip.NewWriter(file)
+			manifest, err := writer.Create(profileBackupManifestName)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = manifest.Write([]byte(`{"format":"pinger-profile-backup","version":1,"encryption":"none","includesMedia":true,"includesWebStorage":true}`)); err != nil {
+				t.Fatal(err)
+			}
+			storage, err := writer.Create(profileBackupWebStorageName)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = storage.Write([]byte(`{}`)); err != nil {
+				t.Fatal(err)
+			}
+			unsafe, err := writer.Create(tt.entryName)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = unsafe.Write([]byte("outside")); err != nil {
+				t.Fatal(err)
+			}
+			if err = writer.Close(); err != nil {
+				t.Fatal(err)
+			}
+			if err = file.Close(); err != nil {
+				t.Fatal(err)
+			}
 
-	_, err = stageProfileRestoreArchive(archivePath, filepath.Join(root, "profile"), filepath.Join(root, "media"))
-	if err == nil {
-		t.Fatal("stageProfileRestoreArchive() accepted a traversal path")
-	}
-	if _, statErr := os.Stat(filepath.Join(root, "escape.txt")); !errors.Is(statErr, os.ErrNotExist) {
-		t.Fatalf("traversal destination exists or could not be inspected: %v", statErr)
+			_, err = stageProfileRestoreArchive(archivePath, filepath.Join(root, "profile"), filepath.Join(root, "media"), "")
+			if err == nil {
+				t.Fatalf("stageProfileRestoreArchive() accepted entry %q", tt.entryName)
+			}
+			if _, statErr := os.Stat(filepath.Join(root, "escape.txt")); !errors.Is(statErr, os.ErrNotExist) {
+				t.Fatalf("traversal destination exists or could not be inspected: %v", statErr)
+			}
+		})
 	}
 }
 
@@ -295,6 +307,79 @@ func writeProfileTestFile(t *testing.T, path, contents string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestEncryptedProfileBackupRoundTripAndTamperRejection(t *testing.T) {
+	root := t.TempDir()
+	dataDir := filepath.Join(root, "profile")
+	mediaDir := filepath.Join(root, "media")
+	if err := os.MkdirAll(dataDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(mediaDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	createProfileTestDatabase(t, filepath.Join(dataDir, "matrix.db"))
+	createProfileTestDatabase(t, filepath.Join(dataDir, "preferences.db"))
+	writeProfileTestFile(t, filepath.Join(dataDir, "crypto.key"), "super-secret-pickle-key")
+	writeProfileTestFile(t, filepath.Join(mediaDir, "photo.jpg"), "cached image bytes")
+
+	archivePath := filepath.Join(root, "profile.pinger-backup")
+	const passphrase = "correct-horse-battery-staple"
+	webStorage := map[string]string{"pinger.drafts": `{"!room":"hello"}`}
+
+	if err := createProfileBackup(archivePath, dataDir, mediaDir, webStorage, "short"); err == nil {
+		t.Fatal("expected short passphrase to be rejected")
+	}
+	if err := createProfileBackup(archivePath, dataDir, mediaDir, webStorage, passphrase); err != nil {
+		t.Fatalf("createProfileBackup(encrypted) error = %v", err)
+	}
+
+	raw, err := os.ReadFile(filepath.Clean(archivePath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw[:len(profileBackupEncryptedMagic)]) != profileBackupEncryptedMagic {
+		t.Fatalf("encrypted backup missing magic header, got prefix %q", string(raw[:min(len(raw), 16)]))
+	}
+	if string(raw) == "" || errors.Is(func() error {
+		_, zerr := zip.OpenReader(archivePath)
+		return zerr
+	}(), nil) {
+		t.Fatal("encrypted backup should not open as a plaintext zip")
+	}
+
+	if _, err = stageProfileRestoreArchive(archivePath, filepath.Join(root, "r1"), filepath.Join(root, "m1"), ""); err == nil {
+		t.Fatal("expected missing passphrase to fail restore")
+	}
+	if _, err = stageProfileRestoreArchive(archivePath, filepath.Join(root, "r2"), filepath.Join(root, "m2"), "wrong-passphrase"); err == nil {
+		t.Fatal("expected wrong passphrase to fail restore")
+	}
+
+	stage, err := stageProfileRestoreArchive(archivePath, filepath.Join(root, "restored-profile"), filepath.Join(root, "restored-media"), passphrase)
+	if err != nil {
+		t.Fatalf("stageProfileRestoreArchive(encrypted) error = %v", err)
+	}
+	t.Cleanup(func() {
+		_ = os.RemoveAll(stage.dataStageRoot)
+		_ = os.RemoveAll(stage.mediaStageRoot)
+	})
+	if got := readProfileTestFile(t, filepath.Join(stage.dataStageRoot, "new", "crypto.key")); got != "super-secret-pickle-key" {
+		t.Fatalf("restored crypto.key = %q, want super-secret-pickle-key", got)
+	}
+	if got := readProfileTestFile(t, filepath.Join(stage.mediaStageRoot, "new", "photo.jpg")); got != "cached image bytes" {
+		t.Fatalf("restored photo.jpg = %q, want cached image bytes", got)
+	}
+	assertProfileTestDatabase(t, filepath.Join(stage.dataStageRoot, "new", "matrix.db"))
+
+	// Flip a byte in the ciphertext and verify GCM rejects tampering.
+	tamperedPath := filepath.Join(root, "tampered.pinger-backup")
+	tampered := append([]byte(nil), raw...)
+	tampered[len(tampered)-5] ^= 0xff
+	writeProfileTestFile(t, tamperedPath, string(tampered))
+	if _, err = stageProfileRestoreArchive(tamperedPath, filepath.Join(root, "r3"), filepath.Join(root, "m3"), passphrase); err == nil {
+		t.Fatal("expected tampered encrypted backup to fail authentication")
 	}
 }
 

@@ -1,0 +1,223 @@
+.snippet-option-preview {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 0.5625rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.send-button:disabled {
+  cursor: not-allowed;
+}
+
+.is-search-hit {
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: var(--radius-xs);
+}
+
+.setting-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(210px, 44%);
+  min-width: 120px;
+}
+
+.setting-range input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--green);
+}
+
+.setting-range output {
+  flex: 0 0 31px;
+  color: var(--muted);
+  font-size: 0.625rem;
+  text-align: right;
+}
+
+.color-input {
+  width: 43px;
+  height: 34px;
+  padding: 3px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.emoticon-replacement-editor {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.emoticon-replacement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 32px;
+  align-items: end;
+  gap: 8px;
+}
+
+.emoticon-replacement-row label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.5625rem;
+}
+
+.emoticon-replacement-row input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  color: var(--ink);
+  background: var(--canvas-warm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  font-size: 0.75rem;
+}
+
+.emoticon-replacement-arrow {
+  padding-bottom: 9px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.snippet-variable-actions, .emoticon-replacement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .emoticon-replacement-row {
+    grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 30px;
+    gap: 5px;
+  }
+}
+
+.app-shell.file-drop-target-active .drop-overlay {
+  display: grid;
+}
+
+.drop-overlay span {
+  overflow-wrap: anywhere;
+}
+
+.file-command {
+  position: relative;
+  overflow: hidden;
+}
+
+.file-command input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.logout-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--line));
+  border-radius: var(--radius-xs);
+  font-size: 0.625rem;
+}
+
+.logout-confirm span {
+  flex: 1 1 100%;
+}
+
+.logout-confirm button {
+  min-height: 30px;
+  padding: 0 9px;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  font-size: 0.625rem;
+  cursor: pointer;
+}
+
+.logout-confirm button.is-danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+}
+
+.brand-glyph {
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--forest) 78%, var(--surface-shade)) 0%, var(--forest) 55%, var(--forest-deep) 100%);
+  box-shadow: var(--shadow-xs), var(--highlight-inset);
+}
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: 48px clamp(30px, 7vw, 76px);
+  animation: panel-enter var(--motion-slow) var(--ease-out) both;
+}
+
+.auth-heading h1 {
+  margin: 10px 0 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 2.5rem;
+  line-height: 1.06;
+}
+
+.auth-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8438rem;
+  line-height: 1.55;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 7px;
+  font-weight: 550;
+  color: var(--ink-soft);
+  font-size: 0.7813rem;
+}
+
+.auth-form input {
+  height: 46px;
+  padding: 0 14px;
+  background: var(--canvas-warm);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color var(--motion-standard) var(--ease-out), box-shadow var(--motion-standard) var(--ease-out), background var(--motion-standard);
+}
+
+.auth-form input:hover {
+  border-color: var(--control-border);
+}
+
+.auth-form input:focus {
+  outline: none;
+  background: var(--paper);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}

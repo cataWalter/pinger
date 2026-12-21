@@ -58,7 +58,6 @@ describe('batch suggested replies for unanswered chats', () => {
     harness.service.Snapshot.mockResolvedValue(snapshot)
     harness.service.RoomMembers.mockResolvedValue([])
     harness.service.SearchMessages.mockResolvedValue({ results: [], nextBatch: '' })
-    harness.service.ScheduledJobs.mockResolvedValue([])
     harness.service.SetActiveRoom.mockResolvedValue(undefined)
     harness.service.SetRoomUnanswered.mockResolvedValue(undefined)
     harness.service.SetTyping.mockResolvedValue(undefined)

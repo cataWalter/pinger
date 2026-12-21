@@ -7,7 +7,7 @@ import { activateRoomFilterSection, activeRoomFilterSection, cycleRoomFilterSect
 import type { useRoomChatExport } from './useRoomChatExport'
 
 export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
-  const { appZoom, applyMenuFilter, closeMessageSearch, filteredRooms, getRoomContextMenuState, handleAIShortcut, handleRoomActionShortcut, jumpToLatest, localAIChatId, localAIChatOpen, openInboxRoom, preferences, roomRefinements, roomScope, roomSearchInputRef, rooms, roomsRef, selectRoomByOffset, selectedRoomID, selectUnreadRoomByOffset, setPreference, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRoomRefinements, setRoomScope, setSearchOpen, setSettingsOpen, setSettingsTab, startLocalAIChat, suggestedReplies, toggleRoomRefinement, uiOverlayStore, undoAnswered, undoRoomID } = app
+  const { appZoom, applyMenuFilter, closeMessageSearch, filteredRooms, getRoomContextMenuState, handleAIShortcut, handleRoomActionShortcut, jumpToLatest, localAIChatId, localAIChatOpen, openInboxRoom, preferences, roomRefinements, roomScope, roomSearchInputRef, rooms, roomsRef, selectRoomByOffset, selectedRoomID, selectUnreadRoomByOffset, setPreference, setRoomRefinements, setRoomScope, setSearchOpen, setSettingsOpen, setSettingsTab, startLocalAIChat, suggestedReplies, toggleRoomRefinement, uiOverlayStore, undoAnswered, undoRoomID } = app
 
   function handleApplicationKeyDown(event: KeyboardEvent<HTMLElement>) {
     const { messageContextMenu, quickSwitcherOpen, roomContextMenu, searchOpen } = uiOverlayStore.getSnapshot()
@@ -54,9 +54,7 @@ export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
       if (key === 'k') {
         event.preventDefault()
         if (roomsRef.current.length > 0) {
-          setQuickSwitcherQuery('')
-          setQuickSwitcherIndex(0)
-          setQuickSwitcherOpen(true)
+          uiOverlayStore.openQuickSwitcher()
         }
         return
       }

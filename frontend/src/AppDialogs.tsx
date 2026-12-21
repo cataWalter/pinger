@@ -1,4 +1,5 @@
-import { memo, Suspense } from 'react'
+import { memo, Suspense, useMemo, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Upload } from 'lucide-react'
 import { QuickSwitcher } from './QuickSwitcher'
 import { ProfilePhotoViewer } from './ProfilePhotoViewer'
@@ -6,17 +7,50 @@ import { RoomInfoDialog } from './RoomInfoDialog'
 import { ThreadPanel } from './ThreadPanel'
 import { VerificationDialog } from './VerificationDialog'
 import { AppService } from '../bindings/mychat/desktop'
+import type { Room } from '../bindings/mychat/desktop/models.js'
 import { languageName, roomLearningLanguageChoice, roomLearningLanguageKey, roomTutorLanguageChoice, roomTutorLanguageKey } from './aiSettings'
+import { rankQuickSwitcherRooms } from './appShared'
 import { DialogPresence } from './DialogPresence'
 import { useOverlays } from './AppDomainContexts'
 import { useSettings } from './SettingsContext'
-import { useQuickSwitcherOpen } from './uiOverlayStore'
+import { useQuickSwitcherIndex, useQuickSwitcherOpen, useQuickSwitcherQuery, type UIOverlayStore } from './uiOverlayStore'
 import { SettingsDialog, AIResultDialogs, MediaApprovalDialog, GeneratedImageDialog, LeaveRoomDialog, RedactDialog, ForwardMessageDialog, MediaGalleryDialog, ImproveDraftDialog } from './appLazyDialogs'
 
+const QuickSwitcherOverlay = memo(function QuickSwitcherOverlay({
+  store,
+  rooms,
+  inputRef,
+  onSelect,
+  onClose,
+}: {
+  store: UIOverlayStore
+  rooms: Room[]
+  inputRef: RefObject<HTMLInputElement | null>
+  onSelect: (roomID: string) => void
+  onClose: () => void
+}) {
+  const query = useQuickSwitcherQuery(store)
+  const activeIndex = useQuickSwitcherIndex(store)
+  const results = useMemo(() => rankQuickSwitcherRooms(rooms, query), [rooms, query])
+  return (
+    <QuickSwitcher
+      results={results}
+      query={query}
+      activeIndex={activeIndex}
+      inputRef={inputRef}
+      onQueryChange={store.setQuickSwitcherQuery}
+      onActiveIndexChange={store.setQuickSwitcherIndex}
+      onSelect={onSelect}
+      onClose={onClose}
+    />
+  )
+})
+
 export const AppDialogs = memo(function AppDialogs() {
+  const { t } = useTranslation()
   const app = useOverlays()
   const { settingsOpen, settingsTab } = useSettings()
-  const { acceptAIResult, activeAccountID, activeThread, agentEditor, agentSettingsError, aiEnabled, aiPanel, analyzeWithLanguageTutor, applyImprovedDraft, approveGeneratedImage, archiveInactiveRooms, audioInputDevices, busy, closeAIResult, closeImproveDraft, closeLanguageTutor, closeMediaGallery, confirmMessageForward, createAgentProfile, deleteAgentProfile, editTarget, forwardBusy, forwardError, forwardTargetRoomID, forwardingMessage, generatedImageReview, historyRevision, inferChatGoal, improveDraft, inviteToSelectedRoom, languageRoles, languageTutorState, leaveConfirmOpen, leaveRoomError, leaveSelectedRoom, leavingRoom, mediaApproval, mediaGalleryError, mediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryOpen, mediaGalleryScanned, messages, openMediaGallery, persistRoomAgents, preferences, profilePhotoPreview, quickSwitcherIndex, quickSwitcherInputRef, quickSwitcherQuery, quickSwitcherRooms, redactMessage, redactTarget, regenerateAIResult, resetAccountWorkspace, resolveMediaApproval, roomAgents, roomChatGoal, roomDrafts, roomInfoOpen, roomMembers, roomMembersError, roomMembersLoading, rooms, runImproveDraft, saveAgentProfile, saveChatGoal, selectedAudioInputDeviceId, selectedRoom, selectedRoomID, sendAIFollowUp, setAIFollowUp, setAgentEditor, setAgentSettingsError, setForwardTargetRoomID, setForwardingMessage, setGeneratedImageReview, setImproveDraftGoal, setLeaveConfirmOpen, setLeaveRoomError, setMediaGalleryFilter, setOpenThread, setPreference, setPreferenceWithTransition, setPreferences, setProfilePhotoPreview, setQuickSwitcherIndex, setQuickSwitcherOpen, setQuickSwitcherQuery, setRedactTarget, setRoomInfoOpen, setSettingsOpen, setSettingsTab, setStagedAttachments, showRoom, snapshot, snippets, stopAIRequest, stopImproveReview, uiOverlayStore, updateSnippets, useLanguageTutorDraft } = app
+  const { acceptAIResult, activeAccountID, activeThread, agentEditor, agentSettingsError, aiEnabled, aiPanel, analyzeWithLanguageTutor, applyImprovedDraft, approveGeneratedImage, archiveInactiveRooms, audioInputDevices, busy, closeAIResult, closeImproveDraft, closeLanguageTutor, closeMediaGallery, confirmMessageForward, createAgentProfile, deleteAgentProfile, editTarget, forwardBusy, forwardError, forwardTargetRoomID, forwardingMessage, generatedImageReview, historyRevision, inferChatGoal, improveDraft, inviteToSelectedRoom, languageRoles, languageTutorState, leaveConfirmOpen, leaveRoomError, leaveSelectedRoom, leavingRoom, mediaApproval, mediaGalleryError, mediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryOpen, mediaGalleryScanned, messages, openMediaGallery, persistRoomAgents, preferences, profilePhotoPreview, quickSwitcherInputRef, redactMessage, redactTarget, regenerateAIResult, resetAccountWorkspace, resolveMediaApproval, roomAgents, roomChatGoal, roomDrafts, roomInfoOpen, roomMembers, roomMembersError, roomMembersLoading, rooms, runImproveDraft, saveAgentProfile, saveChatGoal, selectedAudioInputDeviceId, selectedRoom, selectedRoomID, sendAIFollowUp, setAIFollowUp, setAgentEditor, setAgentSettingsError, setForwardTargetRoomID, setForwardingMessage, setGeneratedImageReview, setImproveDraftGoal, setLeaveConfirmOpen, setLeaveRoomError, setMediaGalleryFilter, setOpenThread, setPreference, setPreferenceWithTransition, setPreferences, setProfilePhotoPreview, setQuickSwitcherOpen, setRedactTarget, setRoomInfoOpen, setSettingsOpen, setSettingsTab, setStagedAttachments, showRoom, snapshot, snippets, stopAIRequest, stopImproveReview, uiOverlayStore, updateSnippets, useLanguageTutorDraft } = app
   const quickSwitcherOpen = useQuickSwitcherOpen(uiOverlayStore)
   return (
     <>
@@ -71,7 +105,7 @@ export const AppDialogs = memo(function AppDialogs() {
             roomDrafts.clearAccount()
             setStagedAttachments((current) => current.filter((item) => {
               if (item.accountID !== activeAccountID) return true
-              if (item.previewURL) URL.revokeObjectURL(item.previewURL)
+              if (item.previewURL.startsWith('blob:')) URL.revokeObjectURL(item.previewURL)
               return false
             }))
             setSettingsOpen(false)
@@ -163,20 +197,17 @@ export const AppDialogs = memo(function AppDialogs() {
     </Suspense>}
     </DialogPresence>
     <DialogPresence open={quickSwitcherOpen}>
-    {quickSwitcherOpen && <QuickSwitcher
-      results={quickSwitcherRooms}
-      query={quickSwitcherQuery}
-      activeIndex={quickSwitcherIndex}
+    {quickSwitcherOpen && <QuickSwitcherOverlay
+      store={uiOverlayStore}
+      rooms={rooms}
       inputRef={quickSwitcherInputRef}
-      onQueryChange={setQuickSwitcherQuery}
-      onActiveIndexChange={setQuickSwitcherIndex}
       onSelect={(roomID) => { showRoom(roomID); setQuickSwitcherOpen(false) }}
       onClose={() => setQuickSwitcherOpen(false)}
     />}
     </DialogPresence>
     <DialogPresence open={!!profilePhotoPreview}>{profilePhotoPreview && <ProfilePhotoViewer source={profilePhotoPreview.source} label={profilePhotoPreview.label} onClose={() => setProfilePhotoPreview(null)} />}</DialogPresence>
     {snapshot.verification && <VerificationDialog key={snapshot.verification.transactionId} verification={snapshot.verification} />}
-    <div className="drop-overlay" role="status"><div><Upload size={21} /><span>{selectedRoom ? `Add files to ${selectedRoom.name || selectedRoom.id}` : 'Select a room to upload files'}</span></div></div>
+    <div className="drop-overlay" role="status"><div><Upload size={21} /><span>{selectedRoom ? t('dropOverlay.addFilesTo', { room: selectedRoom.name || selectedRoom.id }) : t('dropOverlay.selectRoomToUpload')}</span></div></div>
     </>
   )
 })

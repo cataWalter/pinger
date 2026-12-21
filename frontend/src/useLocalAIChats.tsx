@@ -7,7 +7,7 @@ import { IN_APP_NOTICE_TIMEOUT_MS, describeError, displayMessageBody, preference
 import type { useMessageSearch } from './useMessageSearch'
 
 export function useLocalAIChats(app: ReturnType<typeof useMessageSearch>) {
-  const { activeListRoomID, composerInputRef, filteredRooms, focusTimelineMessage, historyRoomIDRef, localAIAgents, localAIChatOpen, localAIInitialDraftVersion, messages, pendingSearchJumpRef, preferences, roomSelectionAnchorRef, roomSwitchRef, scheduledNoticeTimerRef, selectedRoom, selectedRoomID, selectedRoomIDs, selectedRoomRef, setError, setHasOlder, setHistoryPageRevision, setHistoryRevision, setLoadingHistory, setLoadingOlder, setLocalAIChatId, setLocalAIChatOpen, setLocalAIDeleteArmedID, setLocalAIInitialDraft, setLocalAINewChatAgentId, setLocalAINewChatKind, setLocalAIRenameDraft, setMessageContextMenu, setMessages, setMobilePane, setOlderCursor, setRoomContextMenu, setScheduledNotice, setSearchOpen, setSelectedRoomID, setSelectedRoomIDs, setSnapshot, setUndoRoomID, showRoomRef, stickToBottomRef, timelineHeightBeforePrepend, triageBusyRef, undoRoomID, undoToastTimerRef } = app
+  const { activeListRoomID, composerInputRef, filteredRooms, focusTimelineMessage, historyRoomIDRef, localAIAgents, localAIChatOpen, localAIInitialDraftVersion, messages, pendingSearchJumpRef, preferences, roomSelectionAnchorRef, roomSwitchRef, selectedRoom, selectedRoomID, selectedRoomIDs, selectedRoomRef, setError, setHasOlder, setHistoryPageRevision, setHistoryRevision, setLoadingHistory, setLoadingOlder, setLocalAIChatId, setLocalAIChatOpen, setLocalAIDeleteArmedID, setLocalAIInitialDraft, setLocalAINewChatAgentId, setLocalAINewChatKind, setLocalAIRenameDraft, setMessageContextMenu, setMessages, setMobilePane, setOlderCursor, setRoomContextMenu, setSearchOpen, setSelectedRoomID, setSelectedRoomIDs, setSnapshot, setUndoRoomID, showRoomRef, stickToBottomRef, timelineHeightBeforePrepend, triageBusyRef, undoRoomID, undoToastTimerRef } = app
 
   function showUndoToast(roomID: string) {
     if (undoToastTimerRef.current !== null) window.clearTimeout(undoToastTimerRef.current)
@@ -16,21 +16,6 @@ export function useLocalAIChats(app: ReturnType<typeof useMessageSearch>) {
       setUndoRoomID((current) => current === roomID ? '' : current)
       undoToastTimerRef.current = null
     }, IN_APP_NOTICE_TIMEOUT_MS)
-  }
-
-  function showScheduledNotice(notice: string) {
-    if (scheduledNoticeTimerRef.current !== null) window.clearTimeout(scheduledNoticeTimerRef.current)
-    setScheduledNotice(notice)
-    scheduledNoticeTimerRef.current = window.setTimeout(() => {
-      setScheduledNotice('')
-      scheduledNoticeTimerRef.current = null
-    }, IN_APP_NOTICE_TIMEOUT_MS)
-  }
-
-  function clearScheduledNotice() {
-    if (scheduledNoticeTimerRef.current !== null) window.clearTimeout(scheduledNoticeTimerRef.current)
-    scheduledNoticeTimerRef.current = null
-    setScheduledNotice('')
   }
 
   function clearUndoToast() {
@@ -175,5 +160,5 @@ export function useLocalAIChats(app: ReturnType<typeof useMessageSearch>) {
     const behavior = preferenceString(preferences, 'archive.next_room', 'next_visible')
     return nextRoomByBehavior(archivedRoomIDs, behavior)
   }
-  return { ...app, startLocalAIChat, selectLocalAIChat, openLocalAIChatView, selectedRoomListIndex, openSearchResult, nextRoomByBehavior, nextRoomAfterArchive, showUndoToast, showScheduledNotice, clearScheduledNotice, clearUndoToast, openRoomContextMenu, updateRoomNeedsReply, openMessageContextMenu, copyMessage, clearNeedsReply, undoAnswered, showRoom }
+  return { ...app, startLocalAIChat, selectLocalAIChat, openLocalAIChatView, selectedRoomListIndex, openSearchResult, nextRoomByBehavior, nextRoomAfterArchive, showUndoToast, clearUndoToast, openRoomContextMenu, updateRoomNeedsReply, openMessageContextMenu, copyMessage, clearNeedsReply, undoAnswered, showRoom }
 }

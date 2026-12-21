@@ -228,15 +228,15 @@ func wireLifecycleHooks(service *AppService, app *application.App) {
 	}
 }
 
-func newMainWindow(app *application.App, applicationIcon []byte, hidden bool, backdrop application.MacBackdrop, gpuPolicy application.WebviewGpuPolicy) *application.WebviewWindow {
-	return app.Window.NewWithOptions(application.WebviewWindowOptions{
+func newMainWindow(app *application.App, applicationIcon []byte, hidden bool, backdrop application.MacBackdrop, gpuPolicy application.WebviewGpuPolicy, preferences map[string]any) *application.WebviewWindow {
+	options := application.WebviewWindowOptions{
 		Name:               "main",
 		Title:              "Pinger",
-		Width:              1100,
-		Height:             720,
+		Width:              defaultMainWindowWidth,
+		Height:             defaultMainWindowHeight,
 		AlwaysOnTop:        false,
-		MinWidth:           760,
-		MinHeight:          520,
+		MinWidth:           minMainWindowWidth,
+		MinHeight:          minMainWindowHeight,
 		URL:                "/",
 		BackgroundColour:   application.NewRGB(238, 243, 239),
 		EnableFileDrop:     true,
@@ -256,5 +256,7 @@ func newMainWindow(app *application.App, applicationIcon []byte, hidden bool, ba
 			Icon:             applicationIcon,
 			WebviewGpuPolicy: gpuPolicy,
 		},
-	})
+	}
+	applyWindowGeometryOptions(&options, preferences, screenWorkAreas(app))
+	return app.Window.NewWithOptions(options)
 }

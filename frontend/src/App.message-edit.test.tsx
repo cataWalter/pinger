@@ -50,7 +50,6 @@ describe('message editing', () => {
     harness.eventHandlers.clear()
     harness.service.Snapshot.mockResolvedValue(snapshot)
     harness.service.RoomMembers.mockResolvedValue([])
-    harness.service.ScheduledJobs.mockResolvedValue([])
     harness.service.SetActiveRoom.mockResolvedValue(undefined)
     harness.service.SetRoomUnanswered.mockResolvedValue(undefined)
     harness.service.SetTyping.mockResolvedValue(undefined)

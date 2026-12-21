@@ -2,7 +2,7 @@ import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppService } from '../bindings/mychat/desktop'
 import { parseCustomEmoticonReplacements, replaceEmoticons } from './composerText'
-import { createOptimisticMessage, describeError, preferenceBoolean, preferenceString, type CaptureKind, type StagedAttachment, mediaApprovalItemFromFile, maxVideoMessageMilliseconds, maxAttachmentBytes, preferredVideoMimeType, encodePcmWav, startPcmVoiceCapture, type PcmVoiceCapture } from './appShared'
+import { createOptimisticMessage, describeError, preferenceBoolean, preferenceString, requestLocalAsset, type CaptureKind, type StagedAttachment, type StagedDroppedFile, mediaApprovalItemFromFile, maxVideoMessageMilliseconds, maxAttachmentBytes, preferredVideoMimeType, encodePcmWav, startPcmVoiceCapture, type PcmVoiceCapture } from './appShared'
 import { describeSendError } from './messages'
 import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
 import type { useMessageDispatch } from './useMessageDispatch'
@@ -11,7 +11,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
   const { t } = useTranslation()
   const { activeAccountID, busy, composeDraftStore, dispatchMessage, editTarget, markRoomSentLocally, mentionBindings, preferences, replyTarget, roomDrafts, scrollTimelineToBottom, selectedAudioInputDeviceId, selectedRoomID, selectedRoomRef, sendAttachmentFiles, sendableStagedAttachments, setAudioInputDevices, setBusy, setCaptureKind, setComposeText, setEditTarget, setError, setHistoryRevision, setMediaApproval, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setStagedAttachments, setVoiceCaptureStatus, setVolatileAIDrafts, snapshot, stickToBottomRef, uploadAttachmentFile, volatileAIDrafts, voiceCaptureStatus, voiceChunksRef, voicePcmRef, voiceRecorderRef, voiceRoomIDRef, voiceStreamRef, voiceTimeoutRef } = app
 
-  function stageAttachmentFiles(files: File[]) {
+  function stageAttachmentFiles(files: (File | StagedDroppedFile)[]) {
     const roomID = selectedRoomID
     if (!roomID) {
       setError(t('errors.selectRoomBeforeUpload'))
@@ -19,24 +19,43 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
     }
     setError('')
     const staged: StagedAttachment[] = []
-    for (const file of files) {
-      if (file.size > maxAttachmentBytes) {
-        setError(t('errors.attachmentTooLarge', { name: file.name || 'Attachments' }))
-        continue
+    for (const entry of files) {
+      if (entry instanceof File) {
+        if (entry.size > maxAttachmentBytes) {
+          setError(t('errors.attachmentTooLarge', { name: entry.name || 'Attachments' }))
+          continue
+        }
+        staged.push({
+          id: globalThis.crypto?.randomUUID?.() ?? `staged-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          accountID: activeAccountID,
+          roomID,
+          file: entry,
+          previewURL: entry.type.startsWith('image/') ? URL.createObjectURL(entry) : '',
+        })
+      } else {
+        if ((entry.size ?? 0) > maxAttachmentBytes) {
+          setError(t('errors.attachmentTooLarge', { name: entry.name || 'Attachments' }))
+          continue
+        }
+        const placeholder = new File([], entry.name, { type: entry.type })
+        staged.push({
+          id: globalThis.crypto?.randomUUID?.() ?? `staged-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          accountID: activeAccountID,
+          roomID,
+          file: placeholder,
+          previewURL: entry.type.startsWith('image/') ? (entry.previewUrl ?? '') : '',
+          stagedToken: entry.token,
+        })
       }
-      staged.push({
-        id: globalThis.crypto?.randomUUID?.() ?? `staged-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        accountID: activeAccountID,
-        roomID,
-        file,
-        previewURL: file.type.startsWith('image/') ? URL.createObjectURL(file) : '',
-      })
     }
     if (staged.length > 0) setStagedAttachments((current) => [...current, ...staged])
   }
 
-  function removeStagedAttachment(item: StagedAttachment) {
-    if (item.previewURL) URL.revokeObjectURL(item.previewURL)
+  function removeStagedAttachment(item: StagedAttachment, skipBackendDelete = false) {
+    if (item.previewURL.startsWith('blob:')) URL.revokeObjectURL(item.previewURL)
+    if (item.stagedToken && !skipBackendDelete) {
+      void fetch(`/media/ipc/staged/${encodeURIComponent(item.stagedToken)}`, { method: 'DELETE' }).catch(() => undefined)
+    }
     setStagedAttachments((current) => current.filter((staged) => staged.id !== item.id))
   }
 
@@ -49,8 +68,15 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
     const sentEditTarget = editTarget
     try {
       for (const item of attachments) {
-        await uploadAttachmentFile(roomID, item.file)
-        removeStagedAttachment(item)
+        if (item.stagedToken) {
+          await requestLocalAsset(`/media/ipc/staged/${encodeURIComponent(item.stagedToken)}/send/${encodeURIComponent(roomID)}`, {
+            method: 'POST',
+          })
+          removeStagedAttachment(item, true)
+        } else {
+          await uploadAttachmentFile(roomID, item.file)
+          removeStagedAttachment(item)
+        }
       }
       if (!text) {
         stickToBottomRef.current = true

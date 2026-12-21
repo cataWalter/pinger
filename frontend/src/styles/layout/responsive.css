@@ -1,0 +1,31 @@
+/* Loaded last in layout.css: these narrow-width overrides must follow the base auth and media-viewer rules they replace. */
+@media (max-width: 760px) {
+  .auth-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-panel {
+    width: min(100%, 510px);
+    padding: 34px 28px;
+  }
+
+  .auth-brand {
+    margin-bottom: 50px;
+  }
+
+  .auth-side {
+    display: none;
+  }
+
+  .media-viewer-scrim {
+    padding: 8px;
+  }
+
+  .media-viewer-image, .media-viewer-video {
+    max-height: calc(100vh - 72px);
+  }
+
+  .content-blur-indicator span {
+    display: none;
+  }
+}

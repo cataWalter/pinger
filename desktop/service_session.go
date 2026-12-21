@@ -122,17 +122,7 @@ func (s *AppService) Login(homeserver, username, password string) error {
 	if err != nil {
 		return err
 	}
-	if err := client.Login(s.ctx, homeserver, username, password); err != nil {
-		return err
-	}
-	if s.accountRegistry != nil {
-		account := accountSummary(s.currentAccountID(), client)
-		if err := s.accountRegistry.Upsert(account); err != nil {
-			return err
-		}
-		return s.accountRegistry.SetActive(account.ID)
-	}
-	return nil
+	return client.Login(s.ctx, homeserver, username, password)
 }
 
 func (s *AppService) Verify(recoveryKey string) error {
@@ -140,13 +130,7 @@ func (s *AppService) Verify(recoveryKey string) error {
 	if err != nil {
 		return err
 	}
-	if err := client.Verify(s.ctx, recoveryKey); err != nil {
-		return err
-	}
-	if s.accountRegistry != nil {
-		return s.accountRegistry.Upsert(accountSummary(s.currentAccountID(), client))
-	}
-	return nil
+	return client.Verify(s.ctx, recoveryKey)
 }
 
 // StartSessionVerification asks the account's other sessions to compare emoji with this one.

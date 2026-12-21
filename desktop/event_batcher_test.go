@@ -89,6 +89,26 @@ func TestEventBatcherDeduplicatesReceiptsAndPreservesRoomUpdates(t *testing.T) {
 	}
 }
 
+func TestEventBatcherDeduplicatesReceiptsPerRoomAndUser(t *testing.T) {
+	batcher, emissions := newRecordingEventBatcher(time.Hour)
+	batcher.EnqueueReceipt(ReadReceiptItem{RoomID: "!room:example.org", UserID: "@alice:example.org", EventID: "$old"})
+	batcher.EnqueueReceipt(ReadReceiptItem{RoomID: "!room:example.org", UserID: "@bob:example.org", EventID: "$bob1"})
+	batcher.EnqueueReceipt(ReadReceiptItem{RoomID: "!room:example.org", UserID: "@alice:example.org", EventID: "$new"})
+	batcher.Flush()
+
+	event := <-emissions
+	if len(event.payload.ReadReceipts) != 2 {
+		t.Fatalf("receipts = %+v, want 2 distinct users in the same room", event.payload.ReadReceipts)
+	}
+	gotByUser := map[string]string{}
+	for _, r := range event.payload.ReadReceipts {
+		gotByUser[r.UserID] = r.EventID
+	}
+	if gotByUser["@alice:example.org"] != "$new" || gotByUser["@bob:example.org"] != "$bob1" {
+		t.Fatalf("receipts by user = %+v, want alice=$new and bob=$bob1", gotByUser)
+	}
+}
+
 func TestEventBatcherTypingIndexesStayValidAfterFlush(t *testing.T) {
 	batcher, emissions := newRecordingEventBatcher(time.Hour)
 	batcher.EnqueueTyping(TypingItem{RoomID: "!a:example.org"})

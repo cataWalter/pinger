@@ -1,0 +1,225 @@
+.app-shell[data-compact-chat-list='true'] .room-copy {
+  gap: 1px;
+}
+
+.app-shell .lucide {
+  flex-shrink: 0;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-shell .icon-button>.lucide {
+  width: 18px;
+  height: 18px;
+}
+
+.app-shell {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0;
+  grid-template-columns: var(--sidebar-width, 280px) minmax(0, 1fr);
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+.room-title h2 {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.room-title p {
+  color: var(--muted);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+:is(.primary-button, .send-button) {
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+:is(.primary-button, .send-button):hover {
+  color: var(--on-accent);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  filter: none;
+  transform: none;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: none;
+  transform: none;
+}
+
+.action-menu-trigger.has-label {
+  display: inline-flex;
+  width: auto;
+  padding: 0 8px;
+  gap: 5px;
+  font-size: 0.75rem;
+}
+
+.action-menu-trigger[aria-expanded='true'] {
+  color: var(--accent-text);
+  background: var(--surface-selected);
+}
+
+.action-menu-count {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--radius-pill);
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 0.5625rem;
+  display: grid;
+  place-items: center;
+}
+
+.action-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: calc(0px - var(--menu-shift, 0px));
+  z-index: 12;
+  min-width: 232px;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+  animation: surface-enter var(--motion-fast) var(--ease-out) both;
+}
+
+.action-menu-control[data-side='top'] .action-menu {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 8px);
+  left: var(--menu-shift, 0px);
+}
+
+.action-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.action-menu button>svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.action-menu button>span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.action-menu.has-shortcuts {
+  width: min(320px, calc(100vw - 32px));
+}
+
+.action-menu button:hover:not(:disabled), .action-menu button:focus-visible {
+  outline: 0;
+  color: var(--selected-text);
+  background: var(--surface-selected);
+}
+
+.action-menu button[aria-checked='true'] {
+  color: var(--accent-text);
+}
+
+.action-menu button .action-menu-check {
+  flex: 0 0 auto;
+}
+
+.action-menu small {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.send-button {
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--on-accent);
+  background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-standard) var(--ease-out);
+}
+
+.send-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+  box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--accent) 80%, transparent);
+  transform: translateY(-1px);
+}
+
+.send-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.send-button:disabled {
+  color: var(--faint);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  box-shadow: none;
+  opacity: 1;
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 521px) and (max-width: 959px) {
+  .app-shell {
+    grid-template-columns: var(--sidebar-width, 248px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .mobile-back-button {
+    display: grid;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

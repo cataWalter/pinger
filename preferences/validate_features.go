@@ -304,3 +304,30 @@ func validArchiveAgeDays(value any) bool {
 	days, err := strconv.Atoi(text)
 	return err == nil && days >= 1 && days <= 3650
 }
+
+func validateWindowGeometry(serialized string) error {
+	if serialized == "" {
+		return nil
+	}
+	if len(serialized) > 512 {
+		return errors.New("window.geometry exceeds maximum size")
+	}
+	var geom struct {
+		Width       int  `json:"width"`
+		Height      int  `json:"height"`
+		X           int  `json:"x"`
+		Y           int  `json:"y"`
+		HasPosition bool `json:"hasPosition"`
+		Maximized   bool `json:"maximized"`
+	}
+	if err := json.Unmarshal([]byte(serialized), &geom); err != nil {
+		return fmt.Errorf("window.geometry must be valid JSON: %w", err)
+	}
+	if geom.Width < 320 || geom.Width > 16384 || geom.Height < 240 || geom.Height > 16384 {
+		return errors.New("window.geometry dimensions are out of range")
+	}
+	if geom.X < -32768 || geom.X > 32768 || geom.Y < -32768 || geom.Y > 32768 {
+		return errors.New("window.geometry coordinates are out of range")
+	}
+	return nil
+}

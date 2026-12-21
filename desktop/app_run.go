@@ -75,7 +75,7 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	app := newApplication(service, frontend, applicationIcon, shutdown, backdrop, windowsBrowserArgsFor(preferences))
 
 	if smokeSnapshot != nil {
-		newMainWindow(app, applicationIcon, false, backdrop, linuxWebviewGpuPolicyFor(preferences))
+		newMainWindow(app, applicationIcon, false, backdrop, linuxWebviewGpuPolicyFor(preferences), nil)
 		smokeResult := make(chan error, 1)
 		go func() {
 			timer := time.NewTimer(20 * time.Second)
@@ -122,7 +122,7 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 		lastUnread:      -1,
 		lastNeedsReply:  -1,
 	}
-	shell.window = newMainWindow(app, applicationIcon, shell.startsHidden(), backdrop, linuxWebviewGpuPolicyFor(preferences))
+	shell.window = newMainWindow(app, applicationIcon, shell.startsHidden(), backdrop, linuxWebviewGpuPolicyFor(preferences), preferences)
 	shell.setupTray()
 	shell.wireNotificationClicks()
 	shell.setupMenus()

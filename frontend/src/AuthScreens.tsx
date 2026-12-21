@@ -1,23 +1,28 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowDown, Check, ChevronDown, Download, Eye, EyeOff, LockKeyhole, MessageCircleMore, ShieldCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { ArrowDown, Check, ChevronDown, Download, Eye, EyeOff, LockKeyhole, LogOut, MessageCircleMore, ShieldCheck, Smartphone } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
+import { type Verification } from '../bindings/mychat/desktop/models.js'
 import { describeError } from './appShared'
 import { ErrorNotice } from './ErrorNotice'
+import { VerificationDialog } from './VerificationDialog'
 
 function AuthSide() {
+  const { t } = useTranslation()
   return (
     <div className="auth-side" aria-hidden="true">
       <img className="auth-side-mark" src="/pinger.svg" alt="" />
       <div className="auth-side-grid" />
-      <div className="auth-side-bottom"><span>PINGER</span><span>MATRIX DESKTOP CLIENT</span></div>
+      <div className="auth-side-bottom"><span>PINGER</span><span>{t('auth.clientSubtitle')}</span></div>
     </div>
   )
 }
 
 export function BootScreen({ error }: { error: string }) {
+  const { t } = useTranslation()
   return (
     <main className="boot-screen">
-      <div className={error ? 'boot-loader is-failed' : 'boot-loader'} role="status" aria-label={error ? 'Pinger could not start' : 'Loading Pinger'}>
+      <div className={error ? 'boot-loader is-failed' : 'boot-loader'} role="status" aria-label={error ? t('auth.bootFailed') : t('auth.bootLoading')}>
         <span className="boot-ping" aria-hidden="true" />
         <span className="boot-ping boot-ping-late" aria-hidden="true" />
         <span className="boot-orbit" aria-hidden="true" />
@@ -43,6 +48,7 @@ type SignInScreenProps = {
 }
 
 export function SignInScreen({ homeserver, setHomeserver, username, setUsername, password, setPassword, error, setError, busy, onSubmit }: SignInScreenProps) {
+  const { t } = useTranslation()
   const [passwordVisible, setPasswordVisible] = useState(false)
   return (
     <main className="auth-screen auth-screen-signin">
@@ -52,48 +58,48 @@ export function SignInScreen({ homeserver, setHomeserver, username, setUsername,
           <span>Pinger</span>
         </div>
         <div className="auth-heading">
-          <span className="eyebrow">MATRIX ACCOUNT</span>
-          <h1 id="auth-title">Sign in</h1>
-          <p>Use your homeserver credentials to continue.</p>
+          <span className="eyebrow">{t('auth.matrixAccount')}</span>
+          <h1 id="auth-title">{t('auth.signInTitle')}</h1>
+          <p>{t('auth.signInSubtitle')}</p>
         </div>
         <form className="auth-form" onSubmit={onSubmit}>
           <div className="auth-homeserver">
-            <label htmlFor="login-homeserver"><span>Homeserver</span></label>
-            <button className="auth-helper-button auth-homeserver-shortcut" type="button" disabled={busy} onClick={() => setHomeserver('https://matrix.beeper.com/')}><Check size={13} />Use Beeper Homeserver</button>
+            <label htmlFor="login-homeserver"><span>{t('auth.homeserver')}</span></label>
+            <button className="auth-helper-button auth-homeserver-shortcut" type="button" disabled={busy} onClick={() => setHomeserver('https://matrix.beeper.com/')}><Check size={13} />{t('auth.useBeeper')}</button>
             <input id="login-homeserver" value={homeserver} onChange={(event) => setHomeserver(event.target.value)} type="url" autoComplete="url" spellCheck={false} autoCorrect="off" autoCapitalize="off" required />
           </div>
           <label>
-            <span>Username</span>
+            <span>{t('auth.username')}</span>
             <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoCorrect="off" required />
           </label>
           <div className="auth-password-field">
-            <label htmlFor="login-password">Password</label>
+            <label htmlFor="login-password">{t('auth.password')}</label>
             <div className="auth-password-control">
               <input id="login-password" value={password} onChange={(event) => setPassword(event.target.value)} type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" required />
-              <button className="icon-button" type="button" aria-controls="login-password" aria-label={passwordVisible ? 'Hide password' : 'Show password'} title={passwordVisible ? 'Hide password' : 'Show password'} onClick={() => setPasswordVisible((visible) => !visible)}>
+              <button className="icon-button" type="button" aria-controls="login-password" aria-label={passwordVisible ? t('auth.hidePassword') : t('auth.showPassword')} title={passwordVisible ? t('auth.hidePassword') : t('auth.showPassword')} onClick={() => setPasswordVisible((visible) => !visible)}>
                 {passwordVisible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
               </button>
             </div>
           </div>
           {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
           <button className="primary-button auth-submit" type="submit" disabled={busy}>
-            {busy ? 'Connecting…' : 'Continue'}
+            {busy ? t('auth.connecting') : t('auth.continue')}
             {!busy && <ArrowDown className="button-arrow" size={17} />}
           </button>
         </form>
         <details className="beeper-onboarding">
-          <summary><span>Using Beeper with Pinger?</span><ChevronDown size={16} /></summary>
+          <summary><span>{t('auth.beeperSummary')}</span><ChevronDown size={16} /></summary>
           <ol>
-            <li><strong>Register on Beeper</strong><p>Create your account in the official Beeper app, then link your chats, such as WhatsApp, Telegram or Signal.</p></li>
-            <li><strong>Set a Matrix password</strong><p>Set a password in Beeper account settings or use the password-reset flow for your Beeper account. Email sign-in codes are not a Matrix password.</p></li>
-            <li><strong>Sign in here</strong><p>Use <code>https://matrix.beeper.com/</code>, your full user ID such as <code>@your_user:beeper.com</code>, and your Matrix password.</p></li>
+            <li><strong>{t('auth.beeperStep1Title')}</strong><p>{t('auth.beeperStep1Body')}</p></li>
+            <li><strong>{t('auth.beeperStep2Title')}</strong><p>{t('auth.beeperStep2Body')}</p></li>
+            <li><strong>{t('auth.beeperStep3Title')}</strong><p>{t('auth.beeperStep3BodyPrefix')} <code>https://matrix.beeper.com/</code>{t('auth.beeperStep3BodyMiddle')} <code>@your_user:beeper.com</code>{t('auth.beeperStep3BodySuffix')}</p></li>
           </ol>
           <button className="auth-helper-button" type="button" disabled={busy} onClick={() => {
             setError('')
             void AppService.OpenExternalURL('https://www.beeper.com/download').catch((openError) => setError(describeError(openError)))
-          }}><Download size={15} />Download official Beeper app</button>
+          }}><Download size={15} />{t('auth.downloadBeeper')}</button>
         </details>
-        <div className="auth-footnote"><LockKeyhole size={14} /><span>Session and encryption keys stay on this device.</span></div>
+        <div className="auth-footnote"><LockKeyhole size={14} /><span>{t('auth.localKeysFootnote')}</span></div>
       </section>
       <AuthSide />
     </main>
@@ -105,10 +111,25 @@ type DeviceVerificationScreenProps = {
   setRecoveryKey: (value: string) => void
   error: string
   busy: boolean
+  verification?: Verification | null
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onVerifyWithDevice?: () => void
+  onContinueUnverified?: () => void
+  onLogout?: () => void
 }
 
-export function DeviceVerificationScreen({ recoveryKey, setRecoveryKey, error, busy, onSubmit }: DeviceVerificationScreenProps) {
+export function DeviceVerificationScreen({
+  recoveryKey,
+  setRecoveryKey,
+  error,
+  busy,
+  verification,
+  onSubmit,
+  onVerifyWithDevice,
+  onContinueUnverified,
+  onLogout,
+}: DeviceVerificationScreenProps) {
+  const { t } = useTranslation()
   return (
     <main className="auth-screen">
       <section className="auth-panel" aria-labelledby="verify-title">
@@ -117,24 +138,44 @@ export function DeviceVerificationScreen({ recoveryKey, setRecoveryKey, error, b
           <span>Pinger</span>
         </div>
         <div className="auth-heading">
-          <span className="eyebrow">ENCRYPTION SETUP</span>
-          <h1 id="verify-title">Verify this device</h1>
-          <p>Enter your recovery key or security passphrase.</p>
+          <span className="eyebrow">{t('auth.encryptionSetup')}</span>
+          <h1 id="verify-title">{t('auth.verifyTitle')}</h1>
+          <p>{t('auth.verifySubtitle')}</p>
         </div>
         <form className="auth-form" onSubmit={onSubmit}>
           <label>
-            <span>Recovery key or passphrase</span>
+            <span>{t('auth.recoveryKeyLabel')}</span>
             <input value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} type="password" autoComplete="off" required />
           </label>
           {error && <ErrorNotice message={error} />}
           <button className="primary-button auth-submit" type="submit" disabled={busy}>
-            {busy ? 'Verifying…' : 'Verify device'}
+            {busy ? t('auth.verifying') : t('auth.verifyDevice')}
             {!busy && <ShieldCheck size={17} />}
           </button>
         </form>
-        <div className="auth-footnote"><LockKeyhole size={14} /><span>Your key is used locally to verify encryption.</span></div>
+        {(onVerifyWithDevice || onContinueUnverified || onLogout) && (
+          <div className="auth-escape-actions">
+            {onVerifyWithDevice && (
+              <button className="auth-helper-button" type="button" disabled={busy} onClick={onVerifyWithDevice}>
+                <Smartphone size={15} />{t('auth.verifyWithAnotherDevice')}
+              </button>
+            )}
+            {onContinueUnverified && (
+              <button className="auth-helper-button" type="button" disabled={busy} onClick={onContinueUnverified}>
+                {t('auth.continueWithoutVerifying')}
+              </button>
+            )}
+            {onLogout && (
+              <button className="auth-helper-button" type="button" disabled={busy} onClick={onLogout}>
+                <LogOut size={15} />{t('auth.logOut')}
+              </button>
+            )}
+          </div>
+        )}
+        <div className="auth-footnote"><LockKeyhole size={14} /><span>{t('auth.verifyFootnote')}</span></div>
       </section>
       <AuthSide />
+      {verification && <VerificationDialog key={verification.transactionId} verification={verification} />}
     </main>
   )
 }

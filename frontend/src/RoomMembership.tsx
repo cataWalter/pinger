@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, UserPlus, X } from 'lucide-react'
+import './i18n'
 import type { Invite } from '../bindings/mychat/desktop/models.js'
 import { Avatar, describeError } from './appShared'
 import { ErrorNotice } from './ErrorNotice'
@@ -22,10 +24,11 @@ export function InviteList({ invites, busyRoomID, onAccept, onDecline }: {
   onAccept: (invite: Invite) => void
   onDecline: (invite: Invite) => void
 }) {
+  const { t } = useTranslation()
   if (invites.length === 0) return null
   return (
-    <section className="invite-list" aria-label="Invitations">
-      <div className="room-section-label"><span>INVITES</span><span>{invites.length.toString().padStart(2, '0')}</span></div>
+    <section className="invite-list" aria-label={t('navigation.invitations')}>
+      <div className="room-section-label"><span>{t('invites.sectionHeader')}</span><span>{invites.length.toString().padStart(2, '0')}</span></div>
       {invites.map((invite) => {
         const busy = busyRoomID === invite.roomId
         const inviter = invite.inviterName || invite.inviter
@@ -36,11 +39,11 @@ export function InviteList({ invites, busyRoomID, onAccept, onDecline }: {
             <Avatar label={name} className="room-avatar" />
             <span className="room-copy">
               <span className="room-name"><span className="room-name-text" title={name}>{name}</span></span>
-              <span className="room-preview" title={invite.inviter}>{inviter ? `${invite.direct ? 'Wants to chat' : 'Invited by'}: ${inviter}` : 'Invitation'}</span>
+              <span className="room-preview" title={invite.inviter}>{inviter ? t(invite.direct ? 'invites.wantsToChat' : 'invites.invitedBy', { inviter }) : t('invites.fallback')}</span>
             </span>
             <span className="invite-actions">
-              <button type="button" aria-label={`Accept invitation to ${name}`} title="Accept" disabled={Boolean(busyRoomID)} onClick={() => onAccept(invite)}><Check size={14} /></button>
-              <button type="button" className="is-decline" aria-label={`Decline invitation to ${name}`} title="Decline" disabled={Boolean(busyRoomID)} onClick={() => onDecline(invite)}><X size={14} /></button>
+              <button type="button" aria-label={t('invites.acceptLabel', { name })} title={t('common.accept')} disabled={Boolean(busyRoomID)} onClick={() => onAccept(invite)}><Check size={14} /></button>
+              <button type="button" className="is-decline" aria-label={t('invites.declineLabel', { name })} title={t('common.decline')} disabled={Boolean(busyRoomID)} onClick={() => onDecline(invite)}><X size={14} /></button>
             </span>
           </div>
         )
@@ -50,6 +53,7 @@ export function InviteList({ invites, busyRoomID, onAccept, onDecline }: {
 }
 
 export function InvitePeopleForm({ onInvite }: { onInvite: (userIDs: string[]) => Promise<void> }) {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -65,7 +69,7 @@ export function InvitePeopleForm({ onInvite }: { onInvite: (userIDs: string[]) =
     try {
       await onInvite(userIDs)
       setDraft('')
-      setNotice(userIDs.length === 1 ? `Invited ${userIDs[0]}` : `Invited ${userIDs.length} people`)
+      setNotice(userIDs.length === 1 ? t('invites.invitedOne', { user: userIDs[0] }) : t('invites.invitedMany', { count: userIDs.length }))
     } catch (inviteError) {
       setError(describeError(inviteError))
     } finally {
@@ -75,8 +79,8 @@ export function InvitePeopleForm({ onInvite }: { onInvite: (userIDs: string[]) =
 
   return (
     <form className="room-invite-form" onSubmit={(event) => void submit(event)}>
-      <label className="room-agent-field"><span>Invite people</span><input value={draft} placeholder="@name:example.org" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setDraft(event.target.value)} /></label>
-      <button className="settings-command" type="submit" disabled={busy || !draft.trim()}><UserPlus size={14} />{busy ? 'Inviting…' : 'Invite'}</button>
+      <label className="room-agent-field"><span>{t('invites.invitePeople')}</span><input value={draft} placeholder="@name:example.org" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setDraft(event.target.value)} /></label>
+      <button className="settings-command" type="submit" disabled={busy || !draft.trim()}><UserPlus size={14} />{busy ? t('invites.inviting') : t('invites.inviteAction')}</button>
       {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
       {notice && <p className="room-info-state" role="status">{notice}</p>}
     </form>

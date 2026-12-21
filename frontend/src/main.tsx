@@ -6,9 +6,9 @@ import '@fontsource/ibm-plex-sans/600.css'
 import '@fontsource/space-grotesk/400.css'
 import '@fontsource/space-grotesk/500.css'
 import '@fontsource/space-grotesk/600.css'
-import 'katex/dist/katex.min.css'
 import './style.css'
 import App from './App'
+import { ErrorBoundary } from './ErrorBoundary'
 import { markLiquidGlassWhenReady } from './nativeBackdrop'
 import { AppService } from '../bindings/mychat/desktop'
 import { restorePendingProfileWebStorage } from './profileWebStorage'
@@ -21,7 +21,9 @@ async function startApplication() {
   await restorePendingProfileWebStorage(window.localStorage, AppService)
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
-      <App />
+      <ErrorBoundary title="Pinger hit an unexpected error">
+        <App />
+      </ErrorBoundary>
     </React.StrictMode>,
   )
 }

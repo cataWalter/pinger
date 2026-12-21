@@ -80,10 +80,6 @@ export type ChatExportState = { roomID: string; phase: 'running' | 'done' | 'fai
 
 export type ChatExportProgressEvent = { roomId: string; stage: string; messages: number }
 
-export type ScheduledDraft =
-  | { kind: 'message'; roomID: string; text: string; replyToEventID?: string; replyToSender?: string; replyToPreview?: string }
-  | { kind: 'reminder'; roomID: string; eventID: string; text: string; archiveAfter?: boolean }
-
 export type MediaGalleryFilter = 'all' | 'images' | 'videos' | 'audio' | 'files'
 
 export type TimelineMessageActions = {
@@ -112,7 +108,23 @@ export type CaptureKind = 'voice' | 'video'
 
 export type RecordedUpload = { kind: CaptureKind; durationMilliseconds: number }
 
-export type StagedAttachment = { id: string; accountID: string; roomID: string; file: File; previewURL: string }
+export type StagedDroppedFile = {
+  token?: string
+  name: string
+  type: string
+  size?: number
+  previewUrl?: string
+  data?: string
+}
+
+export type StagedAttachment = {
+  id: string
+  accountID: string
+  roomID: string
+  file: File
+  previewURL: string
+  stagedToken?: string
+}
 
 export type MediaApprovalItem = { key: string; name: string; kind: 'image' | 'video' | 'audio' | 'file'; sizeBytes: number; previewURL: string }
 

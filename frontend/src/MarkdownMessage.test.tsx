@@ -1,12 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import MarkdownMessage from './MarkdownMessage'
 
 const openURL = vi.hoisted(() => vi.fn())
 
 vi.mock('@wailsio/runtime', () => ({
-  Call: { ByName: openURL },
   Clipboard: { SetText: vi.fn().mockResolvedValue(undefined) },
+}))
+
+vi.mock('../bindings/mychat/desktop', () => ({
+  AppService: { OpenExternalURL: openURL },
 }))
 
 describe('MarkdownMessage', () => {
@@ -21,7 +24,7 @@ describe('MarkdownMessage', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Instagram' }))
 
-    expect(openURL).toHaveBeenCalledWith('mychat/desktop.AppService.OpenExternalURL', url)
+    expect(openURL).toHaveBeenCalledWith(url)
   })
 
   it('opens bare URLs auto-linked from message text', () => {
@@ -30,7 +33,7 @@ describe('MarkdownMessage', () => {
 
     fireEvent.click(screen.getByRole('link', { name: url }))
 
-    expect(openURL).toHaveBeenCalledWith('mychat/desktop.AppService.OpenExternalURL', url)
+    expect(openURL).toHaveBeenCalledWith(url)
   })
 
   it('does not load Markdown images before an explicit user action', () => {
@@ -40,7 +43,7 @@ describe('MarkdownMessage', () => {
     expect(container.querySelector('img')).toBeNull()
     expect(openURL).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('link', { name: 'Shared image' }))
-    expect(openURL).toHaveBeenCalledWith('mychat/desktop.AppService.OpenExternalURL', url)
+    expect(openURL).toHaveBeenCalledWith(url)
   })
 
   it('renders images with unsafe URLs without a loadable element', () => {
@@ -49,9 +52,11 @@ describe('MarkdownMessage', () => {
     expect(screen.getByText('Unsafe image')).toBeTruthy()
   })
 
-  it('renders inline and display mathematics without KaTeX errors', () => {
+  it('renders inline and display mathematics without KaTeX errors', async () => {
     const { container } = render(<MarkdownMessage body={'Inline $x^2$.\n\n$$\n\\frac{1}{2}\n$$'} />)
-    expect(container.querySelectorAll('.katex')).toHaveLength(2)
+    await waitFor(() => {
+      expect(container.querySelectorAll('.katex')).toHaveLength(2)
+    })
     expect(container.querySelector('.katex-display')).not.toBeNull()
     expect(container.querySelector('.katex-error')).toBeNull()
   })
@@ -79,5 +84,13 @@ describe('MarkdownMessage', () => {
     const { container } = render(<MarkdownMessage body={code} lowSpec />)
     expect(container.querySelector('pre code')?.textContent).toContain('const value = 42')
     expect(container.querySelector('.hljs')).toBeNull()
+  })
+
+  it('skips syntax highlighting and KaTeX while streaming', () => {
+    const body = 'Math $x^2$\n\n```js\nconst value = 42\n```'
+    const { container } = render(<MarkdownMessage body={body} streaming />)
+    expect(container.querySelector('.katex')).toBeNull()
+    expect(container.querySelector('.hljs')).toBeNull()
+    expect(container.querySelector('pre code')?.textContent).toContain('const value = 42')
   })
 })

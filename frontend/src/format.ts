@@ -27,29 +27,6 @@ export function formatDayLabel(timestamp: number) {
   }).format(date)
 }
 
-export function localDateTimeInputValue(timestamp: number) {
-  const localTime = new Date(timestamp - new Date(timestamp).getTimezoneOffset() * 60_000)
-  return localTime.toISOString().slice(0, 16)
-}
-
-export function formatScheduledTime(timestamp: number) {
-  return new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp))
-}
-
-export function parseTimeSuggestionMinutes(value: string) {
-  const parts = value.split(',').map((part) => part.trim())
-  if (parts.length < 1 || parts.length > 6 || parts.some((part) => !/^\d+$/.test(part))) return []
-  const minutes = parts.map(Number)
-  if (minutes.some((value) => value < 1 || value > 10080) || new Set(minutes).size !== minutes.length) return []
-  return minutes
-}
-
-export function formatTimeSuggestion(minutes: number) {
-  if (minutes < 60) return `${minutes} min`
-  if (minutes % 60 === 0) return `${minutes / 60} hr`
-  return `${Math.floor(minutes / 60)} hr ${minutes % 60} min`
-}
-
 export function formatTime(timestamp: number, use24Hour = false) {
   return new Intl.DateTimeFormat(activeLocale(), { hour: 'numeric', minute: '2-digit', hour12: !use24Hour }).format(new Date(timestamp))
 }

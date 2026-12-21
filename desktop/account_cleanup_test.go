@@ -11,14 +11,38 @@ const (
 	testOtherAccountID    = "fedcba9876543210fedcba9876543210"
 )
 
-func writeCleanupFile(t *testing.T, path string) {
+func writeCleanupText(t *testing.T, path, text string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("data"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func readCleanupText(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func writeLegacyRegistry(t *testing.T, dataDir, activeID string) {
+	t.Helper()
+	writeCleanupText(t, filepath.Join(dataDir, "accounts.json"), `{"accounts":[],"activeAccountId":"`+activeID+`"}`)
+}
+
+func newLegacyCleanupService(t *testing.T, dataDir, mediaRoot string) *AppService {
+	t.Helper()
+	shared, err := openSharedPreferences(dataDir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = shared.Close() })
+	return &AppService{dataDir: dataDir, mediaCacheRoot: mediaRoot, sharedPreferences: shared}
 }
 
 func assertCleanupPathExists(t *testing.T, path string, want bool) {
@@ -29,138 +53,152 @@ func assertCleanupPathExists(t *testing.T, path string, want bool) {
 	}
 }
 
-func TestCleanupKeepsSecondarySurvivorAndRemovesPrimary(t *testing.T) {
+func TestLegacyPrimaryCleanupRemovesOtherAccounts(t *testing.T) {
 	dataDir := t.TempDir()
 	mediaRoot := t.TempDir()
-	for _, name := range primaryMatrixFiles {
-		writeCleanupFile(t, filepath.Join(dataDir, name))
-	}
-	writeCleanupFile(t, filepath.Join(dataDir, "accounts", testSurvivorAccountID, "matrix.db"))
-	writeCleanupFile(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"))
-	writeCleanupFile(t, filepath.Join(mediaRoot, "avatar-0123456789abcdef"))
-	writeCleanupFile(t, filepath.Join(mediaRoot, testSurvivorAccountID, "file"))
-	writeCleanupFile(t, filepath.Join(mediaRoot, testOtherAccountID, "file"))
+	writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "primary")
+	writeCleanupText(t, filepath.Join(dataDir, "crypto.key"), "primary-key")
+	writeCleanupText(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), "other")
+	writeCleanupText(t, filepath.Join(mediaRoot, "avatar-0123456789abcdef"), "primary-avatar")
+	writeCleanupText(t, filepath.Join(mediaRoot, testOtherAccountID, "file"), "other")
+	// The active secondary account has no database, so the migration must fall back to the primary account.
+	writeLegacyRegistry(t, dataDir, testSurvivorAccountID)
+	service := newLegacyCleanupService(t, dataDir, mediaRoot)
 
-	if err := removeOtherAccountDatabases(dataDir, testSurvivorAccountID); err != nil {
+	if err := service.migrateLegacyAccounts(dataDir, mediaRoot); err != nil {
 		t.Fatal(err)
 	}
-	if err := removeOtherMediaCache(mediaRoot, testSurvivorAccountID); err != nil {
-		t.Fatal(err)
+	if service.AccountCleanupPending() {
+		t.Fatal("cleanup is pending after a complete run")
 	}
-
-	for _, name := range primaryMatrixFiles {
-		assertCleanupPathExists(t, filepath.Join(dataDir, name), false)
+	if got := readCleanupText(t, filepath.Join(dataDir, "matrix.db")); got != "primary" {
+		t.Fatalf("primary database = %q, want primary", got)
 	}
-	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts", testSurvivorAccountID, "matrix.db"), true)
-	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts", testOtherAccountID), false)
-	assertCleanupPathExists(t, filepath.Join(mediaRoot, "avatar-0123456789abcdef"), false)
-	assertCleanupPathExists(t, filepath.Join(mediaRoot, testSurvivorAccountID, "file"), true)
-	assertCleanupPathExists(t, filepath.Join(mediaRoot, testOtherAccountID), false)
-}
-
-func TestCleanupKeepsPrimaryAndRemovesSecondaryAccounts(t *testing.T) {
-	dataDir := t.TempDir()
-	mediaRoot := t.TempDir()
-	writeCleanupFile(t, filepath.Join(dataDir, "matrix.db"))
-	writeCleanupFile(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"))
-	writeCleanupFile(t, filepath.Join(mediaRoot, "avatar-0123456789abcdef"))
-	writeCleanupFile(t, filepath.Join(mediaRoot, testOtherAccountID, "file"))
-
-	if err := removeOtherAccountDatabases(dataDir, primaryAccountID); err != nil {
-		t.Fatal(err)
-	}
-	if err := removeOtherMediaCache(mediaRoot, primaryAccountID); err != nil {
-		t.Fatal(err)
-	}
-
-	assertCleanupPathExists(t, filepath.Join(dataDir, "matrix.db"), true)
 	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts"), false)
+	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts.json"), false)
 	assertCleanupPathExists(t, filepath.Join(mediaRoot, "avatar-0123456789abcdef"), true)
 	assertCleanupPathExists(t, filepath.Join(mediaRoot, testOtherAccountID), false)
 }
 
-func TestInitializeAccountsKeepsOnlyActiveAccount(t *testing.T) {
+func TestLegacySecondaryPromotionKeepsSurvivorData(t *testing.T) {
 	dataDir := t.TempDir()
-	mediaRoot := filepath.Join(t.TempDir(), "media")
-	writeCleanupFile(t, filepath.Join(dataDir, "matrix.db"))
-	writeCleanupFile(t, filepath.Join(dataDir, "crypto.key"))
-	registry, err := newAccountRegistry(filepath.Join(dataDir, "accounts.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	registry.data.Accounts = []AccountSummary{
-		{ID: primaryAccountID, Profile: AccountProfile{UserID: "@one:example.org"}},
-		{ID: testSurvivorAccountID, Profile: AccountProfile{UserID: "@two:example.org"}},
-	}
-	registry.data.ActiveAccountID = testSurvivorAccountID
-	if err = registry.saveLocked(); err != nil {
-		t.Fatal(err)
-	}
-	shared, err := openSharedPreferences(dataDir, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = shared.Close() })
-	service := &AppService{dataDir: dataDir, sharedPreferences: shared}
-	t.Cleanup(func() {
-		if client := service.currentClient(); client != nil {
-			client.Close()
-		}
-	})
+	mediaRoot := t.TempDir()
+	writeLegacyRegistry(t, dataDir, testSurvivorAccountID)
+	writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "primary")
+	writeCleanupText(t, filepath.Join(dataDir, "crypto.key"), "primary-key")
+	writeCleanupText(t, filepath.Join(dataDir, "accounts", testSurvivorAccountID, "matrix.db"), "survivor")
+	writeCleanupText(t, filepath.Join(dataDir, "accounts", testSurvivorAccountID, "crypto.key"), "survivor-key")
+	writeCleanupText(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), "other")
+	writeCleanupText(t, filepath.Join(mediaRoot, "avatar-0123456789abcdef"), "primary-avatar")
+	writeCleanupText(t, filepath.Join(mediaRoot, testSurvivorAccountID, "file"), "survivor")
+	service := newLegacyCleanupService(t, dataDir, mediaRoot)
 
-	if err = service.initializeAccounts(dataDir, mediaRoot); err != nil {
+	if err := service.migrateLegacyAccounts(dataDir, mediaRoot); err != nil {
 		t.Fatal(err)
 	}
-	if accounts := service.accountRegistry.All(); len(accounts) != 1 || accounts[0].ID != testSurvivorAccountID {
-		t.Fatalf("registered accounts = %#v, want only %s", accounts, testSurvivorAccountID)
+	if service.AccountCleanupPending() {
+		t.Fatal("cleanup is pending after a complete promotion")
 	}
-	if got := service.currentAccountID(); got != testSurvivorAccountID {
-		t.Fatalf("current account = %q, want %q", got, testSurvivorAccountID)
+	if got := readCleanupText(t, filepath.Join(dataDir, "matrix.db")); got != "survivor" {
+		t.Fatalf("root database = %q, want the survivor's database", got)
 	}
-	assertCleanupPathExists(t, filepath.Join(dataDir, "matrix.db"), false)
-	assertCleanupPathExists(t, filepath.Join(dataDir, "crypto.key"), false)
-	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts", testSurvivorAccountID, "matrix.db"), true)
+	if got := readCleanupText(t, filepath.Join(dataDir, "crypto.key")); got != "survivor-key" {
+		t.Fatalf("root key = %q, want the survivor's key", got)
+	}
+	for _, name := range []string{"accounts.json", "accounts", "migrated-" + testSurvivorAccountID} {
+		assertCleanupPathExists(t, filepath.Join(dataDir, name), false)
+	}
+	assertCleanupPathExists(t, filepath.Join(mediaRoot, "avatar-0123456789abcdef"), false)
+	assertCleanupPathExists(t, filepath.Join(mediaRoot, testSurvivorAccountID), false)
 }
 
-func TestAccountCleanupRetriesWithoutRemovingActiveAccount(t *testing.T) {
+func TestLegacySecondaryPromotionResumesAfterInterruption(t *testing.T) {
+	tests := []struct {
+		name  string
+		setup func(t *testing.T, dataDir string)
+	}{
+		{
+			name: "before the promotion marker",
+			setup: func(t *testing.T, dataDir string) {
+				writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "primary")
+				writeCleanupText(t, filepath.Join(dataDir, "migrated-"+testSurvivorAccountID, "matrix.db"), "survivor")
+			},
+		},
+		{
+			name: "after the promotion marker",
+			setup: func(t *testing.T, dataDir string) {
+				writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "survivor")
+				writeCleanupText(t, filepath.Join(dataDir, "migrated-"+testSurvivorAccountID, promotionMarkerName), "")
+				writeCleanupText(t, filepath.Join(dataDir, "migrated-"+testSurvivorAccountID, "crypto.key"), "survivor-key")
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dataDir := t.TempDir()
+			mediaRoot := t.TempDir()
+			writeLegacyRegistry(t, dataDir, testSurvivorAccountID)
+			tt.setup(t, dataDir)
+			service := newLegacyCleanupService(t, dataDir, mediaRoot)
+
+			if err := service.migrateLegacyAccounts(dataDir, mediaRoot); err != nil {
+				t.Fatal(err)
+			}
+			if got := readCleanupText(t, filepath.Join(dataDir, "matrix.db")); got != "survivor" {
+				t.Fatalf("root database = %q, want the survivor's database", got)
+			}
+			for _, name := range []string{"accounts.json", "migrated-" + testSurvivorAccountID} {
+				assertCleanupPathExists(t, filepath.Join(dataDir, name), false)
+			}
+		})
+	}
+}
+
+func TestLegacyCleanupRetryStaysPendingUntilMediaRootIsFixed(t *testing.T) {
 	dataDir := t.TempDir()
 	mediaRoot := filepath.Join(dataDir, "media")
-	if err := os.WriteFile(mediaRoot, nil, 0o600); err != nil {
+	writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "primary")
+	writeCleanupText(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), "other")
+	writeLegacyRegistry(t, dataDir, primaryAccountID)
+	// A regular file where the media directory should be makes the media cleanup fail.
+	writeCleanupText(t, mediaRoot, "not a directory")
+	service := newLegacyCleanupService(t, dataDir, mediaRoot)
+
+	if err := service.migrateLegacyAccounts(dataDir, mediaRoot); err != nil {
 		t.Fatal(err)
 	}
-	shared, err := openSharedPreferences(dataDir, "")
-	if err != nil {
+	if !service.AccountCleanupPending() {
+		t.Fatal("cleanup is not pending while the media root is unreadable")
+	}
+	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts.json"), true)
+	if !service.RetryAccountCleanup() {
+		t.Fatal("retry reported cleanup complete while the media root is unreadable")
+	}
+
+	if err := os.Remove(mediaRoot); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = shared.Close() })
-	service := &AppService{sharedPreferences: shared}
-	if err = service.initializeAccounts(dataDir, mediaRoot); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(service.currentClient().Close)
-	if !service.AccountCleanupPending() || !service.RetryAccountCleanup() {
-		t.Fatal("cleanup should remain pending while the cache root is not a directory")
-	}
-	if err = os.Remove(mediaRoot); err != nil {
-		t.Fatal(err)
-	}
-	obsolete := filepath.Join(mediaRoot, testOtherAccountID)
-	if err = os.MkdirAll(obsolete, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	activeMedia := filepath.Join(mediaRoot, "active-media")
-	if err = os.WriteFile(activeMedia, nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	writeCleanupText(t, filepath.Join(mediaRoot, testOtherAccountID, "file"), "other")
+	writeCleanupText(t, filepath.Join(mediaRoot, "active-media"), "primary")
 	if service.RetryAccountCleanup() || service.AccountCleanupPending() {
-		t.Fatal("cleanup is still pending after the cache root was restored")
+		t.Fatal("cleanup is still pending after the media root was fixed")
 	}
-	if _, err = os.Stat(obsolete); !os.IsNotExist(err) {
-		t.Fatalf("obsolete media directory still exists: %v", err)
+	assertCleanupPathExists(t, filepath.Join(mediaRoot, testOtherAccountID), false)
+	assertCleanupPathExists(t, filepath.Join(mediaRoot, "active-media"), true)
+	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts.json"), false)
+	if got := readCleanupText(t, filepath.Join(dataDir, "matrix.db")); got != "primary" {
+		t.Fatalf("primary database = %q, want primary", got)
 	}
-	for _, path := range []string{activeMedia, filepath.Join(dataDir, "matrix.db")} {
-		if _, err = os.Stat(path); err != nil {
-			t.Fatalf("active account data was not preserved: %v", err)
-		}
+}
+
+func TestLegacyCorruptAccountsRegistryIsFatal(t *testing.T) {
+	dataDir := t.TempDir()
+	writeCleanupText(t, filepath.Join(dataDir, "accounts.json"), "{not json")
+	writeCleanupText(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), "other")
+	service := newLegacyCleanupService(t, dataDir, "")
+
+	if err := service.migrateLegacyAccounts(dataDir, ""); err == nil {
+		t.Fatal("corrupt legacy registry did not fail the migration")
 	}
+	assertCleanupPathExists(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), true)
 }

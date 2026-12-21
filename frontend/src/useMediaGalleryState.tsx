@@ -8,7 +8,7 @@ import { getVolatileAIDraft } from './volatileAIDrafts'
 import type { useTimelineScroll } from './useTimelineScroll'
 
 export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) {
-  const { activeAccountID, composeDraftStore, composerEmojiControlRef, composerInputRef, emojiPickerOpen, focusTimelineMessage, historyRoomIDRef, loadingHistory, messages, moveTimelineFocus, pendingSearchJumpRef, pinTimelineToBottom, pinnedScrollTopRef, preferences, quickSwitcherInputRef, quickSwitcherQuery, roomDrafts, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setError, setHistoryRevision, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setMessageSearch, setMessages, setQuickSwitcherIndex, setReplyTarget, setRoomInfoOpen, setRoomMembers, setRoomMembersError, setRoomMembersLoading, setSearchOpen, setSearchResults, setSearchStatus, setTypingUsers, setUnreadMarker, singleKeyShortcuts, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, timelineResizeObserverRef, uiOverlayStore, unreadMarkerID, volatileAIDrafts } = app
+  const { activeAccountID, composeDraftStore, composerEmojiControlRef, composerInputRef, emojiPickerOpen, focusTimelineMessage, historyRoomIDRef, loadingHistory, messageSearchStore, messages, moveTimelineFocus, pendingSearchJumpRef, pinTimelineToBottom, pinnedScrollTopRef, preferences, quickSwitcherInputRef, roomDrafts, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setError, setHistoryRevision, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setRoomInfoOpen, setRoomMembers, setRoomMembersError, setRoomMembersLoading, setSearchOpen, setTypingUsers, setUnreadMarker, singleKeyShortcuts, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, timelineResizeObserverRef, uiOverlayStore, unreadMarkerID, volatileAIDrafts } = app
   const volatileAIDraftsRef = useRef(volatileAIDrafts)
   volatileAIDraftsRef.current = volatileAIDrafts
 
@@ -85,9 +85,7 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
 
   useEffect(() => {
     setSearchOpen(false)
-    setMessageSearch('')
-    setSearchResults([])
-    setSearchStatus('')
+    messageSearchStore.reset()
     setRoomInfoOpen(false)
     setAgentEditor(null)
     setAgentSettingsError('')
@@ -105,7 +103,7 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     pinnedScrollTopRef.current = null
     setReplyTarget(null)
     setEditTarget(null)
-  }, [selectedRoomID, activeAccountID, roomDrafts, pinnedScrollTopRef, roomsRef, stickToBottomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setMessageSearch, setReplyTarget, setRoomInfoOpen, setSearchOpen, setSearchResults, setSearchStatus, setTypingUsers, setUnreadMarker])
+  }, [selectedRoomID, activeAccountID, roomDrafts, messageSearchStore, pinnedScrollTopRef, roomsRef, stickToBottomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setReplyTarget, setRoomInfoOpen, setSearchOpen, setTypingUsers, setUnreadMarker])
 
   useEffect(() => {
     if (!emojiPickerOpen) return
@@ -145,10 +143,6 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
   }, [quickSwitcherInputRef, uiOverlayStore])
 
   useEffect(() => {
-    setQuickSwitcherIndex(0)
-  }, [quickSwitcherQuery, setQuickSwitcherIndex])
-
-  useEffect(() => {
     if (!selectedRoomID) {
       setRoomMembers([])
       setRoomMembersLoading(false)
@@ -167,14 +161,19 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
   }, [selectedRoomID, activeAccountID, setRoomMembers, setRoomMembersError, setRoomMembersLoading])
 
   useEffect(() => {
-    if (!selectedRoomID || !preferenceBoolean(preferences, 'privacy.send_typing', true)) return
+    const roomID = selectedRoomID
+    if (!roomID || !preferenceBoolean(preferences, 'privacy.send_typing', true)) return
     let timeout: number | null = null
+    let typingSent = false
     const scheduleTyping = () => {
       if (timeout !== null) window.clearTimeout(timeout)
       timeout = window.setTimeout(() => {
         timeout = null
-        const timeoutMilliseconds = composeDraftStore.getText().trim() ? 5000 : 0
-        void AppService.SetTyping(selectedRoomID, timeoutMilliseconds).catch((typingError: unknown) => setError(describeError(typingError)))
+        const hasDraft = Boolean(composeDraftStore.getText().trim())
+        if (!hasDraft && !typingSent) return
+        const timeoutMilliseconds = hasDraft ? 5000 : 0
+        typingSent = hasDraft
+        void AppService.SetTyping(roomID, timeoutMilliseconds).catch(() => undefined)
       }, 350)
     }
     scheduleTyping()
@@ -182,6 +181,10 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     return () => {
       unsubscribe()
       if (timeout !== null) window.clearTimeout(timeout)
+      if (typingSent) {
+        typingSent = false
+        void AppService.SetTyping(roomID, 0).catch(() => undefined)
+      }
     }
   }, [composeDraftStore, selectedRoomID, preferences, setError])
 
@@ -294,7 +297,6 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     if (!messages.some((message) => message.id === searchJump.eventID)) return
     pendingSearchJumpRef.current = null
     requestAnimationFrame(() => focusTimelineMessage(searchJump.eventID))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusTimelineMessage is recreated each render; the search jump follows room and messages only
-  }, [historyRoomIDRef, loadingHistory, messages, selectedRoomID, pendingSearchJumpRef])
+  }, [focusTimelineMessage, historyRoomIDRef, loadingHistory, messages, selectedRoomID, pendingSearchJumpRef])
   return { ...app, handleTimelineKeyDown, matrixUpdateHandlerRef, mediaGalleryOpen, mediaGalleryFilter, setMediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryScanned, mediaGalleryError, closeMediaGallery, openMediaGallery }
 }

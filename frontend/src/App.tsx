@@ -1,9 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ShieldAlert } from 'lucide-react'
+import { AppService } from '../bindings/mychat/desktop'
 import { BootScreen, DeviceVerificationScreen, SignInScreen } from './AuthScreens'
+import { ErrorBoundary } from './ErrorBoundary'
 import { SettingsProvider } from './SettingsContext'
 import { accentCssVariables } from './accent'
 import { SYSTEM_THEME_NAME, themeCssVariables, themeModeForPreference } from './themes'
-import { preferenceBoolean, preferenceString } from './appShared'
+import { describeError, preferenceBoolean, preferenceString } from './appShared'
 import { MAX_CACHED_AVATARS_DISK_CACHE, MAX_CACHED_AVATARS_LOW_SPEC, MAX_MISSING_AVATARS_DISK_CACHE } from './appConstants'
 import { trimAvatarCache, trimMissingAvatarCache } from './avatar'
 import { clearParkedChatTranslations } from './chatTranslationStash'
@@ -21,8 +25,16 @@ import { ConversationWorkspace } from './ConversationWorkspace'
 import { AppDialogs } from './AppDialogs'
 
 function AppBody() {
+  const { t } = useTranslation()
   const appChain = useAppStateChain()
-  const { accentPalette, appZoom, busy, error, handleApplicationKeyDown, homeserver, mobilePane, password, preferences, recoveryKey, safeBubbleColor, setError, setHomeserver, setPassword, setRecoveryKey, setUsername, snapshot, submitLogin, submitVerification, systemPrefersDark, themeChoice, username } = appChain
+  const { accentPalette, appZoom, busy, error, handleApplicationKeyDown, homeserver, localAIChatId, mobilePane, password, preferences, recoveryKey, safeBubbleColor, selectedRoomID, setBusy, setError, setHomeserver, setPassword, setRecoveryKey, setSnapshot, setUsername, snapshot, submitLogin, submitVerification, systemPrefersDark, themeChoice, username } = appChain
+  const [verificationDismissed, setVerificationDismissed] = useState(false)
+
+  useEffect(() => {
+    if (!snapshot?.needsVerification || !snapshot.loggedIn) {
+      setVerificationDismissed(false)
+    }
+  }, [snapshot?.loggedIn, snapshot?.needsVerification])
 
   const lowSpecMode = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
   const diskCacheMode = preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)
@@ -91,14 +103,38 @@ function AppBody() {
     )
   }
 
-  if (snapshot.needsVerification) {
+  if (snapshot.needsVerification && !verificationDismissed) {
     return (
       <DeviceVerificationScreen
         recoveryKey={recoveryKey}
         setRecoveryKey={setRecoveryKey}
         error={error}
         busy={busy}
+        verification={snapshot.verification}
         onSubmit={submitVerification}
+        onVerifyWithDevice={() => {
+          setError('')
+          setBusy(true)
+          void AppService.StartSessionVerification()
+            .catch((verifyError: unknown) => setError(describeError(verifyError)))
+            .finally(() => setBusy(false))
+        }}
+        onContinueUnverified={() => {
+          setError('')
+          setVerificationDismissed(true)
+        }}
+        onLogout={() => {
+          setError('')
+          setBusy(true)
+          void AppService.Logout()
+            .then(() => AppService.Snapshot())
+            .then((nextState) => {
+              setVerificationDismissed(false)
+              setSnapshot(nextState)
+            })
+            .catch((logoutError: unknown) => setError(describeError(logoutError)))
+            .finally(() => setBusy(false))
+        }}
       />
     )
   }
@@ -128,15 +164,30 @@ function AppBody() {
         data-zoom={String(appZoom)}
         style={shellStyle}
       >
-        <AppSidebar
-          sidebarWidth={sidebarWidth}
-          onSidebarWidthChange={setSidebarWidth}
-        />
-        <section className="conversation" aria-label="Conversation">
+        <ErrorBoundary compact title={t('boundary.sidebarTitle')}>
+          <AppSidebar
+            sidebarWidth={sidebarWidth}
+            onSidebarWidthChange={setSidebarWidth}
+          />
+        </ErrorBoundary>
+        <section className="conversation" aria-label={t('boundary.conversationLabel')}>
+          {snapshot.needsVerification && (
+            <div className="unverified-device-banner" role="status">
+              <ShieldAlert size={15} aria-hidden="true" />
+              <span>{t('auth.unverifiedBanner')}</span>
+              <button className="secondary-button" type="button" onClick={() => setVerificationDismissed(false)}>
+                {t('auth.verifyNow')}
+              </button>
+            </div>
+          )}
           <ConversationHeader />
-          <ConversationWorkspace />
+          <ErrorBoundary compact title={t('boundary.conversationTitle')} resetKey={`${selectedRoomID}:${localAIChatId}`}>
+            <ConversationWorkspace />
+          </ErrorBoundary>
         </section>
-        <AppDialogs />
+        <ErrorBoundary compact title={t('boundary.dialogTitle')}>
+          <AppDialogs />
+        </ErrorBoundary>
       </main>
     </AppDomainProviders>
   )

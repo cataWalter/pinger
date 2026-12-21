@@ -56,14 +56,8 @@
   cursor: pointer;
 }
 
-.context-menu button:hover:not(:disabled),
-.context-menu button:focus-visible {
+.context-menu button:hover:not(:disabled), .context-menu button:focus-visible {
   background: var(--green-soft);
-}
-
-.context-menu button:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
 }
 
 .context-menu svg {
@@ -73,7 +67,7 @@
   color: var(--muted);
 }
 
-.context-menu span {
+.suggested-reply-text, .scheduled-notice>span, .context-menu span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -95,12 +89,10 @@
   color: inherit;
 }
 
-.context-menu button.is-danger,
-.context-menu button.is-danger svg {
+.context-menu button.is-danger, .context-menu button.is-danger svg {
   color: var(--danger);
 }
 
-.context-menu button.is-danger:hover:not(:disabled),
-.context-menu button.is-danger:focus-visible {
+.context-menu button.is-danger:hover:not(:disabled), .context-menu button.is-danger:focus-visible {
   background: color-mix(in srgb, var(--danger) 12%, transparent);
 }

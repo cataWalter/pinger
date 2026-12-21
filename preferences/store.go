@@ -46,7 +46,7 @@ type Store struct {
 }
 
 func Open(path string) (*Store, error) {
-	return open(path, 250*time.Millisecond)
+	return open(path, 0)
 }
 
 func open(path string, interval time.Duration) (*Store, error) {
@@ -83,7 +83,11 @@ func open(path string, interval time.Duration) (*Store, error) {
 		_ = db.Close()
 		return nil, err
 	}
-	go store.watch()
+	if interval > 0 {
+		go store.watch()
+	} else {
+		close(store.done)
+	}
 	return store, nil
 }
 

@@ -1,5 +1,7 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, Bot, CheckCheck, FileText, MessageSquare, Sparkles, Star } from 'lucide-react'
+import './i18n'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { isLocalAIRoomID, type LocalAIChatIcon } from './localAIChats'
@@ -18,6 +20,7 @@ import { roomActivityAt } from './rooms'
 export const LOCAL_AI_ROW_ICONS: Record<LocalAIChatIcon, typeof MessageSquare> = { agent: Bot, chat: MessageSquare, summary: FileText }
 
 export const RoomButton = memo(function RoomButton({ room, index, active, needsReply, multiSelected, lastMessageByMe, use24Hour, showNetwork, showUnreadCounts, aiIcon, aiDraft, actionsRef }: { room: Room; index: number; active: boolean; needsReply: boolean; multiSelected: boolean; lastMessageByMe: boolean; use24Hour: boolean; showNetwork: boolean; showUnreadCounts: boolean; aiIcon?: LocalAIChatIcon; aiDraft?: string; actionsRef: { current: RoomButtonActions } }) {
+  const { t } = useTranslation()
   const isLocalAI = isLocalAIRoomID(room.id)
   const localAIKind = aiIcon ?? 'chat'
   const RowIcon = LOCAL_AI_ROW_ICONS[localAIKind]
@@ -30,21 +33,21 @@ export const RoomButton = memo(function RoomButton({ room, index, active, needsR
         ? <span className="room-avatar room-avatar-ai" data-ai-kind={localAIKind} aria-hidden="true"><RowIcon size={14} /></span>
         : <Avatar uri={room.avatar} label={room.name || room.id} className="room-avatar" style={avatarStyle(room.name || room.id)} deferLoad />}
       <span className="room-copy">
-        <span className="room-name">{room.favorite && <Star size={10} fill="currentColor" aria-label="Favorite" />}<span className="room-name-text">{room.name || room.id}</span>{room.muted && <span className="room-muted-mark" title="Muted">· muted</span>}{showNetwork && room.bridge && <span className="room-network" style={{ '--network-hue': networkHue(room.bridge) } as React.CSSProperties}>{room.bridge}</span>}</span>
+        <span className="room-name">{room.favorite && <Star size={10} fill="currentColor" aria-label={t('roomRow.favorite')} />}<span className="room-name-text">{room.name || room.id}</span>{room.muted && <span className="room-muted-mark" title={t('roomRow.muted')}>{t('roomRow.mutedBadge')}</span>}{showNetwork && room.bridge && <span className="room-network" style={{ '--network-hue': networkHue(room.bridge) } as React.CSSProperties}>{room.bridge}</span>}</span>
         <span className="room-preview">
           {aiDraft
-            ? <span className="room-preview-text" title="AI reply draft"><Sparkles size={11} aria-hidden="true" /> {aiDraft}</span>
+            ? <span className="room-preview-text" title={t('roomRow.aiDraft')}><Sparkles size={11} aria-hidden="true" /> {aiDraft}</span>
             : <>
               {lastMessageByMe && room.preview && (room.lastEventSeenAt > 0
-                ? <span className="room-preview-sent is-seen" role="img" aria-label="Seen" title="Seen"><CheckCheck size={11} /></span>
-                : <span className="room-preview-sent" role="img" aria-label="Sent by you" title="Sent by you"><ArrowUpRight size={11} /></span>)}
+                ? <span className="room-preview-sent is-seen" role="img" aria-label={t('roomRow.seen')} title={t('roomRow.seen')}><CheckCheck size={11} /></span>
+                : <span className="room-preview-sent" role="img" aria-label={t('roomRow.sentByYou')} title={t('roomRow.sentByYou')}><ArrowUpRight size={11} /></span>)}
               <span className={`room-preview-text ${room.preview && room.lastEventSender && !lastMessageByMe ? 'is-received' : ''}`}>{room.preview || room.topic}</span>
             </>}
         </span>
       </span>
       <span className="room-meta">
-        {room.unread > 0 ? <span className="unread-count">{room.unread > 99 ? '99+' : room.unread}</span> : room.markedUnread && <span className="unread-dot" aria-label="Unread" />}
-        {needsReply && !(showUnreadCounts && room.unread > 0) && <span className="needs-reply-dot" aria-label="Needs reply" title="Needs reply" />}
+        {room.unread > 0 ? <span className="unread-count">{room.unread > 99 ? '99+' : room.unread}</span> : room.markedUnread && <span className="unread-dot" aria-label={t('roomRow.unread')} />}
+        {needsReply && !(showUnreadCounts && room.unread > 0) && <span className="needs-reply-dot" aria-label={t('navigation.needsReply')} title={t('navigation.needsReply')} />}
         {activityAt > 0 && <time>{formatTimeOrDate(activityAt, use24Hour)}</time>}
       </span>
     </button>
@@ -68,6 +71,7 @@ export function VirtualRoomList({ listRef, rooms, lowSpec, diskCache = false, se
   renderRoom: (room: Room, index: number) => ReactNode
   emptyContent: ReactNode
 }) {
+  const { t } = useTranslation()
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(600)
   const pendingScrollTop = useRef(0)
@@ -154,7 +158,7 @@ export function VirtualRoomList({ listRef, rooms, lowSpec, diskCache = false, se
     <nav
       ref={(element) => { listRef.current = element }}
       className={`room-list ${virtualized ? 'is-virtualized' : ''}`}
-      aria-label="Rooms"
+      aria-label={t('roomRow.roomsLabel')}
       onScroll={handleScroll}
       style={virtualized ? { '--room-row-height': `${rowHeight}px` } as React.CSSProperties : undefined}
     >

@@ -42,7 +42,7 @@ describe('LocalAIChat', () => {
 
     expect(await screen.findByRole('heading', { name: 'A useful answer' }, { timeout: 5000 })).toBeTruthy()
     expect(container.querySelector('strong')?.textContent).toBe('important')
-    expect(container.querySelectorAll('.katex')).toHaveLength(2)
+    await waitFor(() => expect(container.querySelectorAll('.katex')).toHaveLength(2))
     expect(container.querySelector('.katex-display')).not.toBeNull()
     expect(props.onChatCreated).toHaveBeenCalledWith(expect.objectContaining({ id: 'chat-1' }))
   })

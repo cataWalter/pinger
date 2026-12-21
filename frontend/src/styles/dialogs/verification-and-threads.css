@@ -1,0 +1,219 @@
+.verification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.verification-actions .settings-command, .verification-actions .primary-button {
+  min-height: 36px;
+}
+
+.thread-panel-messages {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 18px;
+}
+
+.thread-root {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.thread-panel-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.thread-message {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+}
+
+.thread-message-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 0.625rem;
+}
+
+.thread-message-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.thread-message-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 0.6875rem;
+}
+
+.media-gallery-filter span, .thread-message-meta time {
+  color: var(--muted);
+  font-size: 0.625rem;
+}
+
+.thread-message-quote {
+  margin: 0;
+  padding: 3px 8px;
+  color: var(--muted);
+  border-left: 2px solid var(--accent);
+  font-size: 0.6875rem;
+}
+
+.thread-panel-error {
+  margin: 0 18px 12px;
+}
+
+.improve-draft-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(760px, calc(100vh - 48px));
+}
+
+.improve-draft-content {
+  display: grid;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.improve-draft-section {
+  display: grid;
+  gap: 6px;
+}
+
+.improve-draft-section textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+
+.improve-draft-section textarea:disabled {
+  opacity: 0.6;
+}
+
+.improve-draft-original {
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.improve-draft-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}
+
+.improve-draft-questions {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--ink-soft);
+}
+
+.improve-draft-variants {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.improve-draft-variant {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+}
+
+.improve-draft-variant-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.improve-draft-rationale {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}
+
+.improve-draft-variant .settings-command {
+  justify-self: start;
+}
+
+.dialog-scrim {
+  position: fixed;
+  z-index: 25;
+  inset: 0;
+  animation: screen-enter var(--motion-fast) ease-out both;
+}
+
+.dialog-scrim--modal {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--scrim);
+}
+
+.dialog-scrim--drawer {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 10px;
+  background: var(--scrim-soft);
+}
+
+.dialog-modal-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(560px, 100%);
+  max-height: min(680px, calc(100vh - 32px));
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  animation: dialog-enter var(--motion-surface) var(--ease-out) both;
+}
+
+.dialog-modal-card.improve-draft-dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  width: min(640px, 100%);
+  max-height: min(760px, calc(100vh - 32px));
+}
+
+@media (max-width: 520px) {
+  .dialog-scrim--modal {
+    padding: 8px;
+  }
+
+  .dialog-scrim--drawer {
+    padding: 0;
+  }
+}

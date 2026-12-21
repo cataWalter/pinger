@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, CalendarDays, Lightbulb, MessageCircle, PencilLine, RotateCcw, Sparkles } from 'lucide-react'
+import './i18n'
 import type { LocalAIChatMessage } from '../bindings/mychat/desktop/models.js'
 import { LOCAL_AI_HISTORY_TURN_LIMIT, LOCAL_AI_STARTER_PROMPTS } from './localAIChats'
 import LocalAIMarkdown from './LocalAIMarkdown'
@@ -12,13 +14,14 @@ const STARTER_ICONS = { plan: CalendarDays, draft: MessageCircle, explain: Light
 
 // Shows the model's streamed reasoning. While the reply has not started, the block follows the newest reasoning text.
 function LocalAIReasoning({ text, following }: { text: string; following: boolean }) {
+  const { t } = useTranslation()
   const bodyRef = useRef<HTMLPreElement>(null)
   useLayoutEffect(() => {
     if (following && bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
   }, [text, following])
   return (
     <details className="local-ai-reasoning" open>
-      <summary>Reasoning</summary>
+      <summary>{t('localAI.reasoning')}</summary>
       <pre ref={bodyRef} className="local-ai-reasoning-text">{text}</pre>
     </details>
   )
@@ -57,16 +60,17 @@ export default function LocalAITranscript({
   onStarter,
   onRetry,
 }: LocalAITranscriptProps) {
+  const { t } = useTranslation()
   return (
-    <div className="local-ai-transcript" ref={transcriptRef} onScroll={onScroll} role="log" aria-label="AI conversation" aria-live="polite" aria-busy={activeRun !== null || activeImage !== null}>
+    <div className="local-ai-transcript" ref={transcriptRef} onScroll={onScroll} role="log" aria-label={t('localAI.conversationLabel')} aria-live="polite" aria-busy={activeRun !== null || activeImage !== null}>
       <div className="local-ai-transcript-inner">
-        {trimmed && <p className="local-ai-notice">Only the latest {LOCAL_AI_HISTORY_TURN_LIMIT} messages are sent to the model.</p>}
-        {loading && messages.length === 0 && <p className="local-ai-status" role="status">Loading chat…</p>}
+        {trimmed && <p className="local-ai-notice">{t('localAI.historyLimit', { limit: LOCAL_AI_HISTORY_TURN_LIMIT })}</p>}
+        {loading && messages.length === 0 && <p className="local-ai-status" role="status">{t('localAI.loadingChat')}</p>}
         {!loading && messages.length === 0 && !activeRun && !activeImage && (
           <div className="local-ai-empty">
             <span className="local-ai-empty-badge" aria-hidden="true"><Sparkles size={22} /></span>
-            <h3 className="local-ai-empty-title">Start a conversation</h3>
-            <p className="local-ai-empty-hint">Ask a question, attach a screenshot or text file, or start with a prompt you can edit before sending.</p>
+            <h3 className="local-ai-empty-title">{t('localAI.emptyTitle')}</h3>
+            <p className="local-ai-empty-hint">{t('localAI.emptyHint')}</p>
             <div className="local-ai-starters">
               {LOCAL_AI_STARTER_PROMPTS.map((starter) => {
                 const Icon = STARTER_ICONS[starter.id]
@@ -96,17 +100,17 @@ export default function LocalAITranscript({
             <div className="local-ai-message-header">
               <span className="local-ai-message-label">
                 <span className="local-ai-avatar" aria-hidden="true"><Sparkles size={12} /></span>
-                <span>AI</span>
+                <span>{t('settings.tabs.ai')}</span>
                 {(activeRun.text || activeRun.reasoning) && (
-                  <span className="local-ai-streaming-pill">{activeRun.stopping ? 'Stopping…' : activeRun.text ? 'Generating…' : 'Thinking…'}</span>
+                  <span className="local-ai-streaming-pill">{activeRun.stopping ? t('localAI.stopping') : activeRun.text ? t('localAI.generating') : t('localAI.thinking')}</span>
                 )}
               </span>
             </div>
             {activeRun.reasoning && <LocalAIReasoning text={activeRun.reasoning} following={!activeRun.text} />}
             {activeRun.text ? (
-              <LocalAIMarkdown body={activeRun.text} />
+              <LocalAIMarkdown body={activeRun.text} streaming />
             ) : (!activeRun.reasoning || activeRun.stopping) && (
-              <p className="local-ai-status" role="status">{activeRun.stopping ? 'Stopping…' : 'Waiting for the model…'}</p>
+              <p className="local-ai-status" role="status">{activeRun.stopping ? t('localAI.stopping') : t('localAI.waiting')}</p>
             )}
           </article>
         )}
@@ -115,19 +119,19 @@ export default function LocalAITranscript({
             <div className="local-ai-message-header">
               <span className="local-ai-message-label">
                 <span className="local-ai-avatar" aria-hidden="true"><Sparkles size={12} /></span>
-                <span>AI</span>
+                <span>{t('settings.tabs.ai')}</span>
               </span>
             </div>
             <p className="local-ai-status" role="status">{imageRunStatus(activeImage)}</p>
-            {activeImage.totalSteps > 0 && <progress className="local-ai-image-progress" value={activeImage.step} max={activeImage.totalSteps} aria-label="Image generation progress" />}
-            {activeImage.preview && <img className="local-ai-image-preview" src={`data:image/png;base64,${activeImage.preview}`} alt="Image generation preview" />}
+            {activeImage.totalSteps > 0 && <progress className="local-ai-image-progress" value={activeImage.step} max={activeImage.totalSteps} aria-label={t('localAI.imageProgress')} />}
+            {activeImage.preview && <img className="local-ai-image-preview" src={`data:image/png;base64,${activeImage.preview}`} alt={t('localAI.imagePreview')} />}
           </article>
         )}
         {failure && (
           <ErrorNotice
             className="local-ai-error"
-            message={<span className="local-ai-error-body"><span className="local-ai-error-title">AI could not reply</span><span className="local-ai-error-message">{failure.message}</span></span>}
-            action={<button className="local-ai-retry" type="button" onClick={onRetry} disabled={busy}><RotateCcw size={14} />Retry</button>}
+            message={<span className="local-ai-error-body"><span className="local-ai-error-title">{t('localAI.errorTitle')}</span><span className="local-ai-error-message">{failure.message}</span></span>}
+            action={<button className="local-ai-retry" type="button" onClick={onRetry} disabled={busy}><RotateCcw size={14} />{t('localAI.retry')}</button>}
           />
         )}
       </div>

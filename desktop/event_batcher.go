@@ -58,6 +58,11 @@ type BatchedPayload struct {
 
 type BatchedEvent = BatchedPayload
 
+type receiptCoalesceKey struct {
+	roomID string
+	userID string
+}
+
 type EventBatcher struct {
 	wailsCtx      context.Context
 	flushInterval time.Duration
@@ -66,7 +71,7 @@ type EventBatcher struct {
 	mu              sync.Mutex
 	flushMu         sync.Mutex
 	buffer          BatchedPayload
-	receiptIndexes  map[string]int
+	receiptIndexes  map[receiptCoalesceKey]int
 	typingIndexes   map[string]int
 	pendingEvents   int
 	emit            func(string, BatchedPayload)
@@ -97,7 +102,7 @@ func NewEventBatcher(wailsCtx context.Context, flushInterval time.Duration) *Eve
 			TypingUpdates:    make([]TypingItem, 0, defaultEventBatchMaximumSize),
 			RoomStateDeltas:  make([]RoomDeltaItem, 0, defaultEventBatchMaximumSize),
 		},
-		receiptIndexes:  make(map[string]int, defaultEventBatchMaximumSize),
+		receiptIndexes:  make(map[receiptCoalesceKey]int, defaultEventBatchMaximumSize),
 		typingIndexes:   make(map[string]int, defaultEventBatchMaximumSize),
 		activity:        make(chan struct{}, 1),
 		intervalChanged: make(chan struct{}, 1),
@@ -183,13 +188,14 @@ func (b *EventBatcher) EnqueueReactionDelta(delta ReactionDeltaItem) {
 }
 
 func (b *EventBatcher) EnqueueReceipt(receipt ReadReceiptItem) {
+	key := receiptCoalesceKey{roomID: receipt.RoomID, userID: receipt.UserID}
 	b.mu.Lock()
-	if index, exists := b.receiptIndexes[receipt.RoomID]; exists {
+	if index, exists := b.receiptIndexes[key]; exists {
 		b.buffer.ReadReceipts[index] = receipt
 		b.mu.Unlock()
 		return
 	}
-	b.receiptIndexes[receipt.RoomID] = len(b.buffer.ReadReceipts)
+	b.receiptIndexes[key] = len(b.buffer.ReadReceipts)
 	b.buffer.ReadReceipts = append(b.buffer.ReadReceipts, receipt)
 	flush := b.recordEventLocked()
 	b.mu.Unlock()
@@ -359,7 +365,7 @@ func (b *EventBatcher) Flush() {
 	b.pendingEvents -= batchSize
 	clear(b.receiptIndexes)
 	for index, receipt := range b.buffer.ReadReceipts {
-		b.receiptIndexes[receipt.RoomID] = index
+		b.receiptIndexes[receiptCoalesceKey{roomID: receipt.RoomID, userID: receipt.UserID}] = index
 	}
 	clear(b.typingIndexes)
 	for index, typing := range b.buffer.TypingUpdates {

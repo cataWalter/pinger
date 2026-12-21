@@ -1,0 +1,266 @@
+.ai-result-scrim {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--scrim);
+  animation: screen-enter var(--motion-fast) ease-out both;
+}
+
+.ai-result-dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  width: min(560px, 100%);
+  height: 100%;
+  margin: 0;
+  animation: dialog-enter var(--motion-surface) var(--ease-out) both;
+}
+
+.ai-result-header {
+  padding: 18px 24px 16px;
+}
+
+.ai-result-header .eyebrow {
+  color: var(--accent);
+}
+
+.ai-result-header h2 {
+  font-size: 1.375rem;
+}
+
+.ai-result-content {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px;
+}
+
+.ai-result-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.ai-result-disclaimer {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin: 0 24px 12px;
+  padding: 12px 14px;
+  color: var(--muted);
+  background: var(--canvas-warm);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  font-size: 0.625rem;
+  line-height: 1.5;
+}
+
+.ai-result-disclaimer svg {
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.ai-result-disclaimer p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-result-footer {
+  gap: 8px;
+  padding: 12px 24px 18px;
+}
+
+.ai-result-footer .settings-command {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+.ai-result-footer .ai-result-primary {
+  color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.ai-result-footer .ai-result-stop {
+  color: var(--danger);
+}
+
+.ai-result-stopped {
+  margin: 0;
+}
+
+.ai-result-followup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin: 0 24px 14px;
+}
+
+.ai-result-followup textarea {
+  min-height: 52px;
+  padding: 8px 10px;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ai-result-followup .settings-command {
+  min-height: 40px;
+  margin-top: 0;
+}
+
+.language-tutor-preview {
+  max-height: 220px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  color: var(--muted);
+  background: var(--canvas-warm);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.language-tutor-content {
+  gap: 18px;
+}
+
+.help-item p, .suggested-replies-goal-hint, .language-tutor-explained-in {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.language-tutor-section {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.language-tutor-section .eyebrow {
+  color: var(--accent);
+}
+
+.language-tutor-section>p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.language-tutor-dialog .language-tutor-section {
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--canvas-warm);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+}
+
+.language-tutor-dialog .language-tutor-section.is-primary {
+  border-color: var(--accent);
+}
+
+.language-tutor-dialog .language-tutor-section.is-primary>p {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.language-tutor-dialog .language-tutor-section.is-source {
+  background: transparent;
+}
+
+.language-tutor-dialog .language-tutor-section.is-source>p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.language-tutor-learning-details {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: var(--canvas-warm);
+}
+
+.language-tutor-learning-details .eyebrow {
+  color: var(--accent);
+}
+
+.language-tutor-learning-details ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.language-tutor-learning-details li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.language-tutor-learning-details li span, .language-tutor-learning-details li p {
+  color: var(--muted);
+}
+
+.language-tutor-learning-details li p {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.local-ai-composer-footer, .suggested-replies-header, .language-tutor-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.language-tutor-copy {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+}
+
+.language-tutor-dialog {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.room-info-dialog.language-tutor-dialog {
+  width: min(480px, 100%);
+}
+
+.ai-result-scrim.language-tutor-scrim {
+  background: color-mix(in srgb, var(--scrim) 30%, transparent);
+}
+
+.language-tutor-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}

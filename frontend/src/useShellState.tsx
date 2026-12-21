@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useSettingsStore } from './SettingsContext'
-import { type Member, type Message, type MessageSearchResult, type Snapshot } from '../bindings/mychat/desktop/models.js'
+import { type Member, type Message, type Snapshot } from '../bindings/mychat/desktop/models.js'
 import { type EmojiQuery } from './composerText'
 import { createComposerDraftStore, type ComposerDraftStore } from './composerDraftStore'
+import { createMessageSearchStore } from './messageSearchStore'
 import { createUIOverlayStore } from './uiOverlayStore'
 import { loadSnippets, type Snippet } from './snippets'
 import { useConnectionProblem } from './useConnectionProblem'
 import { type ChatAgentProfile } from './aiPrompts'
 import { type LocalAIChatKind, useLocalAIChatList } from './localAIChats'
-import { type RoomScope, type RoomRefinements, type ChatExportState, type ScheduledDraft, type CaptureKind, type StagedAttachment, type MediaApprovalRequest } from './appShared'
+import { type RoomScope, type RoomRefinements, type ChatExportState, type CaptureKind, type StagedAttachment, type MediaApprovalRequest } from './appShared'
 
 export function useShellState() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
@@ -73,26 +74,11 @@ export function useShellState() {
   const [chatExport, setChatExport] = useState<ChatExportState | null>(null)
   const uiOverlayStore = useMemo(() => createUIOverlayStore(), [])
   const setSearchOpen = uiOverlayStore.setSearchOpen
-  const [messageSearch, setMessageSearch] = useState('')
-  const [searchRoomID, setSearchRoomID] = useState('')
-  const [searchSender, setSearchSender] = useState('')
-  const [searchFrom, setSearchFrom] = useState('')
-  const [searchTo, setSearchTo] = useState('')
-  const [searchResults, setSearchResults] = useState<MessageSearchResult[]>([])
-  const [searchNextBatch, setSearchNextBatch] = useState('')
-  const [searchStatus, setSearchStatus] = useState('')
-  const [searching, setSearching] = useState(false)
-  const [scheduledDraft, setScheduledDraft] = useState<ScheduledDraft | null>(null)
-  const [scheduledDueAt, setScheduledDueAt] = useState('')
-  const [scheduledSaving, setScheduledSaving] = useState(false)
-  const [scheduledBusyID, setScheduledBusyID] = useState('')
-  const [scheduledDialogError, setScheduledDialogError] = useState('')
-  const [scheduledNotice, setScheduledNotice] = useState('')
+  const messageSearchStore = useMemo(() => createMessageSearchStore(), [])
   const settingsStore = useSettingsStore()
   const { setSettingsOpen, setSettingsTab } = settingsStore
   const [undoRoomID, setUndoRoomID] = useState('')
   const undoToastTimerRef = useRef<number | null>(null)
-  const scheduledNoticeTimerRef = useRef<number | null>(null)
   const setRoomContextMenu = uiOverlayStore.setRoomContextMenu
   const [selectedRoomIDs, setSelectedRoomIDs] = useState<string[]>([])
   // Replaces the always-visible per-message action bar: the actions only
@@ -103,8 +89,6 @@ export function useShellState() {
   const [forwardBusy, setForwardBusy] = useState(false)
   const [forwardError, setForwardError] = useState('')
   const setQuickSwitcherOpen = uiOverlayStore.setQuickSwitcherOpen
-  const [quickSwitcherQuery, setQuickSwitcherQuery] = useState('')
-  const [quickSwitcherIndex, setQuickSwitcherIndex] = useState(0)
   const [homeserver, setHomeserver] = useState('https://matrix.org')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -113,5 +97,5 @@ export function useShellState() {
   const [autoPlayNextMessageId, setAutoPlayNextMessageId] = useState<string | null>(null)
   const [voiceCaptureStatus, setVoiceCaptureStatus] = useState<'recording' | 'processing' | null>(null)
   const [captureKind, setCaptureKind] = useState<CaptureKind>('voice')
-  return { snapshot, setSnapshot, activeAccountID, workspaceGenerationRef, connectionProblem, systemPrefersDark, setSystemPrefersDark, selectedRoomID, setSelectedRoomID, localAIChatOpen, setLocalAIChatOpen, localAIChatId, setLocalAIChatId, localAIInitialDraftVersion, localAIInitialDraft, setLocalAIInitialDraft, localAINewChatAgentId, setLocalAINewChatAgentId, localAINewChatKind, setLocalAINewChatKind, localAIChatList, localAIRenameDraft, setLocalAIRenameDraft, localAIDeleteArmedID, setLocalAIDeleteArmedID, mobilePane, setMobilePane, search, setSearch, roomScope, setRoomScope, roomRefinements, setRoomRefinements, messages, setMessages, summaryStatus, setSummaryStatus, summaryLoadingRef, composeDraftStore, setComposeText, stagedAttachments, setStagedAttachments, mediaApproval, setMediaApproval, snippets, setSnippets, mentionBindings, setMentionBindings, mentionStart, setMentionStart, mentionEnd, setMentionEnd, mentionQuery, setMentionQuery, emojiMatch, setEmojiMatch, emojiPickerOpen, setEmojiPickerOpen, emojiActiveIndex, setEmojiActiveIndex, mentionActiveIndex, setMentionActiveIndex, replyTarget, setReplyTarget, editTarget, setEditTarget, reactingMessageID, setReactingMessageID, redactTarget, setRedactTarget, roomInfoOpen, setRoomInfoOpen, openThread, setOpenThread, inviteBusyRoomID, setInviteBusyRoomID, profilePhotoPreview, setProfilePhotoPreview, agentEditor, setAgentEditor, agentSettingsError, setAgentSettingsError, roomMembers, setRoomMembers, roomMembersLoading, setRoomMembersLoading, roomMembersError, setRoomMembersError, typingUsers, setTypingUsers, leaveConfirmOpen, setLeaveConfirmOpen, leaveRoomError, setLeaveRoomError, leavingRoom, setLeavingRoom, chatExport, setChatExport, uiOverlayStore, setSearchOpen, messageSearch, setMessageSearch, searchRoomID, setSearchRoomID, searchSender, setSearchSender, searchFrom, setSearchFrom, searchTo, setSearchTo, searchResults, setSearchResults, searchNextBatch, setSearchNextBatch, searchStatus, setSearchStatus, searching, setSearching, scheduledDraft, setScheduledDraft, scheduledDueAt, setScheduledDueAt, scheduledSaving, setScheduledSaving, scheduledBusyID, setScheduledBusyID, scheduledDialogError, setScheduledDialogError, scheduledNotice, setScheduledNotice, settingsStore, setSettingsOpen, setSettingsTab, undoRoomID, setUndoRoomID, undoToastTimerRef, scheduledNoticeTimerRef, setRoomContextMenu, selectedRoomIDs, setSelectedRoomIDs, setMessageContextMenu, forwardingMessage, setForwardingMessage, forwardTargetRoomID, setForwardTargetRoomID, forwardBusy, setForwardBusy, forwardError, setForwardError, setQuickSwitcherOpen, quickSwitcherQuery, setQuickSwitcherQuery, quickSwitcherIndex, setQuickSwitcherIndex, homeserver, setHomeserver, username, setUsername, password, setPassword, recoveryKey, setRecoveryKey, busy, setBusy, autoPlayNextMessageId, setAutoPlayNextMessageId, voiceCaptureStatus, setVoiceCaptureStatus, captureKind, setCaptureKind }
+  return { snapshot, setSnapshot, activeAccountID, workspaceGenerationRef, connectionProblem, systemPrefersDark, setSystemPrefersDark, selectedRoomID, setSelectedRoomID, localAIChatOpen, setLocalAIChatOpen, localAIChatId, setLocalAIChatId, localAIInitialDraftVersion, localAIInitialDraft, setLocalAIInitialDraft, localAINewChatAgentId, setLocalAINewChatAgentId, localAINewChatKind, setLocalAINewChatKind, localAIChatList, localAIRenameDraft, setLocalAIRenameDraft, localAIDeleteArmedID, setLocalAIDeleteArmedID, mobilePane, setMobilePane, search, setSearch, roomScope, setRoomScope, roomRefinements, setRoomRefinements, messages, setMessages, summaryStatus, setSummaryStatus, summaryLoadingRef, composeDraftStore, setComposeText, stagedAttachments, setStagedAttachments, mediaApproval, setMediaApproval, snippets, setSnippets, mentionBindings, setMentionBindings, mentionStart, setMentionStart, mentionEnd, setMentionEnd, mentionQuery, setMentionQuery, emojiMatch, setEmojiMatch, emojiPickerOpen, setEmojiPickerOpen, emojiActiveIndex, setEmojiActiveIndex, mentionActiveIndex, setMentionActiveIndex, replyTarget, setReplyTarget, editTarget, setEditTarget, reactingMessageID, setReactingMessageID, redactTarget, setRedactTarget, roomInfoOpen, setRoomInfoOpen, openThread, setOpenThread, inviteBusyRoomID, setInviteBusyRoomID, profilePhotoPreview, setProfilePhotoPreview, agentEditor, setAgentEditor, agentSettingsError, setAgentSettingsError, roomMembers, setRoomMembers, roomMembersLoading, setRoomMembersLoading, roomMembersError, setRoomMembersError, typingUsers, setTypingUsers, leaveConfirmOpen, setLeaveConfirmOpen, leaveRoomError, setLeaveRoomError, leavingRoom, setLeavingRoom, chatExport, setChatExport, uiOverlayStore, setSearchOpen, messageSearchStore, settingsStore, setSettingsOpen, setSettingsTab, undoRoomID, setUndoRoomID, undoToastTimerRef, setRoomContextMenu, selectedRoomIDs, setSelectedRoomIDs, setMessageContextMenu, forwardingMessage, setForwardingMessage, forwardTargetRoomID, setForwardTargetRoomID, forwardBusy, setForwardBusy, forwardError, setForwardError, setQuickSwitcherOpen, homeserver, setHomeserver, username, setUsername, password, setPassword, recoveryKey, setRecoveryKey, busy, setBusy, autoPlayNextMessageId, setAutoPlayNextMessageId, voiceCaptureStatus, setVoiceCaptureStatus, captureKind, setCaptureKind }
 }

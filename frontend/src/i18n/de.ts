@@ -1,3 +1,5 @@
+import { appDe } from './app/de'
+
 const de = {
   common: {
     settings: 'Einstellungen',
@@ -193,43 +195,6 @@ const de = {
     noMembersFound: 'Keine Raummitglieder gefunden.',
     leaveRoom: 'Raum verlassen',
   },
-  scheduled: {
-    queueEyebrow: 'DEINE WARTESCHLANGE',
-    jobsTitle: 'Geplante Nachrichten und Erinnerungen',
-    closeJobs: 'Geplante Aufgaben schließen',
-    loadingJobs: 'Geplante Aufgaben werden geladen',
-    emptyJobs: 'Keine geplanten Nachrichten oder Erinnerungen.',
-    kindMessage: 'Geplante Nachricht',
-    kindReminder: 'Erinnerung',
-    statusScheduled: 'Geplant',
-    statusSending: 'Wird gesendet',
-    statusFailed: 'Fehlgeschlagen',
-    statusDueNow: 'Jetzt fällig',
-    statusSentLate: 'Verspätet gesendet',
-    replyToEvent: 'Antwort auf {{eventId}}',
-    reminderFallback: 'Erinnerung für eine Nachricht',
-    newTime: 'Neue Zeit',
-    saveTime: 'Zeit speichern',
-    retry: 'Wiederholen',
-    dismiss: 'Verwerfen',
-    eyebrowReply: 'ANTWORT PLANEN',
-    eyebrowSend: 'SENDEN PLANEN',
-    eyebrowReminder: 'NACHRICHTENERINNERUNG',
-    titleReply: 'Antwort planen',
-    titleMessage: 'Nachricht planen',
-    titleReminder: 'Erinnerung setzen',
-    closeDraftDialog: 'Planungsdialog schließen',
-    toRoom: 'An {{room}}',
-    replyingTo: 'Antwort an {{sender}}',
-    reminderNote: 'Erinnerungsnotiz',
-    optionalNote: 'Optionale Notiz',
-    archiveAfterLabel: 'Raum nach Setzen der Erinnerung archivieren',
-    archiveAfterText: 'Diesen Raum nach Setzen der Erinnerung archivieren',
-    sendAt: 'Senden um',
-    remindMeAt: 'Erinnern um',
-    timeSuggestions: 'Zeitvorschläge',
-    saving: 'Wird gespeichert…',
-  },
   errors: {
     chooseFutureTime: 'Wähle eine Zeit in der Zukunft.',
     unknownSender: 'Unbekannter Absender',
@@ -374,4 +339,4 @@ export const workspaceAccessible = {
   removeReaction: 'Reaktion {{emoji}} entfernen',
 } as const
 
-export default { ...de, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const
+export default { ...de, ...appDe, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const

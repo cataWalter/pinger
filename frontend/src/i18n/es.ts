@@ -1,3 +1,5 @@
+import { appEs } from './app/es'
+
 const es = {
   common: {
     settings: 'Configuración',
@@ -193,43 +195,6 @@ const es = {
     noMembersFound: 'No se encontraron miembros de la sala.',
     leaveRoom: 'Abandonar sala',
   },
-  scheduled: {
-    queueEyebrow: 'TU COLA',
-    jobsTitle: 'Mensajes programados y recordatorios',
-    closeJobs: 'Cerrar tareas programadas',
-    loadingJobs: 'Cargando tareas programadas',
-    emptyJobs: 'No hay mensajes programados ni recordatorios.',
-    kindMessage: 'Mensaje programado',
-    kindReminder: 'Recordatorio',
-    statusScheduled: 'Programado',
-    statusSending: 'Enviando',
-    statusFailed: 'Fallido',
-    statusDueNow: 'Pendiente ahora',
-    statusSentLate: 'Enviado tarde',
-    replyToEvent: 'Responder a {{eventId}}',
-    reminderFallback: 'Recordatorio de un mensaje',
-    newTime: 'Nueva hora',
-    saveTime: 'Guardar hora',
-    retry: 'Reintentar',
-    dismiss: 'Descartar',
-    eyebrowReply: 'PROGRAMAR RESPUESTA',
-    eyebrowSend: 'PROGRAMAR ENVÍO',
-    eyebrowReminder: 'RECORDATORIO DE MENSAJE',
-    titleReply: 'Programar respuesta',
-    titleMessage: 'Programar mensaje',
-    titleReminder: 'Establecer recordatorio',
-    closeDraftDialog: 'Cerrar diálogo de programación',
-    toRoom: 'Para {{room}}',
-    replyingTo: 'Respondiendo a {{sender}}',
-    reminderNote: 'Nota de recordatorio',
-    optionalNote: 'Nota opcional',
-    archiveAfterLabel: 'Archivar sala tras fijar el recordatorio',
-    archiveAfterText: 'Archivar esta sala después de fijar el recordatorio',
-    sendAt: 'Enviar a las',
-    remindMeAt: 'Recordarme a las',
-    timeSuggestions: 'Sugerencias de hora',
-    saving: 'Guardando…',
-  },
   errors: {
     chooseFutureTime: 'Elige una hora en el futuro.',
     unknownSender: 'Remitente desconocido',
@@ -374,4 +339,4 @@ export const workspaceAccessible = {
   removeReaction: 'Quitar reacción {{emoji}}',
 } as const
 
-export default { ...es, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const
+export default { ...es, ...appEs, workspaceStatus, workspaceHeader, workspaceDialogTools, workspaceAccessible } as const

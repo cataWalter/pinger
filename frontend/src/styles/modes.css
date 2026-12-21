@@ -1,0 +1,157 @@
+.app-shell[data-wallpaper='meadow'] .timeline {
+  background-image: var(--wallpaper-meadow);
+}
+
+.app-shell[data-wallpaper='tide'] .timeline {
+  background-image: var(--wallpaper-tide);
+}
+
+.app-shell[data-wallpaper='rose'] .timeline {
+  background-image: var(--wallpaper-rose);
+}
+
+.app-shell[data-content-blur='true'] :is(
+  .message-row .message-body-wrap > :not(.message-meta):not(.message-seen-status):not(.message-reactions):not(.message-actions),
+  .message-translation,
+  .room-name-text,
+  .room-preview-text,
+  .room-avatar,
+  .reply-preview-sender,
+  .reply-preview-text,
+  .message-sender-name,
+  .message-sender-avatar,
+  .conversation-room-avatar,
+  .conversation-title h2,
+  .message-search-room,
+  .message-search-meta strong,
+  .message-search-result p,
+  .local-ai-message > :not(.local-ai-message-header):not(.local-ai-message-label):not(.local-ai-message-actions):not(.local-ai-status)
+) {
+  transition: filter 0ms;
+}
+
+.app-shell[data-content-blur='true'] :is(
+  .message-row:not(:hover):not(:focus-within) .message-body-wrap > :not(.message-meta):not(.message-seen-status):not(.message-reactions):not(.message-actions),
+  .message-row:not(:hover):not(:focus-within) :is(.message-translation, .message-sender-name, .message-sender-avatar),
+  .room-button:not(:hover):not(:focus-visible) :is(.room-name-text, .room-preview-text, .room-avatar),
+  .conversation-header:not(:hover):not(:focus-within) .conversation-room-avatar,
+  .conversation-title:not(:hover):not(:focus-within) h2,
+  .message-search-result:not(:hover):not(:focus-visible) :is(.message-search-room, .message-search-meta strong, p),
+  .local-ai-message:not(.is-editing):not(:hover):not(:focus-within) > :not(.local-ai-message-header):not(.local-ai-message-label):not(.local-ai-message-actions):not(.local-ai-status),
+  .thread-message:not(:hover):not(:focus-within) .thread-message-body > :not(.thread-message-meta),
+  .thread-message:not(:hover):not(:focus-within) .thread-message-avatar
+) {
+  filter: blur(8px);
+}
+
+.app-shell[data-pointer-cursor='false'] :is(button, a, [role='button']) {
+  cursor: default !important;
+}
+
+.app-shell[data-balanced-text='true'] .message-body p {
+  text-wrap: balance;
+}
+
+.app-shell[data-platform='macos'] .sidebar {
+  padding-top: 0;
+}
+
+.app-shell[data-platform='macos'] .sidebar-titlebar {
+  display: block;
+  flex: 0 0 auto;
+  height: 38px;
+  margin: 0 -14px;
+}
+
+:root[data-liquid-glass='true']:not([data-low-spec='true']),
+:root[data-liquid-glass='true']:not([data-low-spec='true']) body,
+:root[data-liquid-glass='true']:not([data-low-spec='true']) #root,
+:root[data-liquid-glass='true']:not([data-low-spec='true']) .app-shell {
+  background: transparent;
+}
+
+:root[data-liquid-glass='true']:not([data-low-spec='true']) .sidebar {
+  background: color-mix(in srgb, var(--sidebar-bg) 76%, transparent);
+}
+
+:root[data-liquid-glass='true']:not([data-low-spec='true']) :is(.room-preview, .room-section-label, .room-meta) {
+  color: color-mix(in srgb, var(--sidebar-ink) 78%, var(--sidebar-muted));
+}
+
+:root[data-low-spec='true'] *,
+:root[data-low-spec='true'] *::before,
+:root[data-low-spec='true'] *::after {
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+  will-change: auto !important;
+}
+
+:root[data-low-spec='true'] *:not(.loading-mark):not(.audio-loading-icon),
+:root[data-low-spec='true'] *:not(.loading-mark):not(.audio-loading-icon)::before,
+:root[data-low-spec='true'] *:not(.loading-mark):not(.audio-loading-icon)::after {
+  animation: none !important;
+}
+
+:root[data-low-spec='true'] *:not(:focus, :focus-within, .is-selected, .is-active, [aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current]),
+:root[data-low-spec='true'] *:not(:focus, :focus-within, .is-selected, .is-active, [aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current])::before,
+:root[data-low-spec='true'] *:not(:focus, :focus-within, .is-selected, .is-active, [aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current])::after {
+  box-shadow: none !important;
+}
+
+:root[data-low-spec='true'] :is(.room-avatar, .message-sender-avatar):not(.room-avatar-ai) {
+  background: hsl(var(--avatar-hue, 150) 32% 85%) !important;
+}
+
+:root[data-low-spec='true'] :is(.conversation-header, .media-placeholder-card, .media-frame.is-image:not(.is-loaded), .media-video-poster, .media-video-poster-scrim) {
+  background-image: none !important;
+}
+
+:root[data-low-spec='true'] .app-shell:not([data-content-blur='true']) * {
+  filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .boot-loader,
+  .boot-mark,
+  .boot-mark svg path:nth-of-type(n + 2),
+  .boot-orbit,
+  .boot-ping,
+  .boot-wordmark,
+  .suggested-reply-skeleton-line,
+  .audio-loading-icon,
+  .media-frame.is-image,
+  .message-row[data-live-message='true'],
+  .local-ai-status::before,
+  .ai-result-skeleton span {
+    animation: none;
+  }
+
+  .loading-mark {
+    animation: none;
+    border-style: dotted;
+  }
+
+  .typing-indicator-dots span {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .media-frame.is-image:hover,
+  .media-frame.is-image:hover .media-preview,
+  .media-load.media-video-poster:hover:not(:disabled),
+  .media-load.media-video-poster:hover:not(:disabled) .media-video-play-badge {
+    transform: none;
+  }
+}

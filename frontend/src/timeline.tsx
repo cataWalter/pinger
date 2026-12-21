@@ -13,6 +13,7 @@ import { isSameDay, formatDayLabel, formatTime, createTimelineTimeFormatter } fr
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, preferenceBoolean, preferenceString, linkPreviewsEnabled } from './preferences'
 import { preferredScrollBehavior } from './dom'
 import { MessageMedia } from './messageMedia'
+import MatrixFormattedBody from './MatrixFormattedBody'
 import { roomDetectedChatLanguage } from './aiLanguages'
 import { MessageReactionPicker } from './MessageReactionPicker'
 import { type ThemeMode } from './themes'
@@ -313,11 +314,13 @@ export const TimelineMessageList = memo(function TimelineMessageList({
               <span className="reply-preview-text">{message.replyToPreview || t('workspace.timeline.originalUnavailable')}</span>
             </button>}
             {!isAudioAttachment && !isFileAttachment && !hideFileNameBody && (
-              lowSpec && isPlainTextMessage(visibleBody)
-                ? <div className="markdown-message message-body"><p>{visibleBody}</p></div>
-                : <Suspense fallback={<div className="message-body">{visibleBody}</div>}>
-                  <MarkdownMessage body={visibleBody} lowSpec={lowSpec} />
-                </Suspense>
+              !message.redacted && !message.decryptionError && !hiddenMediaLabel && message.formattedBody?.trim()
+                ? <MatrixFormattedBody html={message.formattedBody} fallbackBody={visibleBody} />
+                : lowSpec && isPlainTextMessage(visibleBody)
+                  ? <div className="markdown-message message-body"><p>{visibleBody}</p></div>
+                  : <Suspense fallback={<div className="message-body">{visibleBody}</div>}>
+                    <MarkdownMessage body={visibleBody} lowSpec={lowSpec} />
+                  </Suspense>
             )}
             {previewURL && <LinkPreviewCard url={previewURL} showImage={!hideImagesAndVideos} />}
             {message.mediaUri && !message.redacted && !message.decryptionError && !(hideImagesAndVideos && isImageOrVideoAttachment) && (

@@ -19,11 +19,9 @@ type AppService struct {
 	accountMu              sync.RWMutex
 	accountCleanupMu       sync.Mutex
 	accountCleanupPending  atomic.Bool
-	accountRegistry        *accountRegistry
 	dataDir                string
 	defaultDataDir         string
 	mediaCacheRoot         string
-	activeAccountID        string
 	preferences            *PreferenceStore
 	sharedPreferences      *sharedpreferences.Store
 	preferencesUnsubscribe func()
@@ -39,6 +37,8 @@ type AppService struct {
 	loggingOut             atomic.Bool
 	diskCacheEnabled       atomic.Bool
 	lastMemoryReleaseUnix  atomic.Int64
+	mediaCacheEpoch        atomic.Int64
+	stagedDrops            stagedDroppedFileStore
 	setAutostart           func(bool) error
 	setMenuBarIcon         func(bool)
 	menuStateChanged       func(MenuState)
