@@ -1,17 +1,17 @@
 name: Dependabot auto-merge
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: dependabot-auto-merge-${{ github.event.workflow_run.head_branch || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   validate-policy:
@@ -38,10 +38,11 @@ jobs:
 
   auto-merge:
     if: >-
-      github.event_name == 'pull_request_target' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -49,31 +50,75 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ secrets.DEPENDABOT_AUTO_MERGE_TOKEN || secrets.GITHUB_TOKEN }}
-      PR_URL: ${{ github.event.pull_request.html_url }}
-      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HAS_CUSTOM_TOKEN: ${{ secrets.DEPENDABOT_AUTO_MERGE_TOKEN != '' }}
+      REPO: ${{ github.repository }}
+      REPO_OWNER: ${{ github.repository_owner }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - name: Read Dependabot update metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Enable auto-merge after required checks
-        if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
-        run: gh pr merge "$PR_URL" --auto --squash --match-head-commit "$PR_HEAD_SHA"
-
-      - name: Keep major or unclassified updates manual
-        if: >-
-          !cancelled() && (
-            failure() || (
-              steps.metadata.outputs.update-type != 'version-update:semver-patch' &&
-              steps.metadata.outputs.update-type != 'version-update:semver-minor'
-            )
-          )
+      - name: Merge or queue eligible Dependabot PR
         run: |
-          state="$(gh pr view "$PR_URL" --json autoMergeRequest,headRefOid --jq '.headRefOid + ":" + (.autoMergeRequest != null | tostring)')"
-          if [[ "$state" == "$PR_HEAD_SHA:true" ]]; then
-            gh pr merge "$PR_URL" --disable-auto
+          set -euo pipefail
+          pr_json="$(gh api --method GET "repos/${REPO}/pulls" \
+            -f state=open \
+            -f base=main \
+            -f head="${REPO_OWNER}:${HEAD_BRANCH}")"
+          pr_info="$(printf '%s' "$pr_json" | ruby -rjson -e '
+            pulls = JSON.parse(STDIN.read)
+            pr = pulls.find do |item|
+              item.dig("user", "login") == "dependabot[bot]" &&
+                item.dig("head", "repo", "full_name") == ENV.fetch("REPO") &&
+                item.dig("head", "sha") == ENV.fetch("HEAD_SHA") &&
+                !item["draft"]
+            end
+            exit 0 unless pr
+            puts "#{pr.fetch("number")}\t#{pr.fetch("html_url")}"
+          ')"
+          if [[ -z "$pr_info" ]]; then
+            echo "No matching open non-draft Dependabot PR for ${HEAD_BRANCH} at ${HEAD_SHA}."
+            exit 0
+          fi
+          IFS=$'\t' read -r pr_number pr_url <<< "$pr_info"
+
+          commits_json="$(gh api "repos/${REPO}/pulls/${pr_number}/commits?per_page=100")"
+          eligible="$(printf '%s' "$commits_json" | ruby -rjson -ryaml -e '
+            allowed = %w[version-update:semver-patch version-update:semver-minor]
+            commits = JSON.parse(STDIN.read)
+            ok = !commits.empty? && commits.all? do |commit|
+              next false unless commit.dig("author", "login") == "dependabot[bot]"
+              message = commit.dig("commit", "message").to_s
+              match = message.match(/(?:^|\n)---\n(.*?)\n\.\.\.(?:\n|\z)/m)
+              next false unless match
+              doc = YAML.safe_load(match[1])
+              deps = doc.is_a?(Hash) ? doc["updated-dependencies"] : nil
+              deps.is_a?(Array) && !deps.empty? && deps.all? { |d| d.is_a?(Hash) && allowed.include?(d["update-type"]) }
+            rescue Psych::Exception
+              false
+            end
+            puts(ok ? "true" : "false")
+          ')"
+
+          if [[ "$eligible" != "true" ]]; then
+            echo "Keeping PR #${pr_number} manual (major or unclassified update)."
+            state="$(gh pr view "$pr_url" --json autoMergeRequest,headRefOid --jq '.headRefOid + ":" + (.autoMergeRequest != null | tostring)')"
+            if [[ "$state" == "${HEAD_SHA}:true" ]]; then
+              gh pr merge "$pr_url" --disable-auto
+            fi
+            exit 0
+          fi
+
+          if [[ "$HAS_CUSTOM_TOKEN" != "true" ]]; then
+            touches_workflows="$(gh api "repos/${REPO}/pulls/${pr_number}/files?per_page=100" \
+              --jq '[.[].filename | startswith(".github/workflows/")] | any')"
+            if [[ "$touches_workflows" == "true" ]]; then
+              echo "Skipping auto-merge for PR #${pr_number}: updating .github/workflows requires DEPENDABOT_AUTO_MERGE_TOKEN."
+              exit 0
+            fi
+          fi
+
+          merge_state="$(gh pr view "$pr_url" --json mergeStateStatus --jq .mergeStateStatus)"
+          if [[ "$merge_state" == "CLEAN" ]]; then
+            gh pr merge "$pr_url" --squash --match-head-commit "$HEAD_SHA"
+          else
+            gh pr merge "$pr_url" --auto --squash --match-head-commit "$HEAD_SHA"
           fi

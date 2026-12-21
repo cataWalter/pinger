@@ -300,7 +300,7 @@ By default, the workflow uses `GITHUB_TOKEN`, whose merges do not trigger normal
 
 ## Releases
 
-Every push to `main` runs the complete CI workflow and builds universal (arm64 + amd64) macOS binaries on `macos-latest`, x64 Windows binaries on `windows-latest`, and x64 Linux binaries on `ubuntu-24.04`; these main-branch builds validate packaging but do not publish a release. Pushing a protected `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH` tag publishes a numbered stable GitHub release, verifies all four uploaded platform packages against `checksums.txt` and GitHub asset digests, then updates Homebrew, Debian APT, and WinGet. Manual dispatch builds packages without publication by default; set `publish=true` explicitly to publish a stable release.
+Every push to `main` runs the complete CI workflow and builds universal (arm64 + amd64) macOS binaries on `macos-26-intel`, x64 Windows binaries on `windows-latest`, and x64 Linux binaries on `ubuntu-24.04`; these main-branch builds validate packaging but do not publish a release. Pushing a protected `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH` tag publishes a numbered stable GitHub release, verifies all four uploaded platform packages against `checksums.txt` and GitHub asset digests, then updates Homebrew, Debian APT, and WinGet. Manual dispatch builds packages without publication by default; set `publish=true` explicitly to publish a stable release.
 
 Release packages are unsigned: the macOS app is ad-hoc signed and `pinger.exe` has no Authenticode signature, so first launch can show Gatekeeper or SmartScreen warnings.
 

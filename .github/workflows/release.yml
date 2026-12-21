@@ -62,7 +62,7 @@ jobs:
 
   build:
     name: Build macOS universal DMGs
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 30
     needs: [test, metadata]
     env:
