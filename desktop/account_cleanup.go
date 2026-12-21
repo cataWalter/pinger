@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"mychat/matrix"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,7 +22,7 @@ const (
 )
 
 // primaryMatrixFiles lists the files that make up the primary account's Matrix database and key.
-var primaryMatrixFiles = []string{"matrix.db", "matrix.db-wal", "matrix.db-shm", "matrix.db-journal", "crypto.key", "crypto.key.ref"}
+var primaryMatrixFiles = []string{"matrix.db", "matrix.db-wal", "matrix.db-shm", "matrix.db-journal", "crypto.key"}
 
 // AccountCleanupPending reports whether removing the data of other accounts failed and will be retried.
 func (s *AppService) AccountCleanupPending() bool {
@@ -224,7 +223,6 @@ func (s *AppService) clearPrimaryForPromotion(dataDir, mediaCacheRoot, survivorI
 	if _, err := s.sharedPreferences.DeleteAccountsExcept(primaryAccountID); err != nil {
 		return err
 	}
-	matrix.DeletePickleKey(dataDir)
 	for _, name := range primaryMatrixFiles {
 		if err := removeIfExists(filepath.Join(dataDir, name)); err != nil {
 			return err
@@ -237,7 +235,7 @@ func (s *AppService) clearPrimaryForPromotion(dataDir, mediaCacheRoot, survivorI
 	return removeMediaEntries(mediaCacheRoot, func(fs.DirEntry) bool { return true })
 }
 
-// removeLegacyAccountDirs deletes each directory under accounts/, along with its keychain item, and then accounts/ itself.
+// removeLegacyAccountDirs deletes each directory under accounts/ and then accounts/ itself.
 func removeLegacyAccountDirs(dataDir string) error {
 	accountsDir := filepath.Join(dataDir, legacyAccountsDirName)
 	entries, err := os.ReadDir(accountsDir)
@@ -250,8 +248,6 @@ func removeLegacyAccountDirs(dataDir string) error {
 	var errs []error
 	for _, entry := range entries {
 		path := filepath.Join(accountsDir, entry.Name())
-		// The reference file is the only pointer to the keychain item, so the item is deleted before the directory.
-		matrix.DeletePickleKey(path)
 		if err := os.RemoveAll(path); err != nil {
 			errs = append(errs, err)
 		}

@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"mychat/matrix"
 	"mychat/sqliteutil"
 )
 
@@ -71,12 +70,9 @@ type profileArchiveWriter struct {
 	totalBytes  uint64
 }
 
-func (s *AppService) ExportProfileBackup(webStorage map[string]string, passphrase string) (bool, error) {
+func (s *AppService) ExportProfileBackup(webStorage map[string]string) (bool, error) {
 	if s.chooseSavePath == nil {
 		return false, errors.New("profile backup file picker is unavailable")
-	}
-	if len(passphrase) < profileBackupMinPassphraseLen {
-		return false, fmt.Errorf("backup passphrase must be at least %d characters", profileBackupMinPassphraseLen)
 	}
 	s.accountMu.RLock()
 	dataDir, mediaDir := s.dataDir, s.mediaCacheRoot
@@ -84,20 +80,20 @@ func (s *AppService) ExportProfileBackup(webStorage map[string]string, passphras
 	if dataDir == "" || mediaDir == "" {
 		return false, errors.New("profile storage locations are unavailable")
 	}
-	target, err := s.chooseSavePath("", "pinger-profile-"+time.Now().Format("2006-01-02")+".pinger-backup")
+	target, err := s.chooseSavePath("", "pinger-profile-"+time.Now().Format("2006-01-02")+".zip")
 	if err != nil {
 		return false, fmt.Errorf("choose profile backup location: %w", err)
 	}
 	if target == "" {
 		return false, nil
 	}
-	if err = createProfileBackup(target, dataDir, mediaDir, webStorage, passphrase); err != nil {
+	if err = createProfileBackup(target, dataDir, mediaDir, webStorage); err != nil {
 		return false, fmt.Errorf("create profile backup: %w", err)
 	}
 	return true, nil
 }
 
-func (s *AppService) PrepareProfileRestore(passphrase string) (bool, error) {
+func (s *AppService) PrepareProfileRestore() (bool, error) {
 	if s.chooseOpenPath == nil {
 		return false, errors.New("profile restore file picker is unavailable")
 	}
@@ -120,7 +116,7 @@ func (s *AppService) PrepareProfileRestore(passphrase string) (bool, error) {
 	if err = s.discardProfileRestoreStageLocked(); err != nil {
 		return false, err
 	}
-	stage, err := stageProfileRestoreArchive(archivePath, dataDir, mediaDir, passphrase)
+	stage, err := stageProfileRestoreArchive(archivePath, dataDir, mediaDir)
 	if err != nil {
 		return false, fmt.Errorf("prepare profile restore: %w", err)
 	}
@@ -230,10 +226,7 @@ func (s *AppService) discardProfileRestoreStageLocked() error {
 	return nil
 }
 
-func createProfileBackup(target, dataDir, mediaDir string, webStorage map[string]string, passphrase string) error {
-	if passphrase != "" && len(passphrase) < profileBackupMinPassphraseLen {
-		return fmt.Errorf("backup passphrase must be at least %d characters", profileBackupMinPassphraseLen)
-	}
+func createProfileBackup(target, dataDir, mediaDir string, webStorage map[string]string) error {
 	storageBytes, err := marshalProfileWebStorage(webStorage)
 	if err != nil {
 		return err
@@ -290,28 +283,8 @@ func createProfileBackup(target, dataDir, mediaDir string, webStorage map[string
 		return fmt.Errorf("secure temporary backup file: %w", err)
 	}
 
-	if passphrase != "" {
-		// Stream the ZIP straight through Argon2id + AES-256-GCM so no plaintext archive ever hits disk.
-		pipeReader, pipeWriter := io.Pipe()
-		zipErrCh := make(chan error, 1)
-		go func() {
-			zipErr := writeProfileBackupZip(pipeWriter, dataDir, mediaDir, storageBytes, snapshotDir, profileBackupEncryptionArgon2AES)
-			_ = pipeWriter.CloseWithError(zipErr)
-			zipErrCh <- zipErr
-		}()
-		encryptErr := encryptProfileBackupStream(temporary, pipeReader, passphrase)
-		_ = pipeReader.Close()
-		zipErr := <-zipErrCh
-		if zipErr != nil {
-			return zipErr
-		}
-		if encryptErr != nil {
-			return encryptErr
-		}
-	} else {
-		if err = writeProfileBackupZip(temporary, dataDir, mediaDir, storageBytes, snapshotDir, profileBackupEncryptionNone); err != nil {
-			return err
-		}
+	if err = writeProfileBackupZip(temporary, dataDir, mediaDir, storageBytes, snapshotDir); err != nil {
+		return err
 	}
 
 	if err = temporary.Sync(); err != nil {
@@ -326,14 +299,14 @@ func createProfileBackup(target, dataDir, mediaDir string, webStorage map[string
 	return nil
 }
 
-func writeProfileBackupZip(destination io.Writer, dataDir, mediaDir string, storageBytes []byte, snapshotDir, encryption string) error {
+func writeProfileBackupZip(destination io.Writer, dataDir, mediaDir string, storageBytes []byte, snapshotDir string) error {
 	zipWriter := zip.NewWriter(destination)
 	archive := &profileArchiveWriter{writer: zipWriter, snapshotDir: snapshotDir}
 	manifest := profileBackupManifest{
 		Format:             profileBackupFormat,
 		Version:            profileBackupVersion,
 		CreatedAt:          time.Now().UTC(),
-		Encryption:         encryption,
+		Encryption:         "none",
 		IncludesMedia:      true,
 		IncludesWebStorage: true,
 	}
@@ -406,26 +379,6 @@ func (w *profileArchiveWriter) addTree(root, archivePrefix string, required bool
 		relative, relErr := filepath.Rel(root, path)
 		if relErr != nil {
 			return fmt.Errorf("resolve %s path: %w", archivePrefix, relErr)
-		}
-		if archivePrefix == "profile" && filepath.Base(relative) == "crypto.key.ref" {
-			// Export keychain-backed pickle key as crypto.key so backups stay portable across machines.
-			keyDir := filepath.Dir(path)
-			if _, statErr := os.Stat(filepath.Join(keyDir, "crypto.key")); errors.Is(statErr, fs.ErrNotExist) {
-				key, keyErr := matrix.ReadPickleKey(keyDir)
-				if keyErr != nil {
-					return fmt.Errorf("read keychain crypto key for %q: %w", relative, keyErr)
-				}
-				if len(key) > 0 {
-					defer clear(key)
-					relDir := filepath.Dir(relative)
-					keyName := "profile/crypto.key"
-					if relDir != "." {
-						keyName = "profile/" + filepath.ToSlash(relDir) + "/crypto.key"
-					}
-					return w.addBytes(keyName, key)
-				}
-			}
-			return nil
 		}
 		if skipProfileBackupFile(archivePrefix, relative) {
 			return nil
@@ -502,7 +455,7 @@ func (w *profileArchiveWriter) addFile(path, name string, info fs.FileInfo) erro
 }
 
 func skipProfileBackupFile(prefix, relative string) bool {
-	if prefix == "profile" && (relative == "data-location.json" || relative == profileWebStoragePendingName || filepath.Base(relative) == "crypto.key.ref") {
+	if prefix == "profile" && (relative == "data-location.json" || relative == profileWebStoragePendingName) {
 		return true
 	}
 	name := filepath.Base(relative)

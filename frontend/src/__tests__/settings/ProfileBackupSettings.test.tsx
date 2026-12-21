@@ -23,32 +23,29 @@ describe('profile backup settings', () => {
     window.localStorage.clear()
   })
 
-  it('requires a matching passphrase and exports encrypted backup with browser storage', async () => {
+  it('confirms before exporting an unencrypted backup with browser storage', async () => {
     window.localStorage.setItem('pinger.room-drafts.v1', '{"drafts":[]}')
     const user = userEvent.setup()
     render(<ProfileBackupSettings />)
 
-    await user.click(screen.getByRole('button', { name: 'Export encrypted backup' }))
-    expect(screen.getByRole('alertdialog').textContent).toContain('encrypt')
-    await user.type(screen.getByLabelText('Backup passphrase'), 'strong-passphrase-42')
-    await user.type(screen.getByLabelText('Confirm passphrase'), 'strong-passphrase-42')
-    await user.click(screen.getByRole('button', { name: 'Create encrypted backup' }))
+    await user.click(screen.getByRole('button', { name: 'Export profile backup' }))
+    expect(screen.getByRole('alertdialog').textContent).toContain('not encrypted')
+    await user.click(screen.getByRole('button', { name: 'Create unencrypted backup' }))
 
     await waitFor(() => expect(harness.service.ExportProfileBackup).toHaveBeenCalledWith({
       'pinger.room-drafts.v1': '{"drafts":[]}',
-    }, 'strong-passphrase-42'))
+    }))
   })
 
-  it('passes the restore passphrase when staging and committing a restore', async () => {
+  it('stages and commits a profile restore after confirmation', async () => {
     const user = userEvent.setup()
     render(<ProfileBackupSettings />)
 
     await user.click(screen.getByRole('button', { name: 'Restore profile backup' }))
     expect(screen.getByRole('alertdialog').textContent).toContain('replaces the current profile')
-    await user.type(screen.getByLabelText(/Backup passphrase/), 'strong-passphrase-42')
     await user.click(screen.getByRole('button', { name: 'Choose backup and restart' }))
 
-    await waitFor(() => expect(harness.service.PrepareProfileRestore).toHaveBeenCalledWith('strong-passphrase-42'))
+    await waitFor(() => expect(harness.service.PrepareProfileRestore).toHaveBeenCalledWith())
     expect(harness.service.CommitProfileRestore).toHaveBeenCalledOnce()
   })
 })

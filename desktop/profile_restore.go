@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-func stageProfileRestoreArchive(archivePath, dataDir, mediaDir, passphrase string) (*profileRestoreStage, error) {
+func stageProfileRestoreArchive(archivePath, dataDir, mediaDir string) (*profileRestoreStage, error) {
 	dataDir, err := filepath.Abs(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("resolve profile directory: %w", err)
@@ -35,9 +35,14 @@ func stageProfileRestoreArchive(archivePath, dataDir, mediaDir, passphrase strin
 		return nil, errors.New("profile backup exceeds the 100 GiB archive size limit")
 	}
 
-	encrypted, err := isEncryptedProfileBackup(archivePath)
+	file, err := os.Open(filepath.Clean(archivePath))
 	if err != nil {
-		return nil, fmt.Errorf("inspect profile backup: %w", err)
+		return nil, fmt.Errorf("open profile backup: %w", err)
+	}
+	defer func() { _ = file.Close() }()
+	reader, err := zip.NewReader(file, info.Size())
+	if err != nil {
+		return nil, fmt.Errorf("read profile backup archive: %w", err)
 	}
 
 	dataStageRoot, err := os.MkdirTemp(filepath.Dir(dataDir), "."+filepath.Base(dataDir)+"-restore-*")
@@ -60,68 +65,13 @@ func stageProfileRestoreArchive(archivePath, dataDir, mediaDir, passphrase strin
 		_ = os.RemoveAll(mediaStageRoot)
 	}
 
-	zipFilePath := archivePath
-	zipFileSize := info.Size()
-	expectedEncryption := profileBackupEncryptionNone
-	if encrypted {
-		expectedEncryption = profileBackupEncryptionArgon2AES
-		decryptedFile, tempErr := os.CreateTemp(dataStageRoot, ".decrypted-backup-*.zip")
-		if tempErr != nil {
-			cleanup()
-			return nil, fmt.Errorf("create temporary decrypted backup: %w", tempErr)
-		}
-		decryptedPath := decryptedFile.Name()
-		defer func() { _ = os.Remove(decryptedPath) }()
-		if chmodErr := decryptedFile.Chmod(0o600); chmodErr != nil {
-			_ = decryptedFile.Close()
-			cleanup()
-			return nil, fmt.Errorf("secure temporary decrypted backup: %w", chmodErr)
-		}
-		sourceFile, openErr := os.Open(filepath.Clean(archivePath))
-		if openErr != nil {
-			_ = decryptedFile.Close()
-			cleanup()
-			return nil, fmt.Errorf("open encrypted profile backup: %w", openErr)
-		}
-		decryptErr := decryptProfileBackupStream(decryptedFile, sourceFile, passphrase)
-		_ = sourceFile.Close()
-		closeErr := decryptedFile.Close()
-		if decryptErr != nil {
-			cleanup()
-			return nil, decryptErr
-		}
-		if closeErr != nil {
-			cleanup()
-			return nil, fmt.Errorf("close temporary decrypted backup: %w", closeErr)
-		}
-		decryptedInfo, statErr := os.Stat(decryptedPath)
-		if statErr != nil {
-			cleanup()
-			return nil, fmt.Errorf("inspect decrypted backup archive: %w", statErr)
-		}
-		zipFilePath = decryptedPath
-		zipFileSize = decryptedInfo.Size()
-	}
-
-	file, err := os.Open(filepath.Clean(zipFilePath))
-	if err != nil {
-		cleanup()
-		return nil, fmt.Errorf("open profile backup: %w", err)
-	}
-	defer func() { _ = file.Close() }()
-	reader, err := zip.NewReader(file, zipFileSize)
-	if err != nil {
-		cleanup()
-		return nil, fmt.Errorf("read profile backup archive: %w", err)
-	}
-
 	dataStage := filepath.Join(dataStageRoot, "new")
 	mediaStage := filepath.Join(mediaStageRoot, "new")
 	if err = os.Mkdir(dataStage, 0o700); err == nil {
 		err = os.Mkdir(mediaStage, 0o700)
 	}
 	if err == nil {
-		err = extractProfileBackup(reader, dataStage, mediaStage, expectedEncryption)
+		err = extractProfileBackup(reader, dataStage, mediaStage)
 	}
 	if err != nil {
 		cleanup()
@@ -130,7 +80,7 @@ func stageProfileRestoreArchive(archivePath, dataDir, mediaDir, passphrase strin
 	return stage, nil
 }
 
-func extractProfileBackup(reader *zip.Reader, dataStage, mediaStage, expectedEncryption string) error {
+func extractProfileBackup(reader *zip.Reader, dataStage, mediaStage string) error {
 	if len(reader.File) > profileBackupMaxEntries {
 		return errors.New("profile backup exceeds the 100,000 entry limit")
 	}
@@ -178,7 +128,7 @@ func extractProfileBackup(reader *zip.Reader, dataStage, mediaStage, expectedEnc
 			if parsed.Format != profileBackupFormat || parsed.Version != profileBackupVersion {
 				return errors.New("unsupported profile backup format")
 			}
-			if parsed.Encryption != expectedEncryption || !parsed.IncludesMedia || !parsed.IncludesWebStorage {
+			if parsed.Encryption != "none" || !parsed.IncludesMedia || !parsed.IncludesWebStorage {
 				return errors.New("profile backup is incomplete or uses an unsupported encryption mode")
 			}
 			manifest = &parsed
@@ -200,7 +150,7 @@ func extractProfileBackup(reader *zip.Reader, dataStage, mediaStage, expectedEnc
 			switch {
 			case strings.HasPrefix(name, profileBackupProfilePrefix):
 				relative := strings.TrimPrefix(name, profileBackupProfilePrefix)
-				if relative == "data-location.json" || relative == profileWebStoragePendingName || filepath.Base(relative) == "crypto.key.ref" {
+				if relative == "data-location.json" || relative == profileWebStoragePendingName {
 					return fmt.Errorf("profile backup contains reserved path %q", name)
 				}
 				target, err := safeProfileArchivePath(relative)

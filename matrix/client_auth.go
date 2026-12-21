@@ -1,13 +1,10 @@
 package matrix
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/zalando/go-keyring"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -19,221 +16,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"sync"
-	"testing"
 	"time"
 )
-
-const (
-	pickleKeyringService       = "pinger"
-	pickleKeyringAccountPrefix = "crypto-pickle-key:"
-	pickleKeyRefFileName       = "crypto.key.ref"
-)
-
-var errPickleKeyringDisabled = errors.New("OS keychain disabled")
-
-type pickleKeyringStore interface {
-	Get(service, account string) (string, error)
-	Set(service, account, password string) error
-	Delete(service, account string) error
-}
-
-type osPickleKeyring struct{}
-
-func (osPickleKeyring) enabled() bool {
-	if testing.Testing() {
-		return false
-	}
-	return strings.TrimSpace(os.Getenv("PINGER_DISABLE_KEYRING")) != "1"
-}
-
-func (k osPickleKeyring) Get(service, account string) (string, error) {
-	if !k.enabled() {
-		return "", errPickleKeyringDisabled
-	}
-	return keyring.Get(service, account)
-}
-
-func (k osPickleKeyring) Set(service, account, password string) error {
-	if !k.enabled() {
-		return errPickleKeyringDisabled
-	}
-	return keyring.Set(service, account, password)
-}
-
-func (k osPickleKeyring) Delete(service, account string) error {
-	if !k.enabled() {
-		return errPickleKeyringDisabled
-	}
-	return keyring.Delete(service, account)
-}
-
-var (
-	pickleKeyringMu     sync.RWMutex
-	activePickleKeyring pickleKeyringStore = osPickleKeyring{}
-)
-
-func currentPickleKeyring() pickleKeyringStore {
-	pickleKeyringMu.RLock()
-	store := activePickleKeyring
-	pickleKeyringMu.RUnlock()
-	return store
-}
-
-func pickleKeyRefPath(keyPath string) string {
-	return filepath.Join(filepath.Dir(keyPath), pickleKeyRefFileName)
-}
-
-func readPickleKeyRef(refPath string) (string, error) {
-	raw, err := os.ReadFile(filepath.Clean(refPath))
-	if err != nil {
-		return "", err
-	}
-	ref := strings.TrimSpace(string(raw))
-	if len(ref) < 16 || len(ref) > 128 {
-		return "", fmt.Errorf("invalid gomuks crypto key reference at %q", refPath)
-	}
-	return ref, nil
-}
-
-func generatePickleKeyRef() (string, error) {
-	raw := make([]byte, 16)
-	if _, err := io.ReadFull(rand.Reader, raw); err != nil {
-		return "", fmt.Errorf("generate gomuks crypto key reference: %w", err)
-	}
-	return hex.EncodeToString(raw), nil
-}
-
-func writePickleKeyRef(refPath, ref string) error {
-	tmp, err := os.CreateTemp(filepath.Dir(refPath), ".crypto-key-ref-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	defer func() { _ = os.Remove(tmpPath) }()
-	if err = tmp.Chmod(0o600); err == nil {
-		_, err = tmp.WriteString(ref + "\n")
-	}
-	if err == nil {
-		err = tmp.Sync()
-	}
-	if closeErr := tmp.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(tmpPath, refPath)
-}
-
-func storePickleKeyInKeyring(keyPath string, key []byte) bool {
-	store := currentPickleKeyring()
-	if store == nil {
-		return false
-	}
-	refPath := pickleKeyRefPath(keyPath)
-	ref, err := readPickleKeyRef(refPath)
-	if err != nil {
-		ref, err = generatePickleKeyRef()
-		if err != nil {
-			return false
-		}
-	}
-	encoded := hex.EncodeToString(key)
-	account := pickleKeyringAccountPrefix + ref
-	if err = store.Set(pickleKeyringService, account, encoded); err != nil {
-		return false
-	}
-	verified, err := store.Get(pickleKeyringService, account)
-	if err != nil {
-		return false
-	}
-	decoded, err := hex.DecodeString(strings.TrimSpace(verified))
-	if err != nil || !bytes.Equal(decoded, key) {
-		return false
-	}
-	if err = writePickleKeyRef(refPath, ref); err != nil {
-		return false
-	}
-	return true
-}
-
-func loadPickleKeyFromKeyring(keyPath string) ([]byte, bool, error) {
-	refPath := pickleKeyRefPath(keyPath)
-	ref, err := readPickleKeyRef(refPath)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, err
-	}
-	store := currentPickleKeyring()
-	if store == nil {
-		return nil, false, errors.New("OS keychain unavailable for stored gomuks crypto key")
-	}
-	encoded, err := store.Get(pickleKeyringService, pickleKeyringAccountPrefix+ref)
-	if err != nil {
-		return nil, false, fmt.Errorf("read gomuks crypto key from OS keychain: %w", err)
-	}
-	key, err := hex.DecodeString(strings.TrimSpace(encoded))
-	if err != nil || len(key) != 32 {
-		return nil, false, errors.New("invalid gomuks crypto key in OS keychain: expected 32 bytes")
-	}
-	return key, true, nil
-}
-
-func shredAndRemoveFile(path string) {
-	if file, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY, 0); err == nil {
-		if info, statErr := file.Stat(); statErr == nil && info.Size() > 0 && info.Size() <= 4096 {
-			_, _ = file.WriteAt(make([]byte, info.Size()), 0)
-			_ = file.Sync()
-		}
-		_ = file.Close()
-	}
-	_ = os.Remove(path)
-}
-
-func deletePickleKeyFromKeyring(keyPath string) {
-	refPath := pickleKeyRefPath(keyPath)
-	ref, err := readPickleKeyRef(refPath)
-	if err == nil {
-		if store := currentPickleKeyring(); store != nil {
-			_ = store.Delete(pickleKeyringService, pickleKeyringAccountPrefix+ref)
-		}
-	}
-	_ = os.Remove(refPath)
-}
-
-// DeletePickleKey removes the keychain item referenced by dataDir's crypto.key.ref and the reference file itself.
-// Callers must invoke it before removing the account directory, because the reference is the only pointer to the item.
-func DeletePickleKey(dataDir string) {
-	deletePickleKeyFromKeyring(filepath.Join(dataDir, "crypto.key"))
-}
-
-// ReadPickleKey returns the active 32-byte Olm/SQLite pickle key for dataDir from
-// either an on-disk crypto.key file or the OS keychain. Used by profile backups so
-// exported archives stay portable across machines.
-func ReadPickleKey(dataDir string) ([]byte, error) {
-	keyPath := filepath.Join(dataDir, "crypto.key")
-	key, err := os.ReadFile(filepath.Clean(keyPath))
-	if err == nil {
-		if len(key) != 32 {
-			return nil, fmt.Errorf("invalid gomuks crypto key at %q: expected 32 bytes", keyPath)
-		}
-		return key, nil
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("read gomuks crypto key: %w", err)
-	}
-	key, found, err := loadPickleKeyFromKeyring(keyPath)
-	if err != nil {
-		return nil, err
-	}
-	if !found {
-		return nil, os.ErrNotExist
-	}
-	return key, nil
-}
 
 func loadOrCreatePickleKey(path string) ([]byte, error) {
 	key, err := os.ReadFile(path)
@@ -246,30 +30,9 @@ func loadOrCreatePickleKey(path string) ([]byte, error) {
 		if len(key) != 32 {
 			return nil, fmt.Errorf("invalid gomuks crypto key at %q: expected 32 bytes", path)
 		}
-		existing, found, keyringErr := loadPickleKeyFromKeyring(path)
-		switch {
-		case keyringErr == nil && found && !bytes.Equal(existing, key):
-			// Replacing the keychain key would make the existing database unreadable, so stop and keep both copies.
-			return nil, fmt.Errorf("conflicting gomuks crypto keys: %q does not match the OS keychain item; move it aside to continue", path)
-		case keyringErr == nil && found:
-			shredAndRemoveFile(path)
-			return key, nil
-		case keyringErr != nil && !errors.Is(keyringErr, keyring.ErrNotFound) && !errors.Is(keyringErr, errPickleKeyringDisabled):
-			return nil, keyringErr
-		}
-		// Migrate on-disk key (including keys restored from a profile backup) into OS keychain.
-		if storePickleKeyInKeyring(path, key) {
-			shredAndRemoveFile(path)
-		}
 		return key, nil
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("read gomuks crypto key: %w", err)
-	}
-
-	if keyringKey, found, keyringErr := loadPickleKeyFromKeyring(path); keyringErr != nil {
-		return nil, keyringErr
-	} else if found {
-		return keyringKey, nil
 	}
 	return createPickleKey(path)
 }
@@ -278,9 +41,6 @@ func createPickleKey(path string) ([]byte, error) {
 	key := make([]byte, 32)
 	if _, err := io.ReadFull(rand.Reader, key); err != nil {
 		return nil, fmt.Errorf("generate gomuks crypto key: %w", err)
-	}
-	if storePickleKeyInKeyring(path, key) {
-		return key, nil
 	}
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, os.ErrExist) {
@@ -609,7 +369,6 @@ func (c *Client) Logout(ctx context.Context) error {
 	}
 	c.Close()
 	keyPath := filepath.Join(filepath.Dir(c.dbPath), "crypto.key")
-	deletePickleKeyFromKeyring(keyPath)
 	for _, path := range []string{
 		c.dbPath, c.dbPath + "-wal", c.dbPath + "-shm", keyPath,
 	} {
