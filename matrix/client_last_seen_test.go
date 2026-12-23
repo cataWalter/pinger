@@ -30,33 +30,37 @@ func TestLatestOtherReadReceiptTimeIgnoresOwnAndNonMainReceipts(t *testing.T) {
 	}
 }
 
-func TestSeenReceiptEventIDsIncludesNewerTimelineEvents(t *testing.T) {
-	newestFirst := []*database.Event{
-		{ID: "$reaction"},
-		nil,
-		{ID: "!local-echo"},
-		{ID: "$message"},
-		{ID: "$older"},
-	}
-
-	got := seenReceiptEventIDs(newestFirst, "$message")
-	if len(got) != 2 || got[0] != "$reaction" || got[1] != "$message" {
-		t.Fatalf("seenReceiptEventIDs() = %v, want $reaction and $message", got)
-	}
-	if got := seenReceiptEventIDs(newestFirst, "$missing"); len(got) != 1 || got[0] != "$missing" {
-		t.Fatalf("seenReceiptEventIDs(missing) = %v, want the fallback event only", got)
-	}
-}
-
-func TestLatestOtherReadReceiptTimeAcrossEventsCountsOnlyWindowedEvents(t *testing.T) {
+func TestSeenAtForLatestMessageRequiresOwnLatestMessage(t *testing.T) {
 	ownUserID := id.UserID("@me:example.org")
 	readAt := time.Date(2026, time.October, 20, 16, 40, 0, 0, time.UTC)
 	receiptsByEvent := map[id.EventID][]*database.Receipt{
-		"$reaction": {{UserID: "@friend:example.org", ReceiptType: event.ReceiptTypeRead, Timestamp: jsontime.UM(readAt)}},
-		"$older":    {{UserID: "@friend:example.org", ReceiptType: event.ReceiptTypeRead, Timestamp: jsontime.UM(readAt.Add(time.Hour))}},
+		"$latest": {
+			{UserID: ownUserID, ReceiptType: event.ReceiptTypeRead, Timestamp: jsontime.UM(readAt.Add(time.Hour))},
+			{UserID: "@friend:example.org", ReceiptType: event.ReceiptTypeRead, Timestamp: jsontime.UM(readAt)},
+		},
 	}
 
-	if got := latestOtherReadReceiptTimeAcross(receiptsByEvent, []id.EventID{"$message", "$reaction"}, ownUserID); !got.Equal(readAt) {
-		t.Fatalf("latestOtherReadReceiptTimeAcross() = %v, want %v", got, readAt)
+	if got := seenAtForLatestMessage(ownUserID, "$latest", ownUserID, receiptsByEvent); !got.Equal(readAt) {
+		t.Fatalf("seenAtForLatestMessage(own latest) = %v, want %v", got, readAt)
+	}
+	if got := seenAtForLatestMessage("@friend:example.org", "$latest", ownUserID, receiptsByEvent); !got.IsZero() {
+		t.Fatalf("seenAtForLatestMessage(other sender) = %v, want zero time", got)
+	}
+	if got := seenAtForLatestMessage(ownUserID, "", ownUserID, receiptsByEvent); !got.IsZero() {
+		t.Fatalf("seenAtForLatestMessage(no latest event) = %v, want zero time", got)
+	}
+}
+
+func TestSeenAtForLatestMessageIgnoresReceiptsOnNewerEvents(t *testing.T) {
+	ownUserID := id.UserID("@me:example.org")
+	readAt := time.Date(2026, time.October, 20, 16, 40, 0, 0, time.UTC)
+	// Bridge bots read their own status events that come after the message, and that must not count as seen.
+	receiptsByEvent := map[id.EventID][]*database.Receipt{
+		"$bridge-status": {{UserID: "@whatsappbot:beeper.local", ReceiptType: event.ReceiptTypeRead, Timestamp: jsontime.UM(readAt.Add(time.Hour))}},
+		"$reaction":      {{UserID: "@friend:example.org", ReceiptType: event.ReceiptTypeRead, Timestamp: jsontime.UM(readAt)}},
+	}
+
+	if got := seenAtForLatestMessage(ownUserID, "$message", ownUserID, receiptsByEvent); !got.IsZero() {
+		t.Fatalf("seenAtForLatestMessage(receipts only on newer events) = %v, want zero time", got)
 	}
 }

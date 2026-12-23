@@ -22,6 +22,7 @@ export function sameRoomSnapshot(leftRoom: Room, rightRoom: Room) {
     && leftRoom.lastEventId === rightRoom.lastEventId
     && leftRoom.lastEventSender === rightRoom.lastEventSender
     && leftRoom.lastEventAt === rightRoom.lastEventAt
+    && leftRoom.lastEventSeenAt === rightRoom.lastEventSeenAt
     && leftRoom.bridge === rightRoom.bridge
     && leftRoom.accountId === rightRoom.accountId
 }

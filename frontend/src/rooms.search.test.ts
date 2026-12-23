@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Room } from '../bindings/mychat/desktop/models.js'
-import { roomSearchRank } from './rooms'
+import { reconcileRoomSnapshots, roomSearchRank, sameRoomSnapshot } from './rooms'
 
 function room(id: string, name: string, preview = ''): Room {
   return { id, name, preview } as Room
@@ -20,5 +20,15 @@ describe('roomSearchRank', () => {
 
   it('returns null when the name does not match', () => {
     expect(roomSearchRank(room('!f', 'Random', 'hello'), 'design')).toBeNull()
+  })
+})
+
+describe('room snapshot reconciliation', () => {
+  it('treats a seen-time change as a new snapshot even when nothing else changed', () => {
+    const sent = { ...room('!a', 'Chat', 'hi'), lastEventSeenAt: 0 } as Room
+    const seen = { ...sent, lastEventSeenAt: 1793447100000 } as Room
+
+    expect(sameRoomSnapshot(sent, seen)).toBe(false)
+    expect(reconcileRoomSnapshots([sent], [seen])[0]).toBe(seen)
   })
 })

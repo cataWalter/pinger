@@ -27,6 +27,7 @@ export function useMessageDispatch(app: ReturnType<typeof useSessionActions>) {
         preview: previewText || candidate.preview,
         lastEventSender: sender || candidate.lastEventSender,
         lastEventAt: Math.max(candidate.lastEventAt, now),
+        lastEventSeenAt: 0,
         lastSeen: Math.max(candidate.lastSeen, now),
         unanswered: false,
         needsReply: false,
