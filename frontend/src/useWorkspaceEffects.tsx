@@ -117,13 +117,15 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
         const nextPreferences = { ...(current.preferences ?? {}), ...delta.preferences }
         let roomsChanged = false
         const nextRooms = (current.rooms ?? []).map((room) => {
+          const pinKey = `room.pinned.${room.id}`
           const favKey = `room.favorite.${room.id}`
           const muteKey = `room.muted.${room.id}`
+          const pinned = pinKey in delta.preferences ? Boolean(delta.preferences[pinKey]) : room.pinned
           const favorite = favKey in delta.preferences ? Boolean(delta.preferences[favKey]) : room.favorite
           const muted = muteKey in delta.preferences ? Boolean(delta.preferences[muteKey]) : room.muted
-          if (favorite === room.favorite && muted === room.muted) return room
+          if (pinned === room.pinned && favorite === room.favorite && muted === room.muted) return room
           roomsChanged = true
-          return { ...room, favorite, muted }
+          return { ...room, pinned, favorite, muted }
         })
         return {
           ...current,

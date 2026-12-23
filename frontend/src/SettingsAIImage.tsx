@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import './i18n'
 
 const imageIdleMinuteOptions = ['1', '3', '5', '10', '30']
 const imageSizeOptions = ['512x512', '512x768', '768x512', '768x768', '768x1024', '1024x768', '1024x1024']
@@ -18,6 +20,7 @@ export function ImageGenerationSettings({ binaryPath, modelPath, idleMinutes, si
   negativePrompt: string
   onSave: (key: string, value: string) => Promise<boolean>
 }) {
+  const { t } = useTranslation()
   const [binaryDraft, setBinaryDraft] = useState(binaryPath)
   const [modelDraft, setModelDraft] = useState(modelPath)
   const [idleDraft, setIdleDraft] = useState(idleMinutes || '3')
@@ -41,34 +44,34 @@ export function ImageGenerationSettings({ binaryPath, modelPath, idleMinutes, si
     if (saved) saved = await onSave('ai.image.cfg_scale', guidanceDraft)
     if (saved) saved = await onSave('ai.image.sampler', samplerDraft)
     if (saved) saved = await onSave('ai.image.negative_prompt', negativeDraft.trim())
-    setStatus(saved ? 'Image settings saved.' : 'Not saved. Check the values; paths must be absolute.')
+    setStatus(t(saved ? 'settingsAI.image.saved' : 'settingsAI.image.invalid'))
     setBusy(false)
   }
 
   return (
-    <form className="ai-settings-form" aria-label="Image generation settings" onSubmit={(event) => void saveSettings(event)}>
-      <h4>Image generation</h4>
-      <p className="settings-note">Generate images in the local AI chat with a stable-diffusion.cpp <code>sd-server</code> that you install yourself, along with its model checkpoint. Pinger starts the engine on 127.0.0.1 when you press Generate image, stops it after the idle timeout, and sends prompts only to that local process.</p>
-      <label><span>Image engine binary</span><input type="text" value={binaryDraft} placeholder="/path/to/sd-server" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setBinaryDraft(event.target.value)} /></label>
-      <label><span>Image model checkpoint</span><input type="text" value={modelDraft} placeholder="/path/to/model.safetensors" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
-      <label><span>Stop after idle</span><select aria-label="Image engine idle timeout" value={idleDraft} onChange={(event) => setIdleDraft(event.target.value)}>
-        {imageIdleMinuteOptions.map((minutes) => <option key={minutes} value={minutes}>{minutes === '1' ? '1 minute' : `${minutes} minutes`}</option>)}
+    <form className="ai-settings-form" aria-label={t('settingsAI.image.formLabel')} onSubmit={(event) => void saveSettings(event)}>
+      <h4>{t('settingsAI.image.title')}</h4>
+      <p className="settings-note">{t('settingsAI.image.note')}</p>
+      <label><span>{t('settingsAI.image.binary')}</span><input type="text" value={binaryDraft} placeholder="/path/to/sd-server" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setBinaryDraft(event.target.value)} /></label>
+      <label><span>{t('settingsAI.image.model')}</span><input type="text" value={modelDraft} placeholder="/path/to/model.safetensors" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
+      <label><span>{t('settingsAI.image.idle')}</span><select aria-label={t('settingsAI.image.idleAria')} value={idleDraft} onChange={(event) => setIdleDraft(event.target.value)}>
+        {imageIdleMinuteOptions.map((minutes) => <option key={minutes} value={minutes}>{t('settingsAI.image.minute', { count: Number(minutes) })}</option>)}
       </select></label>
-      <label><span>Image size</span><select aria-label="Image size" value={sizeDraft} onChange={(event) => setSizeDraft(event.target.value)}>
+      <label><span>{t('settingsAI.image.size')}</span><select aria-label={t('settingsAI.image.size')} value={sizeDraft} onChange={(event) => setSizeDraft(event.target.value)}>
         {imageSizeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
       </select></label>
-      <label><span>Sampling steps</span><select aria-label="Image steps" value={stepsDraft} onChange={(event) => setStepsDraft(event.target.value)}>
-        {imageStepOptions.map((option) => <option key={option || 'default'} value={option}>{option === '' ? 'Default (20)' : `${option} steps`}</option>)}
+      <label><span>{t('settingsAI.image.steps')}</span><select aria-label={t('settingsAI.image.stepsAria')} value={stepsDraft} onChange={(event) => setStepsDraft(event.target.value)}>
+        {imageStepOptions.map((option) => <option key={option || 'default'} value={option}>{option === '' ? t('settingsAI.image.stepsDefault') : t('settingsAI.image.stepCount', { count: Number(option) })}</option>)}
       </select></label>
-      <label><span>Guidance scale</span><select aria-label="Image guidance scale" value={guidanceDraft} onChange={(event) => setGuidanceDraft(event.target.value)}>
-        {imageGuidanceOptions.map((option) => <option key={option || 'default'} value={option}>{option === '' ? 'Default' : option}</option>)}
+      <label><span>{t('settingsAI.image.guidance')}</span><select aria-label={t('settingsAI.image.guidanceAria')} value={guidanceDraft} onChange={(event) => setGuidanceDraft(event.target.value)}>
+        {imageGuidanceOptions.map((option) => <option key={option || 'default'} value={option}>{option === '' ? t('settingsAI.image.default') : option}</option>)}
       </select></label>
-      <label><span>Sampler</span><select aria-label="Image sampler" value={samplerDraft} onChange={(event) => setSamplerDraft(event.target.value)}>
-        {imageSamplerOptions.map((option) => <option key={option || 'default'} value={option}>{option === '' ? 'Model default' : option}</option>)}
+      <label><span>{t('settingsAI.image.sampler')}</span><select aria-label={t('settingsAI.image.samplerAria')} value={samplerDraft} onChange={(event) => setSamplerDraft(event.target.value)}>
+        {imageSamplerOptions.map((option) => <option key={option || 'default'} value={option}>{option === '' ? t('settingsAI.image.modelDefault') : option}</option>)}
       </select></label>
-      <label><span>Default negative prompt</span><textarea rows={2} maxLength={1000} value={negativeDraft} placeholder="Things to avoid in every image" spellCheck={false} onChange={(event) => setNegativeDraft(event.target.value)} /></label>
+      <label><span>{t('settingsAI.image.negative')}</span><textarea rows={2} maxLength={1000} value={negativeDraft} placeholder={t('settingsAI.image.negativePlaceholder')} spellCheck={false} onChange={(event) => setNegativeDraft(event.target.value)} /></label>
       <div className="ai-settings-actions">
-        <button className="settings-command" type="submit" disabled={busy}>Save image settings</button>
+        <button className="settings-command" type="submit" disabled={busy}>{t('settingsAI.image.save')}</button>
       </div>
       {status && <p className="settings-note" role="status">{status}</p>}
     </form>

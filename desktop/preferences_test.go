@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestPreferenceStoreLoadsAndPersistsValues(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "config", "preferences.json")
+	path := filepath.Join(testfs.TempDir(t), "config", "preferences.json")
 	legacyValues := map[string]any{
 		"appearance.theme":   "Dark",
 		"appearance.compact": true,
@@ -68,7 +70,7 @@ func TestPreferenceStoreLoadsAndPersistsValues(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsAdditionalThemes(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +82,7 @@ func TestPreferenceStoreAcceptsAdditionalThemes(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsCopyTimestampSetting(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +92,7 @@ func TestPreferenceStoreAcceptsCopyTimestampSetting(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsAccentPalette(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +104,7 @@ func TestPreferenceStoreAcceptsAccentPalette(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsChatWallpaper(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +116,7 @@ func TestPreferenceStoreAcceptsChatWallpaper(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsChatListSettings(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +128,7 @@ func TestPreferenceStoreAcceptsChatListSettings(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsScheduleTimeSuggestions(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +138,7 @@ func TestPreferenceStoreAcceptsScheduleTimeSuggestions(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsArchiveNavigationPreference(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +150,7 @@ func TestPreferenceStoreAcceptsArchiveNavigationPreference(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsArchiveAgePreference(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +170,7 @@ func TestPreferenceStoreAcceptsArchiveAgePreference(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsAfterReadNavigationPreference(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +182,7 @@ func TestPreferenceStoreAcceptsAfterReadNavigationPreference(t *testing.T) {
 }
 
 func TestPreferenceStoreValidatesScheduleDefaultDelays(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +201,7 @@ func TestPreferenceStoreValidatesScheduleDefaultDelays(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsPointerCursorSetting(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +211,7 @@ func TestPreferenceStoreAcceptsPointerCursorSetting(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsAppZoom(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +221,7 @@ func TestPreferenceStoreAcceptsAppZoom(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsAudioInputDevice(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

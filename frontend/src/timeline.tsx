@@ -1,7 +1,7 @@
 import { Fragment, lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Virtuoso, type ListItem, type VirtuosoHandle } from 'react-virtuoso'
-import { CheckCheck, MessagesSquare } from 'lucide-react'
+import { ArrowUpRight, CheckCheck, MessagesSquare } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { firstPreviewableURL, LinkPreviewCard } from './LinkPreview'
 import { type ThreadSummary } from './threads'
@@ -50,6 +50,8 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   currentUserID,
   accountID,
   selectedRoomID,
+  lastEventID,
+  lastEventSeenAt,
   groupChat,
   chatTranslation,
   contextMessageID,
@@ -73,6 +75,8 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   currentUserID: string
   accountID: string
   selectedRoomID: string
+  lastEventID?: string
+  lastEventSeenAt?: number
   groupChat: boolean
   chatTranslation: ChatTranslationState | null
   contextMessageID: string
@@ -263,6 +267,8 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   function renderMessage(index: number, message: Message) {
     const ownMessage = isOwnMessage(message, currentUserID)
     const messageID = timelineMessageID(message)
+    const isLatestEvent = Boolean(message.id && message.id === lastEventID)
+    const seenAt = isLatestEvent ? Math.max(message.seenAt, lastEventSeenAt ?? 0) : message.seenAt
     const translatedAnalysis = !ownMessage ? chatTranslation?.analyses[messageID] : undefined
     const translationPending = Boolean(!ownMessage && chatTranslation?.busy && chatTranslation.targetMessageIDs.includes(messageID))
     const showTranslation = Boolean(translatedAnalysis || translationPending)
@@ -337,13 +343,13 @@ export const TimelineMessageList = memo(function TimelineMessageList({
                 onOpenViewer={onOpenMediaViewer}
               />
             )}
-            {ownMessage && message.seenAt > 0 && <time className="message-seen-status" dateTime={new Date(message.seenAt).toISOString()}>
+            {ownMessage && (seenAt > 0 ? <time className="message-seen-status" dateTime={new Date(seenAt).toISOString()}>
               <CheckCheck size={12} aria-hidden="true" />
-              {t('workspace.timeline.seenAt', { time: formatTime(message.seenAt, preferenceBoolean(preferences, 'appearance.time_24_hour')) })}
-            </time>}
+              {t('workspace.timeline.seenAt', { time: formatTime(seenAt, preferenceBoolean(preferences, 'appearance.time_24_hour')) })}
+            </time> : isLatestEvent && !message.sending && !message.sendError && !message.redacted && <span className="message-seen-status is-sent" role="img" aria-label={t('roomRow.sentByYou')} title={t('roomRow.sentByYou')}><ArrowUpRight size={12} aria-hidden="true" /></span>)}
             {Object.keys(message.reactions ?? {}).length > 0 && <div className="message-reactions">
               {Object.entries(message.reactions ?? {}).map(([emoji, count]) => (
-                <button key={emoji} type="button" className={`reaction-chip ${message.reacted?.[emoji] ? 'is-reacted' : ''}`} aria-label={t(message.reacted?.[emoji] ? 'workspaceAccessible.removeReaction' : 'workspaceAccessible.addReaction', { emoji })} title={t(message.reacted?.[emoji] ? 'workspaceAccessible.removeReaction' : 'workspaceAccessible.addReaction', { emoji })} aria-pressed={message.reacted?.[emoji] ?? false} onClick={() => message.reacted?.[emoji] ? actionsRef.current.onRemoveReaction(message, emoji) : actionsRef.current.onSendReaction(message, emoji)}>{emoji} {typeof count === 'number' ? count : 0}</button>
+                <button key={emoji} type="button" className={`reaction-chip ${message.reacted?.[emoji] ? 'is-reacted' : ''}`} title={t(message.reacted?.[emoji] ? 'workspaceAccessible.removeReaction' : 'workspaceAccessible.addReaction', { emoji })} aria-pressed={message.reacted?.[emoji] ?? false} onClick={() => message.reacted?.[emoji] ? actionsRef.current.onRemoveReaction(message, emoji) : actionsRef.current.onSendReaction(message, emoji)}>{emoji} {typeof count === 'number' ? count : 0}</button>
               ))}
             </div>}
             {thread && <button className="thread-summary" type="button" aria-label={t('workspaceAccessible.threadOpenCount', { count: thread.count })} onClick={() => actionsRef.current.onOpenThread(message.id)}>
@@ -359,9 +365,12 @@ export const TimelineMessageList = memo(function TimelineMessageList({
             {message.sending && !message.sendError && <span className="message-pending">{t('workspace.timeline.sending')}</span>}
             {Boolean(reactingMessageID && message.id && !message.id.startsWith('~') && !message.sending && !message.redacted && reactingMessageID === message.id) && <MessageReactionPicker preferences={preferences} colorScheme={reactionColorScheme} onSendReaction={(emoji) => actionsRef.current.onSendReaction(message, emoji)} />}
           </div>
-          {showTranslation && <aside className="message-translation" role="note" aria-label={t('workspace.timeline.translation', { language: chatTranslation?.targetLanguage || 'Translation' })} aria-live="polite">
+          {showTranslation && <aside className={translatedAnalysis ? 'message-translation' : 'message-translation is-pending'} role="note" aria-label={t('workspace.timeline.translation', { language: chatTranslation?.targetLanguage || 'Translation' })} aria-live="polite">
             <span className="message-translation-label">{chatTranslation?.targetLanguage || 'Translation'}</span>
-            {translatedAnalysis ? <p>{translatedAnalysis.translation}</p> : <p>{t('workspace.timeline.translating')}</p>}
+            {translatedAnalysis ? <p>{translatedAnalysis.translation}</p> : <>
+              <div className="message-translation-skeleton" aria-hidden="true"><span /><span /></div>
+              <span className="visually-hidden">{t('workspace.timeline.translating')}</span>
+            </>}
           </aside>}
         </article>
       </Fragment>

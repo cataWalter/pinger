@@ -5,6 +5,8 @@ import { parseCustomEmoticonReplacements, replaceEmoticons } from './composerTex
 import { createOptimisticMessage, describeError, preferenceBoolean, preferenceString, requestLocalAsset, type CaptureKind, type StagedAttachment, type StagedDroppedFile, mediaApprovalItemFromFile, maxVideoMessageMilliseconds, maxAttachmentBytes, preferredVideoMimeType, encodePcmWav, startPcmVoiceCapture, type PcmVoiceCapture } from './appShared'
 import { describeSendError } from './messages'
 import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
+import { announce } from './announcer'
+import { moveStagedAttachment, updateStagedAttachment } from './stagedAttachments'
 import type { useMessageDispatch } from './useMessageDispatch'
 
 export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
@@ -30,6 +32,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
           accountID: activeAccountID,
           roomID,
           file: entry,
+          sizeBytes: entry.size,
           previewURL: entry.type.startsWith('image/') ? URL.createObjectURL(entry) : '',
         })
       } else {
@@ -43,6 +46,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
           accountID: activeAccountID,
           roomID,
           file: placeholder,
+          sizeBytes: entry.size ?? 0,
           previewURL: entry.type.startsWith('image/') ? (entry.previewUrl ?? '') : '',
           stagedToken: entry.token,
         })
@@ -59,24 +63,58 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
     setStagedAttachments((current) => current.filter((staged) => staged.id !== item.id))
   }
 
+  // sendStagedAttachment uploads or sends one staged file. A failure marks only that file and rethrows, so the caller stops.
+  async function sendStagedAttachment(roomID: string, item: StagedAttachment) {
+    const name = item.file.name || t('composer.attachmentFallback')
+    setStagedAttachments((current) => updateStagedAttachment(current, item.id, { status: 'sending', error: undefined }))
+    try {
+      if (item.stagedToken) {
+        await requestLocalAsset(`/media/ipc/staged/${encodeURIComponent(item.stagedToken)}/send/${encodeURIComponent(roomID)}`, {
+          method: 'POST',
+        })
+      } else {
+        await uploadAttachmentFile(roomID, item.file)
+      }
+      setStagedAttachments((current) => updateStagedAttachment(current, item.id, { status: 'sent' }))
+      announce(t('composer.attachmentSent', { name }))
+    } catch (sendError) {
+      setStagedAttachments((current) => updateStagedAttachment(current, item.id, { status: 'failed', error: describeSendError(sendError) }))
+      throw sendError
+    }
+  }
+
+  // retryStagedAttachment sends one failed file again. The text and the other queued files are left for the next send.
+  async function retryStagedAttachment(item: StagedAttachment) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await sendStagedAttachment(item.roomID, item)
+      removeStagedAttachment(item, true)
+    } catch (retryError) {
+      setError(describeSendError(retryError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // moveStagedAttachmentItem shifts one attachment within its room's tray. A delta of -1 moves it earlier, and 1 moves it later.
+  function moveStagedAttachmentItem(item: StagedAttachment, delta: number) {
+    setStagedAttachments((current) => moveStagedAttachment(current, item.id, delta))
+  }
+
   // sendComposerDraft uploads staged attachments, then sends the text message or edit.
   async function sendComposerDraft(roomID: string, text: string, mentionUserIDs: string[], attachments: StagedAttachment[]) {
     setBusy(true)
     setError('')
     let optimisticID = ''
+    const sentAttachments: StagedAttachment[] = []
     const sentReplyTarget = replyTarget
     const sentEditTarget = editTarget
     try {
       for (const item of attachments) {
-        if (item.stagedToken) {
-          await requestLocalAsset(`/media/ipc/staged/${encodeURIComponent(item.stagedToken)}/send/${encodeURIComponent(roomID)}`, {
-            method: 'POST',
-          })
-          removeStagedAttachment(item, true)
-        } else {
-          await uploadAttachmentFile(roomID, item.file)
-          removeStagedAttachment(item)
-        }
+        await sendStagedAttachment(roomID, item)
+        sentAttachments.push(item)
       }
       if (!text) {
         stickToBottomRef.current = true
@@ -126,6 +164,7 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
       }
       setError(errorText)
     } finally {
+      for (const item of sentAttachments) removeStagedAttachment(item, true)
       setBusy(false)
     }
   }
@@ -281,5 +320,5 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
       setError(describeError(recordError))
     }
   }
-  return { ...app, submitMessage, sendComposerDraft, stageAttachmentFiles, removeStagedAttachment, handleAttachmentInput, startRecording, stopRecording }
+  return { ...app, submitMessage, sendComposerDraft, stageAttachmentFiles, removeStagedAttachment, retryStagedAttachment, moveStagedAttachmentItem, handleAttachmentInput, startRecording, stopRecording }
 }

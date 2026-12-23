@@ -4,10 +4,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestFindRepoRootWalksUpToRepository(t *testing.T) {
-	root := t.TempDir()
+	root := testfs.TempDir(t)
 	if err := os.MkdirAll(filepath.Join(root, "build"), 0o755); err != nil {
 		t.Fatal(err)
 	}

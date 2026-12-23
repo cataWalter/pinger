@@ -161,7 +161,7 @@ export function useRoomHistory({
   }, [activeAccountID, historyRevision, selectedRoomID, selectedRoomRef, setError, setMessages, workspaceGenerationRef])
 
   async function loadOlderMessages() {
-    if (!selectedRoomID || !hasOlder || loadingOlder || loadingOlderRef.current) return
+    if (!selectedRoomID || !hasOlder || loadingOlder || loadingOlderRef.current) return false
     const roomID = selectedRoomID
     const generation = workspaceGenerationRef.current
     timelineHeightBeforePrepend.current = timelineRef.current?.scrollHeight ?? null
@@ -169,7 +169,7 @@ export function useRoomHistory({
     setLoadingOlder(true)
     try {
       const page = await AppService.History(roomID, olderCursor)
-      if (selectedRoomRef.current !== roomID || workspaceGenerationRef.current !== generation) return
+      if (selectedRoomRef.current !== roomID || workspaceGenerationRef.current !== generation) return false
       setMessages((current) => {
         const currentKeys = new Set(current.map((message) => message.id || message.transactionId))
         const olderMessages = (page.messages ?? []).filter((message) => !currentKeys.has(message.id || message.transactionId))
@@ -178,20 +178,19 @@ export function useRoomHistory({
       })
       setOlderCursor(page.before)
       setHasOlder(page.hasMore && page.before !== olderCursor)
+      return true
     } catch (historyError) {
-      if (workspaceGenerationRef.current !== generation) return
+      if (workspaceGenerationRef.current !== generation) return false
       setError(describeError(historyError))
       timelineHeightBeforePrepend.current = null
+      return false
     } finally {
+      if (workspaceGenerationRef.current === generation && timelineListRef.current?.virtualized) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      }
       if (workspaceGenerationRef.current === generation) {
+        loadingOlderRef.current = false
         setLoadingOlder(false)
-        if (timelineListRef.current?.virtualized) {
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (workspaceGenerationRef.current === generation) loadingOlderRef.current = false
-          }))
-        } else {
-          loadingOlderRef.current = false
-        }
       }
     }
   }

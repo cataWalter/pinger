@@ -11,10 +11,12 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func TestHistoryPageShowsIncomingEncryptedEdit(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -76,7 +78,7 @@ func TestHistoryPageShowsIncomingEncryptedEdit(t *testing.T) {
 }
 
 func TestHistoryPageIncludesEditedOriginalOutsideWindow(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

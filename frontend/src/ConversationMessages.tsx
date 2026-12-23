@@ -1,6 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, Check, MessageCircleMore, RotateCcw, X, Download } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Loader2, MessageCircleMore, RotateCcw, X, Download } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { DialogPresence } from './DialogPresence'
 import { primaryShiftShortcutLabel, VIRTUAL_TIMELINE_THRESHOLD } from './appShared'
@@ -31,7 +31,7 @@ type PendingOlderMedia = { roomID: string; key: string; polls: number; requested
 
 export const ConversationMessages = memo(function ConversationMessages() {
   const { t } = useTranslation()
-  const { activeAccountID, activeUnreadMarker, autoPlayNextMessageId, cancelChatExport, chatExportForSelectedRoom, chatTranslation, clearUndoToast, closeMessageSearch, dismissChatExport, editTarget, error, focusTimelineMessage, handleTimelineKeyDown, hasOlder, hasOlderRef, isNearBottom, isNearTop, loadOlderMessages, loadingHistory, loadingOlder, loadingOlderRef, messageContextMenuItems, messageSearchStore, messages, observeUnreadDivider, openSearchResult, pinnedScrollTopRef, preferences, reactingMessageID, revealChatExport, rooms, roomsByID, selectedRoom, selectedRoomID, setChatTranslation, setError, setMessageContextMenu, setUnreadMarker, snapshot, stickToBottomRef, systemPrefersDark, themePreference, threadSummaries, timelineListRef, timelineMessageActionsRef, timelineMessages, timelineRef, typingStatus, uiOverlayStore, undoAnswered, undoRoomID, unreadMarkerID, visibleMessages } = useTimeline()
+  const { activeAccountID, activeUnreadMarker, autoPlayNextMessageId, cancelChatExport, chatExportForSelectedRoom, chatTranslation, clearUndoToast, closeMessageSearch, dismissChatExport, editTarget, error, focusTimelineMessage, handleTimelineKeyDown, hasOlder, hasOlderRef, isNearBottom, isNearTop, jumpToUnread, loadOlderMessages, loadingHistory, loadingOlder, loadingOlderRef, messageContextMenuItems, messageSearchStore, messages, observeUnreadDivider, openSearchResult, pinnedScrollTopRef, preferences, reactingMessageID, revealChatExport, rooms, roomsByID, selectedRoom, selectedRoomID, setChatTranslation, setError, setMessageContextMenu, snapshot, stickToBottomRef, systemPrefersDark, themePreference, threadSummaries, timelineListRef, timelineMessageActionsRef, timelineMessages, timelineRef, typingStatus, uiOverlayStore, undoAnswered, undoRoomID, unreadJumpPending, unreadMarkerID, visibleMessages } = useTimeline()
   const searchOpen = useSearchOpen(uiOverlayStore)
   const messageContextMenu = useMessageContextMenu(uiOverlayStore)
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
@@ -126,6 +126,9 @@ export const ConversationMessages = memo(function ConversationMessages() {
     setChatTranslation((current) => dropUnloadedChatTranslations(current, selectedRoomID, messageIDs))
   }, [selectedRoomID, setChatTranslation])
 
+  const translationTargets = chatTranslation?.targetMessageIDs ?? []
+  const translationDone = translationTargets.filter((messageID) => Boolean(chatTranslation?.analyses[messageID])).length
+  const translationPercent = translationTargets.length ? Math.round(translationDone * 100 / translationTargets.length) : 0
   const chatTranslationError = chatTranslation?.error ?? ''
   const chatTranslationRequestID = chatTranslation?.requestID ?? 0
   useEffect(() => {
@@ -170,11 +173,11 @@ export const ConversationMessages = memo(function ConversationMessages() {
 
       {error && <ErrorNotice className="timeline-error-notice" message={error} onDismiss={() => setError('')} />}
 
-      {activeUnreadMarker?.messageID && !activeUnreadMarker.seen && activeUnreadMarker.offscreen && <div className="unread-jump-anchor">
-        <button className="unread-jump-pill" type="button" onClick={() => {
-          setUnreadMarker((current) => current ? { ...current, seen: true } : current)
-          focusTimelineMessage(activeUnreadMarker.messageID)
-        }}><ArrowUp size={14} aria-hidden="true" />{t('workspace.timeline.newMessage', { count: activeUnreadMarker.count })}</button>
+      {activeUnreadMarker && !activeUnreadMarker.seen && (unreadJumpPending || (activeUnreadMarker.messageID ? activeUnreadMarker.offscreen : hasOlder && !loadingHistory)) && <div className="unread-jump-anchor">
+        <button className="unread-jump-pill" type="button" aria-keyshortcuts="U" aria-busy={unreadJumpPending} aria-disabled={unreadJumpPending} title={t('workspace.timeline.jumpToUnread', { count: activeUnreadMarker.count })} onClick={() => jumpToUnread()}>
+          {unreadJumpPending ? <Loader2 className="unread-jump-spinner" size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
+          {t('workspace.timeline.newMessage', { count: activeUnreadMarker.count })}
+        </button>
       </div>}
       <div className="timeline" key={selectedRoomID} ref={timelineRef} role="region" aria-label={t('workspace.timeline.regionLabel')} data-virtualized={visibleMessages.length > (preferenceBoolean(preferences, DISK_CACHE_PREFERENCE) ? DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD : preferenceBoolean(preferences, LOW_SPEC_PREFERENCE) ? LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD : VIRTUAL_TIMELINE_THRESHOLD)} tabIndex={0} onKeyDown={handleTimelineKeyDown} onScroll={(event) => {
         const element = event.currentTarget
@@ -220,6 +223,8 @@ export const ConversationMessages = memo(function ConversationMessages() {
           currentUserID={snapshot?.profile.userId ?? ''}
           accountID={activeAccountID}
           selectedRoomID={selectedRoomID}
+          lastEventID={selectedRoom?.lastEventId}
+          lastEventSeenAt={selectedRoom?.lastEventSeenAt}
           groupChat={Boolean(selectedRoom && !isDirectLikeRoom(selectedRoom))}
           chatTranslation={chatTranslation?.roomID === selectedRoomID ? chatTranslation : null}
           contextMessageID={messageContextMenu?.message.id || messageContextMenu?.message.transactionId || ''}
@@ -235,7 +240,11 @@ export const ConversationMessages = memo(function ConversationMessages() {
           onOpenMediaViewer={openMediaViewer}
         />
         {chatTranslation?.roomID === selectedRoomID && (chatTranslation.busy || chatTranslation.error !== '') && <div className="chat-translation-status">
-          {chatTranslation.busy && <p role="status">{chatTranslation.status}</p>}
+          {chatTranslation.busy && <div className="chat-translation-progress" role="status">
+            <Loader2 className="chat-translation-spinner" size={13} aria-hidden="true" />
+            <p>{chatTranslation.status}</p>
+            <span className="chat-translation-bar" aria-hidden="true"><span style={{ width: `${translationPercent}%` }} /></span>
+          </div>}
           {chatTranslation.error && <ErrorNotice message={chatTranslation.error} onDismiss={() => setChatTranslation((current) => current ? { ...current, error: '' } : current)} />}
         </div>}
       </div>
@@ -249,7 +258,7 @@ export const ConversationMessages = memo(function ConversationMessages() {
         }}><ArrowDown size={14} aria-hidden="true" />{t('workspace.timeline.jumpToLatest')}</button>
       </div>}
       {typingStatus && <div className="typing-indicator" aria-live="polite"><span className="typing-indicator-dots" aria-hidden="true"><span /><span /><span /></span><span>{typingStatus}</span></div>}
-      {messageContextMenu && <ContextMenu x={messageContextMenu.x} y={messageContextMenu.y} label={t('workspace.messageMenu.label')}>
+      {messageContextMenu && <ContextMenu x={messageContextMenu.x} y={messageContextMenu.y} label={t('workspace.messageMenu.label')} onClose={() => setMessageContextMenu(null)}>
         {messageContextMenuItems(messageContextMenu.message).map((item) => (
           <Fragment key={item.key}>
             {item.separatorBefore && <div className="context-menu-separator" role="separator" />}

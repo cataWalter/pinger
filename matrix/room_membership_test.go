@@ -11,6 +11,8 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func strippedState(evtType event.Type, stateKey string, sender id.UserID, content map[string]any) *event.Event {
@@ -95,7 +97,7 @@ func TestApplySyncTracksInvitesUntilJoinedOrLeft(t *testing.T) {
 }
 
 func TestMarkJoinedShowsInvitedRoomImmediately(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

@@ -15,6 +15,7 @@ concurrency:
 
 env:
   GOTOOLCHAIN: go1.26.12
+  PINGER_DISK_TESTS: '1'
 
 jobs:
   checks:
@@ -75,7 +76,7 @@ jobs:
         run: npm audit --audit-level=moderate
 
       - name: Test
-        run: go test -tags "sqlite_fts5 goolm" ./...
+        run: sh scripts/ci/project-go-packages.sh go test -tags "sqlite_fts5 goolm"
 
       - name: Measure Go coverage
         run: |
@@ -112,7 +113,7 @@ jobs:
         run: go test -race -count=1 -tags "sqlite_fts5 goolm" ./desktop ./matrix ./preferences
 
       - name: Vet
-        run: go vet -tags "sqlite_fts5 goolm" ./...
+        run: sh scripts/ci/project-go-packages.sh go vet -tags "sqlite_fts5 goolm"
 
       - name: Go lint
         run: |
@@ -122,13 +123,13 @@ jobs:
             base_ref=origin/main
           fi
           base_sha=$(git merge-base HEAD "$base_ref")
-          go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run --new-from-rev="$base_sha" --build-tags=sqlite_fts5,goolm ./...
+          sh scripts/ci/project-go-packages.sh go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run --new-from-rev="$base_sha" --build-tags=sqlite_fts5,goolm
 
       - name: Correctness static analysis
-        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -checks='SA*' -tags sqlite_fts5,goolm ./...
+        run: sh scripts/ci/project-go-packages.sh go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -checks='SA*' -tags sqlite_fts5,goolm
 
       - name: Reachable Go vulnerability scan
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 -tags sqlite_fts5,goolm ./...
+        run: sh scripts/ci/project-go-packages.sh go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 -tags sqlite_fts5,goolm
 
       - name: Boundary fuzz tests
         timeout-minutes: 8
@@ -143,15 +144,6 @@ jobs:
 
       - name: Build
         run: go build -tags "sqlite_fts5 goolm" -o bin/pinger-ci .
-
-      - name: Upload browser failure screenshots
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: browser-failure-screenshots
-          path: frontend/.vitest/
-          if-no-files-found: ignore
-          retention-days: 7
 
   macos-checks:
     runs-on: macos-26-intel
@@ -177,10 +169,10 @@ jobs:
           npm run build
 
       - name: Vet
-        run: go vet -tags "sqlite_fts5 goolm" ./...
+        run: sh scripts/ci/project-go-packages.sh go vet -tags "sqlite_fts5 goolm"
 
       - name: Test
-        run: go test -tags "sqlite_fts5 goolm" ./...
+        run: sh scripts/ci/project-go-packages.sh go test -tags "sqlite_fts5 goolm"
 
       - name: Build macOS application
         run: go build -tags "sqlite_fts5 goolm private_mac_apis" -o bin/pinger-ci .
@@ -220,7 +212,7 @@ jobs:
             -out rsrc_windows_amd64.syso
 
       - name: Compile package tests
-        run: go test -run '^$' -tags "sqlite_fts5 goolm" ./...
+        run: sh scripts/ci/project-go-packages.sh go test -run '^$' -tags "sqlite_fts5 goolm"
 
       - name: Test notification icon selection
         run: go test -tags "sqlite_fts5 goolm" ./notifications -run 'TestNotificationAttachments|TestNotificationIconCache' -count=1
@@ -268,23 +260,14 @@ jobs:
         working-directory: frontend
         run: npm run test:browser
 
-      - name: Upload browser failure screenshots
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: linux-browser-failure-screenshots
-          path: frontend/.vitest/
-          if-no-files-found: ignore
-          retention-days: 7
-
       - name: Compile package tests
-        run: go test -run '^$' -tags "sqlite_fts5 goolm" ./...
+        run: sh scripts/ci/project-go-packages.sh go test -run '^$' -tags "sqlite_fts5 goolm"
 
       - name: Test notification icon selection
         run: go test -tags "sqlite_fts5 goolm" ./notifications -run 'TestNotificationAttachments|TestNotificationIconCache' -count=1
 
       - name: Test
-        run: go test -tags "sqlite_fts5 goolm" ./...
+        run: sh scripts/ci/project-go-packages.sh go test -tags "sqlite_fts5 goolm"
 
       - name: Build Linux application
         run: go build -tags "sqlite_fts5 goolm" -o bin/pinger-ci .

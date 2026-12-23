@@ -3,7 +3,7 @@ import { page } from 'vitest/browser'
 import { describe, expect, it, vi } from 'vitest'
 import type { Room } from '../bindings/mychat/desktop/models.js'
 import { service } from './appBrowserMocks'
-import { captureScreenshot, installAppBrowserCleanup, renderApp } from './appBrowserHarness'
+import { installAppBrowserCleanup, renderApp } from './appBrowserHarness'
 import { LOW_SPEC_TIMELINE_KEEP_COUNT, TIMELINE_KEEP_COUNT } from './appConstants'
 
 vi.mock('@wailsio/runtime', () => ({
@@ -84,7 +84,6 @@ describe('browser smoke: performance', () => {
       previousFirstIndex = settledFirstIndex
     }
     await waitFor(() => expect(service.History).toHaveBeenLastCalledWith('!browser-smoke:example.org', retainedStart + 1))
-    if (!lowSpec) await captureScreenshot({ path: `../.vitest/ui/timeline-scroll-coverage-${zoom}.png` })
   })
 
   it.each([
@@ -129,7 +128,6 @@ describe('browser smoke: performance', () => {
       expect(container.querySelector('.composer')!.getBoundingClientRect().height).toBeLessThan(160)
     }
     expect(container.querySelector('.composer')!.scrollWidth).toBeLessThanOrEqual(container.querySelector('.composer')!.clientWidth)
-    await captureScreenshot({ path: `../.vitest/ui/timeline-alignment-${width}-${count}.png` })
   })
 
   it.each([100, 500, 1000])('measures room lists with %i rooms without disturbing the conversation', async (count) => {
@@ -180,7 +178,7 @@ describe('browser smoke: performance', () => {
       fireEvent.change(search, { target: { value: query } })
       await paint()
       searchMs.push(performance.now() - searchStarted)
-      const expected = rooms.filter((room) => `${room.name} ${room.id} ${room.preview}`.toLowerCase().includes(query.toLowerCase())).length
+      const expected = rooms.filter((room) => room.name.toLowerCase().includes(query.toLowerCase())).length
       expect(container.querySelectorAll('.room-button').length === 0).toBe(expected === 0)
       expect(composer.value).toBe('Draft 4')
     }
@@ -212,15 +210,16 @@ describe('browser smoke: performance', () => {
     const spinner = document.createElement('div')
     spinner.className = 'loading-mark'
     const focusTarget = document.createElement('input')
-    focusTarget.style.boxShadow = '0 0 0 2px red'
+    focusTarget.setAttribute('aria-label', 'Focus ring probe')
     document.body.append(decorative, spinner, focusTarget)
     try {
-      focusTarget.focus()
+      await page.getByRole('textbox', { name: 'Focus ring probe' }).click()
       expect(getComputedStyle(decorative).animationName).toBe('none')
       expect(getComputedStyle(decorative).backdropFilter).toBe('none')
       expect(getComputedStyle(decorative).boxShadow).toBe('none')
       expect(getComputedStyle(spinner).animationName).toBe('spin')
-      expect(getComputedStyle(focusTarget).boxShadow).not.toBe('none')
+      expect(document.activeElement).toBe(focusTarget)
+      expect(getComputedStyle(focusTarget).outlineStyle).toBe('solid')
     } finally {
       decorative.remove()
       spinner.remove()

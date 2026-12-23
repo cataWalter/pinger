@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { LanguageTutorService } from '../bindings/mychat/desktop'
 import { contrastRatio } from './accent'
 import { service } from './appBrowserMocks'
-import { captureScreenshot, installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
+import { installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
 
 vi.mock('@wailsio/runtime', () => ({
   Call: { ByName: vi.fn(() => Promise.resolve()) },
@@ -81,6 +81,11 @@ describe('browser smoke: chat layout', () => {
       if (oneLine) {
         expect(new Set(toolButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1)
         expect(new Set(toolButtons.map((button) => Math.round(button.getBoundingClientRect().bottom))).size).toBe(1)
+        const headerActions = screen.getByRole('group', { name: 'Room controls' })
+        const headerButtons = within(headerActions).getAllByRole('button')
+        expect(new Set(headerButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1)
+        expect(new Set(headerButtons.map((button) => Math.round(button.getBoundingClientRect().bottom))).size).toBe(1)
+        expect(getComputedStyle(screen.getByRole('button', { name: 'Room actions' })).backgroundColor).toBe(getComputedStyle(screen.getByRole('button', { name: 'Search messages' })).backgroundColor)
       }
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
       expect(screen.getByRole('button', { name: 'Formatting' })).toBeTruthy()
@@ -136,7 +141,6 @@ describe('browser smoke: chat layout', () => {
         if (index > 0) expect(bodies[index].getBoundingClientRect().top).toBeGreaterThanOrEqual(bodies[index - 1].getBoundingClientRect().bottom + 3)
       }
       expect(container.querySelector('.reply-preview')?.textContent).toContain(conversation[4][1])
-      await captureScreenshot({ path: `../.vitest/ui/chat-view-${width}.png` })
     } finally {
       service.History.mockImplementation(historyImplementation)
     }
@@ -205,7 +209,6 @@ describe('browser smoke: chat layout', () => {
       })
     }
     await user.click(within(filters).getByRole('button', { name: 'Needs reply' }))
-    await captureScreenshot({ path: `../.vitest/ui/room-filters-${width}.png` })
     await user.click(searchInput)
     expect(searchControl.getBoundingClientRect().width).toBeGreaterThan(searchBounds.width + 20)
     expect(Math.abs(searchControl.getBoundingClientRect().top - settingsButton.getBoundingClientRect().top)).toBeLessThanOrEqual(2)
@@ -250,20 +253,25 @@ describe('browser smoke: chat layout', () => {
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Control+Shift+')
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Meta+Shift+')
       expect(button.getAttribute('title')).toMatch(/\((?:⌘⇧|Ctrl\+Shift\+)[A-Z]\)$/)
-      expect(button.querySelector('.composer-tool-shortcut')?.textContent).toMatch(/^[A-Z]$/)
+      expect(getComputedStyle(button.querySelector('.composer-tool-shortcut')!, '::after').content.replace(/"/g, '')).toMatch(/^[A-Z]$/)
       const label = button.querySelector('.composer-tool-caption')!.getBoundingClientRect()
       const icon = button.querySelector('svg')!.getBoundingClientRect()
       if (width === 1100) {
         expect(icon.right).toBeLessThan(label.left)
         const captionGroup = button.querySelector('.composer-tool-caption-group')!.getBoundingClientRect()
-        expect(Math.abs(icon.bottom - captionGroup.bottom)).toBeLessThanOrEqual(1)
+        const iconCenter = (icon.top + icon.bottom) / 2
+        const captionCenter = (captionGroup.top + captionGroup.bottom) / 2
+        const buttonCenter = (buttonBounds.top + buttonBounds.bottom) / 2
+        expect(Math.abs(iconCenter - captionCenter)).toBeLessThanOrEqual(1.5)
+        expect(Math.abs(iconCenter - buttonCenter)).toBeLessThanOrEqual(1.5)
+        expect(buttonBounds.height).toBeLessThanOrEqual(34)
+      } else {
+        expect(icon.bottom).toBeLessThan(label.top)
+        expect(buttonBounds.height).toBeLessThanOrEqual(42)
       }
-      else expect(icon.bottom).toBeLessThan(label.top)
-      expect(buttonBounds.height).toBeLessThanOrEqual(34)
     }
-    // Captions can wrap to a second row with fallback fonts (about 67px at 760 x 600 and 125 percent on Linux); a third row would exceed this.
-    expect(bounds.height).toBeLessThanOrEqual(width === 1100 ? 34 : 72)
-    await captureScreenshot({ path: `../.vitest/ui/ai-tools-${width}.png` })
+    // Single-row pill matches the 36px send button; compact widths stack into a 2-row grid without wrapping to a third row.
+    expect(bounds.height).toBeLessThanOrEqual(width === 1100 ? 38 : 92)
   })
 
   it('moves room details and chat languages into the room menu on phone widths', async () => {
@@ -284,7 +292,6 @@ describe('browser smoke: chat layout', () => {
     const bounds = languages.getBoundingClientRect()
     expect(bounds.left).toBeGreaterThanOrEqual(header.left)
     expect(bounds.right).toBeLessThanOrEqual(header.right)
-    await captureScreenshot({ path: '../.vitest/ui/room-language-390.png' })
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Chat language settings' })).toBeNull())
   })
@@ -331,7 +338,6 @@ describe('browser smoke: chat layout', () => {
     } else {
       expect(keep.bottom).toBeLessThanOrEqual(replace.top)
     }
-    await captureScreenshot({ path: `../.vitest/ui/language-tutor-footer-${width}.png` })
   })
 
   it('fills the Language Tutor primary action with the accent in dark theme', async () => {
@@ -341,7 +347,6 @@ describe('browser smoke: chat layout', () => {
     const replace = getComputedStyle(within(footer).getByRole('button', { name: 'Replace draft with Turkish' }))
     expect(replace.backgroundColor).not.toBe(keep.backgroundColor)
     expect(contrastRatio(rgbHex(replace.color), rgbHex(replace.backgroundColor))).toBeGreaterThanOrEqual(4.5)
-    await captureScreenshot({ path: '../.vitest/ui/language-tutor-footer-dark.png' })
   })
 
 })

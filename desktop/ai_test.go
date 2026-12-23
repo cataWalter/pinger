@@ -16,6 +16,8 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+
+	"mychat/internal/testfs"
 )
 
 func TestStreamOpenAICompatibleCompletionSkipsEmptyDataLines(t *testing.T) {
@@ -125,7 +127,7 @@ func TestValidateAIEndpointRequiresHTTPURL(t *testing.T) {
 }
 
 func TestPreferenceStoreAcceptsAIEndpointSettings(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatalf("NewPreferenceStore() error = %v", err)
 	}

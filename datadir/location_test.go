@@ -5,22 +5,24 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestEffectiveUsesTheDefaultFolderWithoutAMarker(t *testing.T) {
-	defaultDir := t.TempDir()
+	defaultDir := testfs.TempDir(t)
 	if got := Effective(defaultDir, Location{}); got != defaultDir {
 		t.Fatalf("Effective() = %q, want %q", got, defaultDir)
 	}
-	custom := filepath.Join(t.TempDir(), "custom")
+	custom := filepath.Join(testfs.TempDir(t), "custom")
 	if got := Effective(defaultDir, Location{DataDir: custom}); got != custom {
 		t.Fatalf("Effective() = %q, want %q", got, custom)
 	}
 }
 
 func TestApplyPendingMovesTheDataToTheSelectedFolder(t *testing.T) {
-	defaultDir := filepath.Join(t.TempDir(), "default")
-	target := filepath.Join(t.TempDir(), "custom")
+	defaultDir := filepath.Join(testfs.TempDir(t), "default")
+	target := filepath.Join(testfs.TempDir(t), "custom")
 	writeApplicationData(t, defaultDir, "hello")
 
 	if err := Request(defaultDir, target, defaultDir); err != nil {
@@ -73,8 +75,8 @@ func TestApplyPendingMovesTheDataToTheSelectedFolder(t *testing.T) {
 }
 
 func TestApplyPendingMovesTheDataBackToTheDefaultFolder(t *testing.T) {
-	defaultDir := filepath.Join(t.TempDir(), "default")
-	custom := filepath.Join(t.TempDir(), "custom")
+	defaultDir := filepath.Join(testfs.TempDir(t), "default")
+	custom := filepath.Join(testfs.TempDir(t), "custom")
 	writeApplicationData(t, custom, "moved")
 
 	if err := Request(defaultDir, defaultDir, custom); err != nil {
@@ -99,8 +101,8 @@ func TestApplyPendingMovesTheDataBackToTheDefaultFolder(t *testing.T) {
 }
 
 func TestApplyPendingKeepsTheOldFolderWhenTheCopyFails(t *testing.T) {
-	defaultDir := filepath.Join(t.TempDir(), "default")
-	blocked := filepath.Join(t.TempDir(), "blocked")
+	defaultDir := filepath.Join(testfs.TempDir(t), "default")
+	blocked := filepath.Join(testfs.TempDir(t), "blocked")
 	if err := os.WriteFile(blocked, []byte("not a folder"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -129,9 +131,9 @@ func TestApplyPendingKeepsTheOldFolderWhenTheCopyFails(t *testing.T) {
 }
 
 func TestApplyPendingKeepsCustomSourceWhenTheCopyFails(t *testing.T) {
-	defaultDir := filepath.Join(t.TempDir(), "default")
-	sourceDir := filepath.Join(t.TempDir(), "source")
-	blocked := filepath.Join(t.TempDir(), "blocked")
+	defaultDir := filepath.Join(testfs.TempDir(t), "default")
+	sourceDir := filepath.Join(testfs.TempDir(t), "source")
+	blocked := filepath.Join(testfs.TempDir(t), "blocked")
 	if err := os.WriteFile(blocked, []byte("not a folder"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +158,7 @@ func TestApplyPendingKeepsCustomSourceWhenTheCopyFails(t *testing.T) {
 }
 
 func TestCopyDataRejectsNestedDestination(t *testing.T) {
-	source := t.TempDir()
+	source := testfs.TempDir(t)
 	writeApplicationData(t, source, "hello")
 	target := filepath.Join(source, "nested")
 
@@ -169,7 +171,7 @@ func TestCopyDataRejectsNestedDestination(t *testing.T) {
 }
 
 func TestRemoveDataKeepsTheLocationMarker(t *testing.T) {
-	directory := t.TempDir()
+	directory := testfs.TempDir(t)
 	writeApplicationData(t, directory, "hello")
 	if err := Write(directory, Location{DataDir: directory}); err != nil {
 		t.Fatalf("Write() error = %v", err)
@@ -186,8 +188,8 @@ func TestRemoveDataKeepsTheLocationMarker(t *testing.T) {
 }
 
 func TestCopyDataCopiesAccountDatabases(t *testing.T) {
-	source := filepath.Join(t.TempDir(), "source")
-	target := filepath.Join(t.TempDir(), "target")
+	source := filepath.Join(testfs.TempDir(t), "source")
+	target := filepath.Join(testfs.TempDir(t), "target")
 	accountDatabase := filepath.Join(source, "accounts", "abc", "matrix.db")
 	createMessageDatabase(t, accountDatabase, "account message")
 	writeFile(t, filepath.Join(source, "accounts.json"), "{}")
@@ -204,8 +206,8 @@ func TestCopyDataCopiesAccountDatabases(t *testing.T) {
 }
 
 func TestCopyDataSkipsSQLiteSidecars(t *testing.T) {
-	source := t.TempDir()
-	target := filepath.Join(t.TempDir(), "target")
+	source := testfs.TempDir(t)
+	target := filepath.Join(testfs.TempDir(t), "target")
 	writeApplicationData(t, source, "hello")
 	writeFile(t, filepath.Join(source, "matrix.db-wal"), "stale wal")
 	writeFile(t, filepath.Join(source, "matrix.db-shm"), "stale shm")

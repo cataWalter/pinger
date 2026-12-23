@@ -13,11 +13,13 @@ import (
 	"go.mau.fi/util/dbutil"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func searchTestDatabase(t testing.TB) *dbutil.Database {
 	t.Helper()
-	db, err := dbutil.NewWithDialect(filepath.Join(t.TempDir(), "search.db"), "sqlite3-fk-wal")
+	db, err := dbutil.NewWithDialect(filepath.Join(testfs.TempDir(t), "search.db"), "sqlite3-fk-wal")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +110,7 @@ func TestSearchMessagesHomeserverUsesServerSearchAndReturnsContext(t *testing.T)
 	}))
 	defer server.Close()
 
-	client, err := NewWithLogOutput(filepath.Join(t.TempDir(), "matrix.db"), io.Discard)
+	client, err := NewWithLogOutput(filepath.Join(testfs.TempDir(t), "matrix.db"), io.Discard)
 	if err != nil {
 		t.Fatalf("NewWithLogOutput() error = %v", err)
 	}

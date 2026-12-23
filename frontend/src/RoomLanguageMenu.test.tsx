@@ -60,4 +60,30 @@ describe('RoomLanguageMenu', () => {
     expect(screen.queryByRole('dialog', { name: 'Chat language settings' })).toBeNull()
     expect(document.activeElement).toBe(trigger)
   })
+
+  it('marks the trigger active only when a per-room language override is configured', () => {
+    const { rerender } = render(<RoomLanguageMenu
+      learningLanguage=""
+      explanationLanguage=""
+      learningDefaultName="Turkish"
+      explanationDefaultName="English"
+      languages={languages}
+      onLearningLanguageChange={() => {}}
+      onExplanationLanguageChange={() => {}}
+    />)
+
+    expect(screen.getByRole('button', { name: 'Chat languages' }).classList.contains('is-active')).toBe(false)
+
+    rerender(<RoomLanguageMenu
+      learningLanguage="fr"
+      explanationLanguage=""
+      learningDefaultName="Turkish"
+      explanationDefaultName="English"
+      languages={languages}
+      onLearningLanguageChange={() => {}}
+      onExplanationLanguageChange={() => {}}
+    />)
+
+    expect(screen.getByRole('button', { name: 'Chat languages' }).classList.contains('is-active')).toBe(true)
+  })
 })

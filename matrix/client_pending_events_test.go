@@ -8,10 +8,12 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func TestPendingEventsCountsOnlyUnsentLocalEchoes(t *testing.T) {
-	client, err := New(t.TempDir() + "/matrix.db")
+	client, err := New(testfs.TempDir(t) + "/matrix.db")
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

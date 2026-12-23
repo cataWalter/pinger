@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestLocalAIChatSendsConversationAndAgentInstructions(t *testing.T) {
@@ -44,7 +46,7 @@ func TestLocalAIChatSendsConversationAndAgentInstructions(t *testing.T) {
 	}))
 	defer server.Close()
 
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatalf("NewPreferenceStore() error = %v", err)
 	}
@@ -74,7 +76,7 @@ func TestLocalAIChatSendsConversationAndAgentInstructions(t *testing.T) {
 }
 
 func TestLocalAIChatServiceCreatesKinds(t *testing.T) {
-	service := &AppService{dataDir: t.TempDir()}
+	service := &AppService{dataDir: testfs.TempDir(t)}
 	t.Cleanup(service.closeLocalAIChatStore)
 
 	summary, err := service.CreateLocalAIChat("", localAIChatKindSummary)
@@ -144,7 +146,7 @@ func TestGenerateLocalAIChatTitleReplacesOnlyDerivedTitles(t *testing.T) {
 	}))
 	defer server.Close()
 
-	preferences, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	preferences, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatalf("NewPreferenceStore() error = %v", err)
 	}
@@ -154,7 +156,7 @@ func TestGenerateLocalAIChatTitleReplacesOnlyDerivedTitles(t *testing.T) {
 	if err := preferences.Set("ai.model", "local-model"); err != nil {
 		t.Fatalf("Set(ai.model) error = %v", err)
 	}
-	service := &AppService{dataDir: t.TempDir(), preferences: preferences}
+	service := &AppService{dataDir: testfs.TempDir(t), preferences: preferences}
 	t.Cleanup(service.closeLocalAIChatStore)
 
 	chat, err := service.CreateLocalAIChat("", localAIChatKindSummary)
@@ -205,7 +207,7 @@ func TestGenerateLocalAIChatTitleReplacesOnlyDerivedTitles(t *testing.T) {
 }
 
 func TestExportLocalAIChatWritesChosenPath(t *testing.T) {
-	target := filepath.Join(t.TempDir(), "chat.txt")
+	target := filepath.Join(testfs.TempDir(t), "chat.txt")
 	service := &AppService{chooseSavePath: func(_, filename string) (string, error) {
 		if filename != "chat.txt" {
 			t.Errorf("save dialog filename = %q, want chat.txt", filename)

@@ -14,6 +14,8 @@ import (
 	"unicode"
 
 	"mychat/matrix"
+
+	"mychat/internal/testfs"
 )
 
 func FuzzParseMediaAssetPath(f *testing.F) {
@@ -82,7 +84,7 @@ func (source *testMediaAssetSource) OpenMediaFileForURI(_ context.Context, media
 }
 
 func TestMediaAssetHandlerServesRangesAndEventMIME(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "media")
+	path := filepath.Join(testfs.TempDir(t), "media")
 	if err := os.WriteFile(path, []byte("0123456789"), 0o600); err != nil {
 		t.Fatalf("write media: %v", err)
 	}
@@ -124,7 +126,7 @@ func TestMediaAssetHandlerServesRangesAndEventMIME(t *testing.T) {
 }
 
 func TestMediaAssetHandlerBlocksActiveContentTypesAndInvalidatesCacheEpoch(t *testing.T) {
-	dir := t.TempDir()
+	dir := testfs.TempDir(t)
 	htmlPath := filepath.Join(dir, "payload")
 	if err := os.WriteFile(htmlPath, []byte("<!doctype html><script>alert(1)</script>"), 0o600); err != nil {
 		t.Fatalf("write payload: %v", err)
@@ -206,7 +208,7 @@ func TestMediaAssetHandlerBlocksActiveContentTypesAndInvalidatesCacheEpoch(t *te
 }
 
 func TestMediaAssetHandlerServesVoiceNotesAsAudioWAV(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "media")
+	path := filepath.Join(testfs.TempDir(t), "media")
 	if err := os.WriteFile(path, []byte("RIFF\x24\x00\x00\x00WAVEfmt "), 0o600); err != nil {
 		t.Fatalf("write media: %v", err)
 	}
@@ -226,7 +228,7 @@ func TestMediaAssetHandlerServesVoiceNotesAsAudioWAV(t *testing.T) {
 }
 
 func TestMediaAssetHandlerServesPreviewSizeFromPreviewSource(t *testing.T) {
-	dir := t.TempDir()
+	dir := testfs.TempDir(t)
 	fullPath := filepath.Join(dir, "full")
 	previewPath := filepath.Join(dir, "preview")
 	if err := os.WriteFile(fullPath, []byte("full-size-original"), 0o600); err != nil {
@@ -255,7 +257,7 @@ func TestMediaAssetHandlerServesPreviewSizeFromPreviewSource(t *testing.T) {
 }
 
 func TestMediaAssetHandlerDoesNotCacheErrorsAndNormalizesJPG(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "media")
+	path := filepath.Join(testfs.TempDir(t), "media")
 	if err := os.WriteFile(path, []byte("jpeg-bytes"), 0o600); err != nil {
 		t.Fatalf("write media: %v", err)
 	}
@@ -277,7 +279,7 @@ func TestMediaAssetHandlerDoesNotCacheErrorsAndNormalizesJPG(t *testing.T) {
 }
 
 func TestMediaAssetHandlerMapsMalformedMissingAndDecryptErrors(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "media")
+	path := filepath.Join(testfs.TempDir(t), "media")
 	if err := os.WriteFile(path, []byte("media"), 0o600); err != nil {
 		t.Fatalf("write media: %v", err)
 	}
@@ -305,7 +307,7 @@ func TestMediaAssetHandlerMapsMalformedMissingAndDecryptErrors(t *testing.T) {
 }
 
 func TestMediaAssetHandlerServesMXCURI(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "media")
+	path := filepath.Join(testfs.TempDir(t), "media")
 	if err := os.WriteFile(path, []byte("GIF89a"), 0o600); err != nil {
 		t.Fatalf("write media: %v", err)
 	}

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { page } from 'vitest/browser'
 import { describe, expect, it, vi } from 'vitest'
 import { service } from './appBrowserMocks'
-import { captureScreenshot, installAppBrowserCleanup, renderApp, settleSurfaces } from './appBrowserHarness'
+import { installAppBrowserCleanup, renderApp, settleSurfaces } from './appBrowserHarness'
 
 vi.mock('@wailsio/runtime', () => ({
   Call: { ByName: vi.fn(() => Promise.resolve()) },
@@ -58,7 +58,6 @@ describe('browser smoke: sign-in', () => {
     const label = screen.getByText('Homeserver').getBoundingClientRect()
     expect(shortcut.left).toBeGreaterThanOrEqual(label.right)
     expect(shortcut.bottom).toBeLessThanOrEqual(homeserver.getBoundingClientRect().top)
-    await captureScreenshot({ path: `../.vitest/ui/beeper-signin-${width}.png` })
     await page.getByText('Using Beeper with Pinger?').click()
     expect(guide.open).toBe(true)
     expect(within(guide).getAllByRole('listitem')).toHaveLength(3)
@@ -82,7 +81,6 @@ describe('browser smoke: sign-in', () => {
     const downloadBounds = screen.getByRole('button', { name: 'Download official Beeper app' }).getBoundingClientRect()
     expect(downloadBounds.top).toBeGreaterThanOrEqual(0)
     expect(downloadBounds.bottom).toBeLessThanOrEqual(height + 1)
-    await captureScreenshot({ path: `../.vitest/ui/beeper-onboarding-${width}.png` })
     await page.getByText('Using Beeper with Pinger?').click()
     expect(guide.open).toBe(false)
     expect(username.value).toBe('@test_user:beeper.com')
@@ -107,7 +105,6 @@ describe('browser smoke: sign-in', () => {
     expect(bounds.height).toBe(112)
     expect(bounds.left).toBeGreaterThanOrEqual(0)
     expect(bounds.right).toBeLessThanOrEqual(1100)
-    await captureScreenshot({ path: '../.vitest/ui/sign-in-artwork.png' })
   })
 
 })

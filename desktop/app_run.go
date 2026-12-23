@@ -24,10 +24,10 @@ func RunSmokeTest(assets fs.FS, applicationIcon []byte) error {
 		return fmt.Errorf("create smoke-test profile: %w", err)
 	}
 	defer os.RemoveAll(dataDir)
-	return run(assets, applicationIcon, dataDir, dataDir, filepath.Join(dataDir, "preferences.json"), filepath.Join(dataDir, "media"), make(chan struct{}, 1))
+	return run(assets, applicationIcon, dataDir, dataDir, filepath.Join(dataDir, "preferences.json"), filepath.Join(dataDir, "media"), make(chan error, 1))
 }
 
-func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferencesPath, mediaCacheRoot string, smokeSnapshot chan struct{}) error {
+func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferencesPath, mediaCacheRoot string, smokeSnapshot chan error) error {
 	frontend, err := fs.Sub(assets, "frontend/dist")
 	if err != nil {
 		return fmt.Errorf("open embedded frontend assets: %w", err)
@@ -78,18 +78,21 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 		newMainWindow(app, applicationIcon, false, backdrop, linuxWebviewGpuPolicyFor(preferences), nil)
 		smokeResult := make(chan error, 1)
 		go func() {
-			timer := time.NewTimer(20 * time.Second)
+			timer := time.NewTimer(30 * time.Second)
 			defer timer.Stop()
 			select {
-			case <-smokeSnapshot:
-				fmt.Println("Pinger packaged startup smoke passed")
-				smokeResult <- nil
+			case testErr := <-smokeSnapshot:
+				if testErr == nil {
+					fmt.Println("Pinger packaged native E2E passed")
+					fmt.Println("Pinger packaged startup smoke passed")
+				}
+				smokeResult <- testErr
 			case <-timer.C:
-				err := fmt.Errorf("embedded frontend did not request a startup snapshot")
+				err := fmt.Errorf("packaged native E2E did not complete")
 				fmt.Fprintln(os.Stderr, err)
 				smokeResult <- err
 			case <-ctx.Done():
-				smokeResult <- fmt.Errorf("application quit before the startup snapshot")
+				smokeResult <- fmt.Errorf("application quit before the packaged native E2E completed")
 			}
 			if ctx.Err() == nil {
 				app.Quit()

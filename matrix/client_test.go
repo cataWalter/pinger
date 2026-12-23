@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func FuzzMessageFromEvent(f *testing.F) {
@@ -143,7 +145,7 @@ func TestPasswordUIAAAuthUsesMatrixUserField(t *testing.T) {
 }
 
 func TestEnrichReplyPreviewFromStoredEvent(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

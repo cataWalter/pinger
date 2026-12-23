@@ -12,12 +12,14 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 // applyEditSync stores an original message and an edit to it, then applies a sync containing only the edit.
 func applyEditSync(t *testing.T, reset bool) Update {
 	t.Helper()
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -98,7 +100,7 @@ func TestApplySyncResetStillReloadsTimelineInsteadOfEditDelta(t *testing.T) {
 
 func newEditPreviewTestClient(t *testing.T) (*Client, id.RoomID) {
 	t.Helper()
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -190,7 +192,7 @@ func TestApplySyncReloadedPreviewShowsLatestEdit(t *testing.T) {
 }
 
 func TestApplySyncReactionAndRedactionDeltasAvoidTimelineReload(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

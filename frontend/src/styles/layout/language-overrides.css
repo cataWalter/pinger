@@ -155,9 +155,13 @@ button:disabled {
 }
 
 .action-menu button:hover:not(:disabled), .action-menu button:focus-visible {
-  outline: 0;
   color: var(--selected-text);
   background: var(--surface-selected);
+}
+
+:is(.action-menu, .context-menu) button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .action-menu button[aria-checked='true'] {

@@ -7,6 +7,7 @@ export const harness = {
   markdownRenderCount: 0,
   service: {
     Snapshot: vi.fn(),
+    Login: vi.fn(),
     Verify: vi.fn(),
     OpenExternalURL: vi.fn(),
     Logout: vi.fn(),
@@ -118,6 +119,7 @@ export const room: Room = {
   preview: '',
   lastSeen: 0,
   direct: true,
+  pinned: false,
   favorite: false,
   muted: false,
   unread: 0,

@@ -4,10 +4,14 @@ import (
 	"errors"
 	"log"
 	sharedpreferences "mychat/preferences"
+	"strings"
 	"time"
 )
 
 func (s *AppService) Snapshot() (Snapshot, error) {
+	if s.smokeSnapshot != nil {
+		return s.nativeE2ESnapshot(), nil
+	}
 	client, err := s.requireClient()
 	if err != nil {
 		return Snapshot{}, err
@@ -23,12 +27,6 @@ func (s *AppService) Snapshot() (Snapshot, error) {
 	preferences := s.preferenceValues()
 	rooms := mapRoomsWithPreferences(client.Rooms(), preferences)
 	tagRooms(rooms, s.currentAccountID())
-	if s.smokeSnapshot != nil {
-		select {
-		case s.smokeSnapshot <- struct{}{}:
-		default:
-		}
-	}
 	return Snapshot{
 		AccountID:             s.currentAccountID(),
 		LoggedIn:              client.IsLoggedIn(),
@@ -168,6 +166,9 @@ func (s *AppService) CancelSessionVerification(mismatch bool) error {
 }
 
 func (s *AppService) History(roomID string, before int64) (HistoryPage, error) {
+	if s.smokeSnapshot != nil {
+		return s.nativeE2EHistory(roomID, before), nil
+	}
 	initialLimit := 100
 	if before == 0 {
 		initialLimit = initialHistoryLimitFor(s.preferenceValues())
@@ -188,6 +189,13 @@ func (s *AppService) History(roomID string, before int64) (HistoryPage, error) {
 }
 
 func (s *AppService) SendMessage(roomID, text string) error {
+	if s.smokeSnapshot != nil {
+		if roomID == "" || strings.TrimSpace(text) == "" {
+			return errors.New("native E2E send was incomplete")
+		}
+		s.nativeE2ESent.Store(true)
+		return nil
+	}
 	client, err := s.requireClient()
 	if err != nil {
 		return err
@@ -273,6 +281,9 @@ func (s *AppService) RetryMessage(transactionID string) error {
 }
 
 func (s *AppService) MarkRead(roomID, eventID string) error {
+	if s.smokeSnapshot != nil {
+		return nil
+	}
 	client, err := s.requireClient()
 	if err != nil {
 		return err
@@ -281,6 +292,9 @@ func (s *AppService) MarkRead(roomID, eventID string) error {
 }
 
 func (s *AppService) MarkUnread(roomID string) error {
+	if s.smokeSnapshot != nil {
+		return nil
+	}
 	client, err := s.requireClient()
 	if err != nil {
 		return err
@@ -289,6 +303,9 @@ func (s *AppService) MarkUnread(roomID string) error {
 }
 
 func (s *AppService) SetTyping(roomID string, timeoutMilliseconds int64) error {
+	if s.smokeSnapshot != nil {
+		return nil
+	}
 	client, err := s.requireClient()
 	if err != nil {
 		return err

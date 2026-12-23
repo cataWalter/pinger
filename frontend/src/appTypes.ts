@@ -117,6 +117,8 @@ export type StagedDroppedFile = {
   data?: string
 }
 
+export type StagedAttachmentStatus = 'sending' | 'sent' | 'failed'
+
 export type StagedAttachment = {
   id: string
   accountID: string
@@ -124,6 +126,11 @@ export type StagedAttachment = {
   file: File
   previewURL: string
   stagedToken?: string
+  // Size in bytes as reported when the file was picked or dropped. Dropped files arrive with an empty placeholder File.
+  sizeBytes?: number
+  // Undefined means queued. 'sending' is set while the file uploads or sends, and 'failed' keeps the item in the tray for Retry.
+  status?: StagedAttachmentStatus
+  error?: string
 }
 
 export type MediaApprovalItem = { key: string; name: string; kind: 'image' | 'video' | 'audio' | 'file'; sizeBytes: number; previewURL: string }

@@ -51,7 +51,20 @@ export function DialogSurface({ children, className, role = 'dialog', labelledBy
     const firstFocusable = dialog.querySelector<HTMLElement>('[data-initial-focus]') ?? dialog.querySelector<HTMLElement>(focusableSelector)
       ; (firstFocusable ?? dialog).focus()
 
+    const restoreFocus = () => {
+      const focused = document.activeElement
+      if (previousFocus?.isConnected && (focused === document.body || dialog.contains(focused))) {
+        previousFocus.focus({ preventScroll: true })
+      }
+    }
+    const presence = dialog.closest('.dialog-presence')
+    const observer = presence && new MutationObserver(() => {
+      if (presence.getAttribute('data-closing') === 'true') restoreFocus()
+    })
+    if (observer && presence) observer.observe(presence, { attributes: true, attributeFilter: ['data-closing'] })
+
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented) return
       const openDialogs = openDialogElements()
       if (openDialogs[openDialogs.length - 1] !== dialog) return
       if (event.key === 'Escape') {
@@ -81,7 +94,8 @@ export function DialogSurface({ children, className, role = 'dialog', labelledBy
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
-      if (previousFocus?.isConnected) previousFocus.focus()
+      observer?.disconnect()
+      restoreFocus()
     }
   }, [])
 

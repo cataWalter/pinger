@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestMediaEncryptedEvictsOnLeaveAndBoundsCapacity(t *testing.T) {
@@ -50,7 +52,7 @@ func TestMediaEncryptedEvictsOnLeaveAndBoundsCapacity(t *testing.T) {
 }
 
 func TestEnforceMediaCachePolicyRemovesExpiredAndOversizedFiles(t *testing.T) {
-	dir := t.TempDir()
+	dir := testfs.TempDir(t)
 	client := &Client{mediaCacheDir: dir}
 	now := time.Date(2026, time.November, 26, 12, 0, 0, 0, time.UTC)
 

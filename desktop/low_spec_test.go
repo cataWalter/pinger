@@ -34,13 +34,17 @@ func TestLowSpecHelpers(t *testing.T) {
 	}
 }
 
-func TestApplyLowSpecRuntimeAdjustsAndRestoresGCPercent(t *testing.T) {
+func TestApplyMemoryProfileSetsGCPercentPerMode(t *testing.T) {
 	original := debug.SetGCPercent(100)
 	debug.SetGCPercent(original)
 	t.Cleanup(func() {
-		applyMemoryProfile(false, false)
 		debug.SetGCPercent(original)
 	})
+
+	applyMemoryProfile(false, false)
+	if got := debug.SetGCPercent(defaultGCPercent); got != defaultGCPercent {
+		t.Fatalf("GC percent in default mode = %d, want %d", got, defaultGCPercent)
+	}
 
 	applyLowSpecRuntime(true)
 	if got := debug.SetGCPercent(lowSpecGCPercent); got != lowSpecGCPercent {
@@ -53,8 +57,8 @@ func TestApplyLowSpecRuntimeAdjustsAndRestoresGCPercent(t *testing.T) {
 	}
 
 	applyMemoryProfile(false, false)
-	if got := debug.SetGCPercent(original); got != original {
-		t.Fatalf("restored GC percent = %d, want %d", got, original)
+	if got := debug.SetGCPercent(defaultGCPercent); got != defaultGCPercent {
+		t.Fatalf("GC percent after leaving low-spec and disk-cache = %d, want %d", got, defaultGCPercent)
 	}
 }
 

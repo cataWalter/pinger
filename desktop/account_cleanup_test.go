@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 const (
@@ -54,8 +56,8 @@ func assertCleanupPathExists(t *testing.T, path string, want bool) {
 }
 
 func TestLegacyPrimaryCleanupRemovesOtherAccounts(t *testing.T) {
-	dataDir := t.TempDir()
-	mediaRoot := t.TempDir()
+	dataDir := testfs.TempDir(t)
+	mediaRoot := testfs.TempDir(t)
 	writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "primary")
 	writeCleanupText(t, filepath.Join(dataDir, "crypto.key"), "primary-key")
 	writeCleanupText(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), "other")
@@ -81,8 +83,8 @@ func TestLegacyPrimaryCleanupRemovesOtherAccounts(t *testing.T) {
 }
 
 func TestLegacySecondaryPromotionKeepsSurvivorData(t *testing.T) {
-	dataDir := t.TempDir()
-	mediaRoot := t.TempDir()
+	dataDir := testfs.TempDir(t)
+	mediaRoot := testfs.TempDir(t)
 	writeLegacyRegistry(t, dataDir, testSurvivorAccountID)
 	writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "primary")
 	writeCleanupText(t, filepath.Join(dataDir, "crypto.key"), "primary-key")
@@ -135,8 +137,8 @@ func TestLegacySecondaryPromotionResumesAfterInterruption(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dataDir := t.TempDir()
-			mediaRoot := t.TempDir()
+			dataDir := testfs.TempDir(t)
+			mediaRoot := testfs.TempDir(t)
 			writeLegacyRegistry(t, dataDir, testSurvivorAccountID)
 			tt.setup(t, dataDir)
 			service := newLegacyCleanupService(t, dataDir, mediaRoot)
@@ -155,7 +157,7 @@ func TestLegacySecondaryPromotionResumesAfterInterruption(t *testing.T) {
 }
 
 func TestLegacyCleanupRetryStaysPendingUntilMediaRootIsFixed(t *testing.T) {
-	dataDir := t.TempDir()
+	dataDir := testfs.TempDir(t)
 	mediaRoot := filepath.Join(dataDir, "media")
 	writeCleanupText(t, filepath.Join(dataDir, "matrix.db"), "primary")
 	writeCleanupText(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), "other")
@@ -192,7 +194,7 @@ func TestLegacyCleanupRetryStaysPendingUntilMediaRootIsFixed(t *testing.T) {
 }
 
 func TestLegacyCorruptAccountsRegistryIsFatal(t *testing.T) {
-	dataDir := t.TempDir()
+	dataDir := testfs.TempDir(t)
 	writeCleanupText(t, filepath.Join(dataDir, "accounts.json"), "{not json")
 	writeCleanupText(t, filepath.Join(dataDir, "accounts", testOtherAccountID, "matrix.db"), "other")
 	service := newLegacyCleanupService(t, dataDir, "")

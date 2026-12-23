@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"maunium.net/go/mautrix/event"
+
+	"mychat/internal/testfs"
 )
 
 func writeCacheFile(t *testing.T, client *Client, mxc string, encrypted bool, data string) string {
@@ -70,7 +72,7 @@ func TestMediaCleanupFilterValidateAndMatch(t *testing.T) {
 }
 
 func TestSummarizeRoomStorageCountsExistingMediaOnce(t *testing.T) {
-	client := &Client{mediaCacheDir: t.TempDir()}
+	client := &Client{mediaCacheDir: testfs.TempDir(t)}
 	const uri = "mxc://example.org/photo"
 	writeCacheFile(t, client, uri, false, "pixels")
 
@@ -93,7 +95,7 @@ func TestSummarizeRoomStorageCountsExistingMediaOnce(t *testing.T) {
 }
 
 func TestRemoveCachedMediaDeletesOnlyMatchingFiles(t *testing.T) {
-	client := &Client{mediaCacheDir: t.TempDir()}
+	client := &Client{mediaCacheDir: testfs.TempDir(t)}
 	cutoff := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
 	oldImage := writeCacheFile(t, client, "mxc://example.org/old-image", false, "aaaa")
 	recentImage := writeCacheFile(t, client, "mxc://example.org/new-image", false, "bb")

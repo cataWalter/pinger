@@ -9,10 +9,12 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestStagedDroppedFileEndpointsPreviewSendAndDiscard(t *testing.T) {
-	dir := t.TempDir()
+	dir := testfs.TempDir(t)
 	imgPath := filepath.Join(dir, "photo.png")
 	pngBytes := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde")
 	if err := os.WriteFile(imgPath, pngBytes, 0o600); err != nil {

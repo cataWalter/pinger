@@ -12,10 +12,12 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestHistoryPageReportsServerBackfill(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -70,7 +72,7 @@ func TestOwnMessageForRoomRecognizesBridgedDirectChatSenders(t *testing.T) {
 }
 
 func TestHistoryPageMarksBridgedPuppetMessagesAsOwn(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -133,7 +135,7 @@ func TestHistoryPageMarksBridgedPuppetMessagesAsOwn(t *testing.T) {
 func BenchmarkHistoryPageWithLimit(b *testing.B) {
 	for _, messageCount := range []int{100, 250} {
 		b.Run(fmt.Sprintf("messages-%d", messageCount), func(b *testing.B) {
-			client, err := New(filepath.Join(b.TempDir(), "profile", "matrix.db"))
+			client, err := New(filepath.Join(testfs.TempDir(b), "profile", "matrix.db"))
 			if err != nil {
 				b.Fatalf("create client: %v", err)
 			}
@@ -257,7 +259,7 @@ func insertStoredTopic(t *testing.T, client *Client, roomID id.RoomID, eventID i
 }
 
 func TestStoredRoomPreviewReturnsNewestStoredMessage(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

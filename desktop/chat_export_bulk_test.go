@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"mychat/matrix"
+
+	"mychat/internal/testfs"
 )
 
 type fakeBulkChatExportSource struct {
@@ -77,7 +79,7 @@ func TestExportRecentMessagesForAllChatsFiltersChatsAndMessages(t *testing.T) {
 		},
 	}
 	run := func(options BulkChatExportOptions) string {
-		result, err := exportRecentMessagesForAllChats(context.Background(), source, t.TempDir(), 50, options, chatExportTestTime, func(BulkChatExportProgress) {})
+		result, err := exportRecentMessagesForAllChats(context.Background(), source, testfs.TempDir(t), 50, options, chatExportTestTime, func(BulkChatExportProgress) {})
 		if err != nil {
 			t.Fatalf("exportRecentMessagesForAllChats() error = %v", err)
 		}
@@ -113,7 +115,7 @@ func TestExportRecentMessagesForAllChatsWritesOneFile(t *testing.T) {
 		},
 		failing: map[string]bool{"!c:example.org": true},
 	}
-	parent := t.TempDir()
+	parent := testfs.TempDir(t)
 	var reports []BulkChatExportProgress
 	result, err := exportRecentMessagesForAllChats(context.Background(), source, parent, 2, bulkChatExportAll, chatExportTestTime, func(progress BulkChatExportProgress) {
 		reports = append(reports, progress)
@@ -162,7 +164,7 @@ func TestExportRecentMessagesForAllChatsKeepsWrittenChatsWhenCancelled(t *testin
 		cancelRoom: "!b:example.org",
 		cancel:     cancel,
 	}
-	parent := t.TempDir()
+	parent := testfs.TempDir(t)
 	result, err := exportRecentMessagesForAllChats(ctx, source, parent, 50, bulkChatExportAll, chatExportTestTime, func(BulkChatExportProgress) {})
 	if err != nil {
 		t.Fatalf("exportRecentMessagesForAllChats() error = %v", err)
@@ -188,7 +190,7 @@ func TestExportRecentMessagesForAllChatsSkipsMessagesWithMedia(t *testing.T) {
 		rooms:    []matrix.Room{{ID: "!a:example.org", Name: "Team"}},
 		messages: map[string][]matrix.Message{"!a:example.org": messages},
 	}
-	parent := t.TempDir()
+	parent := testfs.TempDir(t)
 	result, err := exportRecentMessagesForAllChats(context.Background(), source, parent, 100, bulkChatExportAll, chatExportTestTime, func(BulkChatExportProgress) {})
 	if err != nil {
 		t.Fatalf("exportRecentMessagesForAllChats() error = %v", err)
@@ -213,7 +215,7 @@ func TestExportRecentMessagesForAllChatsSkipsChatsWithoutText(t *testing.T) {
 		},
 		messages: map[string][]matrix.Message{"!b:example.org": bulkChatExportTestMessages("hi")},
 	}
-	result, err := exportRecentMessagesForAllChats(context.Background(), source, t.TempDir(), 50, bulkChatExportAll, chatExportTestTime, func(BulkChatExportProgress) {})
+	result, err := exportRecentMessagesForAllChats(context.Background(), source, testfs.TempDir(t), 50, bulkChatExportAll, chatExportTestTime, func(BulkChatExportProgress) {})
 	if err != nil {
 		t.Fatalf("exportRecentMessagesForAllChats() error = %v", err)
 	}
@@ -241,7 +243,7 @@ func TestExportRecentMessagesForAllChatsSkipsStalledChat(t *testing.T) {
 		messages: map[string][]matrix.Message{"!a:example.org": bulkChatExportTestMessages("hi")},
 		hanging:  map[string]bool{"!stalled:example.org": true},
 	}
-	result, err := exportRecentMessagesForAllChats(context.Background(), source, t.TempDir(), 50, bulkChatExportAll, chatExportTestTime, func(BulkChatExportProgress) {})
+	result, err := exportRecentMessagesForAllChats(context.Background(), source, testfs.TempDir(t), 50, bulkChatExportAll, chatExportTestTime, func(BulkChatExportProgress) {})
 	if err != nil {
 		t.Fatalf("exportRecentMessagesForAllChats() error = %v", err)
 	}
@@ -259,7 +261,7 @@ func TestExportRecentMessagesForAllChatsSkipsStalledChat(t *testing.T) {
 
 func TestExportRecentMessagesForAllChatsGuards(t *testing.T) {
 	service := &AppService{}
-	if _, err := service.ExportRecentMessagesForAllChats(t.TempDir(), 50, bulkChatExportAll); err == nil {
+	if _, err := service.ExportRecentMessagesForAllChats(testfs.TempDir(t), 50, bulkChatExportAll); err == nil {
 		t.Fatal("ExportRecentMessagesForAllChats() error = nil without an open account")
 	}
 }

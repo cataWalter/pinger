@@ -1,9 +1,3 @@
-.room-search-pending {
-  margin-left: auto;
-  color: var(--sidebar-accent);
-  font-weight: 600;
-}
-
 .sidebar-icon {
   display: grid;
   flex: 0 0 26px;
@@ -85,11 +79,12 @@
 }
 
 .unread-count {
-  min-width: 19px;
+  min-width: 2rem;
   padding: 2px 5px;
   border-radius: var(--radius-lg);
   text-align: center;
   font-size: 0.5625rem;
+  font-variant-numeric: tabular-nums;
   box-shadow: var(--shadow-xs);
   font-weight: 700;
   color: var(--on-signal);
@@ -97,7 +92,7 @@
 }
 
 .room-name {
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -120,7 +115,8 @@
 }
 
 .needs-reply-dot {
-  background: var(--sidebar-attention);
+  flex: none;
+  color: var(--sidebar-attention);
 }
 
 .room-button.is-active {

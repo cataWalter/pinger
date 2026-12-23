@@ -15,6 +15,8 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func TestNormalizePreviewURL(t *testing.T) {
@@ -165,7 +167,7 @@ func TestClientReleaseMemoryClearsURLPreviewCache(t *testing.T) {
 }
 
 func TestClientDiskCacheModePersistsPreviewsOnDiskAndConfiguresSQLite(t *testing.T) {
-	dbPath := t.TempDir() + "/matrix.db"
+	dbPath := testfs.TempDir(t) + "/matrix.db"
 	client, err := NewWithLogOutput(dbPath, io.Discard)
 	if err != nil {
 		t.Fatalf("NewWithLogOutput() error = %v", err)

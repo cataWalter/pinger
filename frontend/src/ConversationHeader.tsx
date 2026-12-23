@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, BellOff, Check, Languages, MoreHorizontal, Search, Sparkles, Star, UsersRound, Download, EyeOff, Images } from 'lucide-react'
+import { ArrowLeft, BellOff, Check, Languages, MoreHorizontal, Pin, Search, Sparkles, Star, UsersRound, Download, EyeOff, Images } from 'lucide-react'
 import { languageName, roomLearningLanguageChoice, roomLearningLanguageKey, roomTutorLanguageChoice, roomTutorLanguageKey } from './aiSettings'
 import { ActionMenu } from './appShared'
 import { RoomLanguageMenu } from './RoomLanguageMenu'
@@ -86,6 +86,7 @@ export const ConversationHeader = memo(function ConversationHeader() {
             {!isDirectLikeRoom(selectedRoom) && selectedRoom.topic && <span title={selectedRoom.topic}>{selectedRoom.topic}</span>}
           </div>
           <span className="conversation-state-icons">
+            {selectedRoom.pinned && <Pin size={13} fill="currentColor" aria-label={t('workspaceHeader.pinnedChat')} />}
             {selectedRoom.favorite && <Star size={13} fill="currentColor" aria-label={t('workspaceHeader.favoriteRoom')} />}
             {selectedRoom.muted && <BellOff size={13} aria-label={t('workspaceHeader.notificationsMuted')} />}
           </span>

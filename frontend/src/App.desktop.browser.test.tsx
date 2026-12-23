@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { accentPaletteFor, contrastRatio } from './accent'
 import { service } from './appBrowserMocks'
 import { themeCssVariables, themes } from './themes'
-import { captureScreenshot, installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
+import { installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
 
 vi.mock('@wailsio/runtime', () => ({
   Call: { ByName: vi.fn(() => Promise.resolve()) },
@@ -43,7 +43,6 @@ describe('browser smoke: desktop', () => {
     expect(bounds.top).toBeCloseTo(96, 0)
     expect(bounds.height).toBeLessThanOrEqual(420)
     expect(bounds.height).toBeGreaterThanOrEqual(menu.scrollHeight)
-    await captureScreenshot({ path: '../.vitest/ui/message-context-menu-760.png' })
     await user.keyboard('{Escape}')
 
     await page.viewport(760, 340)
@@ -94,7 +93,6 @@ describe('browser smoke: desktop', () => {
     const roomMenu = await screen.findByRole('menu')
     expect(appearance(roomMenu, 'Archive room')).toEqual(messageAppearance)
     expect(within(roomMenu).getByRole('menuitem', { name: 'Archive room' }).getAttribute('aria-keyshortcuts')).toBe('A')
-    await captureScreenshot({ path: '../.vitest/ui/room-context-menu-760.png' })
     await user.keyboard('{Escape}')
 
     await user.click(screen.getByRole('button', { name: 'AI chats' }))
@@ -135,17 +133,19 @@ describe('browser smoke: desktop', () => {
     expect(preview.complete).toBe(true)
     expect(preview.naturalWidth).toBe(320)
     expect(getComputedStyle(preview).objectFit).toBe('contain')
-    expect(preview.closest('li')!.getBoundingClientRect().width).toBe(120)
-    expect(preview.closest('li')!.getBoundingClientRect().height).toBe(96)
+    const imageCard = preview.closest('li')!
+    expect(within(imageCard).getByText(/^[\d.]+ (B|KB|MB)$/)).toBeTruthy()
     expect(within(attachments).queryByText('image.png')).toBeNull()
     expect(within(attachments).getByRole('button', { name: 'Remove image.png' }).getAttribute('title')).toBe('Remove attachment')
-    await captureScreenshot({ path: '../.vitest/ui/staged-image-760.png' })
 
     for (const name of ['second.png', 'third.png', 'fourth.png']) {
       await user.upload(input, new File([png], name, { type: 'image/png' }))
     }
     await user.upload(input, new File(['Review notes'], 'notes.txt', { type: 'text/plain' }))
-    expect(within(attachments).getByText('notes.txt')).toBeTruthy()
+    const fileCard = within(attachments).getByText('notes.txt').closest('li')!
+    expect(within(fileCard).getByText('12 B')).toBeTruthy()
+    expect(fileCard.getBoundingClientRect().width).toBe(imageCard.getBoundingClientRect().width)
+    expect(fileCard.getBoundingClientRect().height).toBe(imageCard.getBoundingClientRect().height)
     expect(within(attachments).getAllByRole('img', { name: 'Image attachment preview' })).toHaveLength(4)
     const shell = document.querySelector<HTMLElement>('.app-shell')!
     for (const themeID of ['light', 'dark']) {
@@ -154,10 +154,9 @@ describe('browser smoke: desktop', () => {
       for (const [key, value] of Object.entries(themeCssVariables(themeID, accentPaletteFor('Ocean'), '#236b52'))) shell.style.setProperty(key, value)
       document.documentElement.style.fontSize = '125%'
       shell.dataset.fontSize = 'large'
-      expect(attachments.scrollHeight).toBeGreaterThan(attachments.clientHeight)
+      expect(attachments.scrollWidth).toBeGreaterThan(attachments.clientWidth)
       expect(attachments.getBoundingClientRect().right).toBeLessThanOrEqual(761)
       expect(screen.getByRole('button', { name: 'Send message' }).getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
-      await captureScreenshot({ path: `../.vitest/ui/staged-images-${themeID}-125-percent.png` })
     }
     document.documentElement.style.fontSize = ''
     await user.click(within(attachments).getByRole('button', { name: 'Remove image.png' }))
@@ -209,7 +208,6 @@ describe('browser smoke: desktop', () => {
           expect(bounds.top).toBeGreaterThanOrEqual(button.top)
           expect(bounds.bottom).toBeLessThanOrEqual(button.bottom)
         }
-        if (width !== 1440 || theme.id === 'light') await captureScreenshot({ path: `../.vitest/ui/${theme.id}-${width}.png` })
       }
     }
 
@@ -225,7 +223,6 @@ describe('browser smoke: desktop', () => {
     const languageTooltip = screen.getByRole('button', { name: 'Chat languages' }).parentElement!
     expect(getComputedStyle(languageTooltip, '::after').display).toBe('none')
     expect(roomMenu.getBoundingClientRect().height).toBeLessThanOrEqual(145)
-    await captureScreenshot({ path: '../.vitest/ui/room-actions-760.png' })
     await user.keyboard('{End}')
     expect(document.activeElement?.textContent).toContain('Mute room')
     await user.keyboard('{Escape}')
@@ -242,13 +239,14 @@ describe('browser smoke: desktop', () => {
     const aiTools = screen.getByRole('group', { name: 'AI tools' })
     expect(aiTools.getBoundingClientRect().right).toBeLessThanOrEqual(761)
     expect(aiTools.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
-    await captureScreenshot({ path: '../.vitest/ui/large-font-125-percent.png' })
     document.documentElement.style.fontSize = ''
     await page.viewport(1100, 780)
   }, 60000)
 
-  it('keeps settings and room details bounded at large-font minimum desktop size', async () => {
+  it('keeps settings and room details bounded at large-font minimum desktop size', async ({ onTestFinished }) => {
     const user = userEvent.setup()
+    await commands.setReducedMotion(true)
+    onTestFinished(() => commands.setReducedMotion(false))
     await page.viewport(760, 600)
     renderApp()
     await screen.findByRole('textbox', { name: 'Message' })
@@ -261,7 +259,6 @@ describe('browser smoke: desktop', () => {
       await waitFor(() => expect(document.querySelector<HTMLElement>('.app-shell')!.dataset.theme).toBe(theme.id))
       expect(settings.getBoundingClientRect().right).toBeLessThanOrEqual(761)
       expect(settings.getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
-      await captureScreenshot({ path: `../.vitest/ui/settings-${theme.id}-760.png` })
     }
     await user.selectOptions(within(settings).getByRole('combobox', { name: /Font size/ }), 'Large')
     const zoom = within(settings).getByRole('slider', { name: 'App zoom' })
@@ -269,14 +266,12 @@ describe('browser smoke: desktop', () => {
     fireEvent.pointerUp(zoom)
     expect(settings.getBoundingClientRect().right).toBeLessThanOrEqual(761)
     expect(settings.getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
-    await captureScreenshot({ path: '../.vitest/ui/settings-large-font-125-percent.png' })
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Room details' }))
     const details = await screen.findByRole('dialog', { name: 'Browser smoke room' })
     await settleSurfaces()
     expect(details.getBoundingClientRect().right).toBeLessThanOrEqual(761)
     expect(details.getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
-    await captureScreenshot({ path: '../.vitest/ui/room-details-large-font.png' })
     await user.keyboard('{Escape}')
     await page.viewport(1100, 780)
   })

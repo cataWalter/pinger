@@ -117,12 +117,12 @@ jobs:
           codesign --force --deep --sign - "dist/Pinger.app"
           codesign --verify --deep --strict "dist/Pinger.app"
 
-      - name: Smoke-test packaged macOS startup
+      - name: Packaged macOS native E2E
         timeout-minutes: 2
         shell: bash
         run: |
-          dist/Pinger.app/Contents/MacOS/pinger --smoke-test | tee "$RUNNER_TEMP/pinger-smoke.log"
-          grep -Fxq 'Pinger packaged startup smoke passed' "$RUNNER_TEMP/pinger-smoke.log"
+          dist/Pinger.app/Contents/MacOS/pinger --smoke-test | tee "$RUNNER_TEMP/pinger-native-e2e.log"
+          grep -Fxq 'Pinger packaged native E2E passed' "$RUNNER_TEMP/pinger-native-e2e.log"
 
       - name: Create macOS DMGs
         shell: bash
@@ -234,7 +234,7 @@ jobs:
           if ($null -eq $icon) { throw "dist/pinger.exe has no embedded icon" }
           Write-Host "Embedded icon size: $($icon.Width)x$($icon.Height)"
 
-      - name: Smoke-test packaged Windows startup
+      - name: Packaged Windows native E2E
         timeout-minutes: 2
         shell: pwsh
         run: |
@@ -250,8 +250,8 @@ jobs:
             throw 'Packaged Windows startup timed out'
           }
           Get-Content $stdout, $stderr
-          if ($process.ExitCode -ne 0 -or 'Pinger packaged startup smoke passed' -notin (Get-Content $stdout)) {
-            throw 'Packaged Windows startup handshake failed'
+          if ($process.ExitCode -ne 0 -or 'Pinger packaged native E2E passed' -notin (Get-Content $stdout)) {
+            throw 'Packaged Windows native E2E failed'
           }
 
       - name: Upload Windows artifacts
@@ -436,7 +436,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN=1 "dist/Pinger-${VERSION}-linux-amd64.AppImage" --appimage-version
           ls -lh dist/*.AppImage
 
-      - name: Smoke-test packaged Linux startup
+      - name: Packaged Linux native E2E
         timeout-minutes: 2
         shell: bash
         run: |
@@ -448,8 +448,8 @@ jobs:
           # This only affects the smoke test; the shipped app keeps the sandbox.
           export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 APPIMAGE_EXTRACT_AND_RUN=1 WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
           for executable in "$smoke_dir/deb/usr/bin/pinger" "dist/Pinger-${VERSION}-linux-amd64.AppImage"; do
-            xvfb-run -a dbus-run-session -- "$executable" --smoke-test | tee "$smoke_dir/startup.log"
-            grep -Fxq 'Pinger packaged startup smoke passed' "$smoke_dir/startup.log"
+            xvfb-run -a dbus-run-session -- "$executable" --smoke-test | tee "$smoke_dir/native-e2e.log"
+            grep -Fxq 'Pinger packaged native E2E passed' "$smoke_dir/native-e2e.log"
           done
 
       - name: Upload Linux artifacts

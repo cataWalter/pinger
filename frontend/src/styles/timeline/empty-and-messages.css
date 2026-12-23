@@ -97,11 +97,15 @@
   overflow-wrap: anywhere;
 }
 
+.message-translation.is-pending {
+  border-left-color: color-mix(in srgb, var(--accent-bright) 35%, transparent);
+}
+
 .message-translation-label {
   display: block;
   margin-bottom: 4px;
   color: var(--muted);
-  font-size: 0.5625rem;
+  font-size: 0.625rem;
   font-weight: 600;
 }
 
@@ -111,6 +115,25 @@
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.message-translation-skeleton {
+  display: grid;
+  gap: 7px;
+  padding: 3px 0;
+}
+
+.message-translation-skeleton>span {
+  display: block;
+  height: 0.6875rem;
+  background: linear-gradient(90deg, var(--line) 30%, color-mix(in srgb, var(--paper) 80%, var(--line)) 50%, var(--line) 70%);
+  background-size: 200% 100%;
+  border-radius: 999px;
+  animation: media-shimmer 1.5s ease-in-out infinite;
+}
+
+.message-translation-skeleton>span:last-child {
+  width: 62%;
 }
 
 .message-body-wrap {
@@ -182,7 +205,7 @@
   line-height: 1.2;
 }
 
-.message-seen-status svg {
+.message-seen-status:not(.is-sent) svg {
   color: var(--accent-bright);
 }
 

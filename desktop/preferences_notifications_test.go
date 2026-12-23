@@ -4,10 +4,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestPreferenceStoreAcceptsNotificationAndReactionSettings(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +46,7 @@ func TestPreferenceStoreAcceptsNotificationAndReactionSettings(t *testing.T) {
 }
 
 func TestPreferenceStoreRejectsInvalidNotificationAndReactionSettings(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +74,7 @@ func TestPreferenceStoreRejectsInvalidNotificationAndReactionSettings(t *testing
 }
 
 func TestPreferenceStoreRejectsInvalidWrites(t *testing.T) {
-	store, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	store, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +106,7 @@ func TestPreferenceStoreRejectsInvalidWrites(t *testing.T) {
 }
 
 func TestNewPreferenceStoreRejectsCorruptData(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "preferences.json")
+	path := filepath.Join(testfs.TempDir(t), "preferences.json")
 	if err := os.WriteFile(path, []byte("{"), 0o600); err != nil {
 		t.Fatal(err)
 	}

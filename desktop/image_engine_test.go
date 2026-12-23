@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"mychat/desktop/internal/imageengine"
+
+	"mychat/internal/testfs"
 )
 
 const (
@@ -146,7 +148,7 @@ func newImageEngineTestSettings(t *testing.T, idle time.Duration) imageengine.Se
 	if err != nil {
 		t.Fatalf("resolve test binary: %v", err)
 	}
-	model := filepath.Join(t.TempDir(), "model.safetensors")
+	model := filepath.Join(testfs.TempDir(t), "model.safetensors")
 	if err := os.WriteFile(model, []byte("test model"), 0o600); err != nil {
 		t.Fatalf("write test model: %v", err)
 	}

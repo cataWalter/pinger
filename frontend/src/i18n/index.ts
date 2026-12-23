@@ -6,6 +6,11 @@ import es from './es'
 import fr from './fr'
 import it from './it'
 
+const [{ settingsAI }, { aiPanels }] = await Promise.all([
+  import('./settingsAI'),
+  import('./aiPanels'),
+])
+
 const supportedLanguages = ['en', 'it', 'es', 'de', 'fr'] as const
 export type SupportedLanguage = typeof supportedLanguages[number]
 
@@ -22,11 +27,11 @@ void i18n
   .use(initReactI18next)
   .init({
     resources: {
-      en: { translation: en },
-      it: { translation: it },
-      es: { translation: es },
-      de: { translation: de },
-      fr: { translation: fr },
+      en: { translation: { ...en, ...settingsAI.en, ...aiPanels.en } },
+      it: { translation: { ...it, ...settingsAI.it, ...aiPanels.it } },
+      es: { translation: { ...es, ...settingsAI.es, ...aiPanels.es } },
+      de: { translation: { ...de, ...settingsAI.de, ...aiPanels.de } },
+      fr: { translation: { ...fr, ...settingsAI.fr, ...aiPanels.fr } },
     },
     lng: 'en',
     fallbackLng: 'en',

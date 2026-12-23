@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"mychat/matrix"
+
+	"mychat/internal/testfs"
 )
 
 type fakeChatExportSource struct {
@@ -63,7 +65,7 @@ func chatExportTestMessages() []matrix.Message {
 }
 
 func TestExportRoomChatWritesTextFile(t *testing.T) {
-	parent := t.TempDir()
+	parent := testfs.TempDir(t)
 	source := &fakeChatExportSource{messages: chatExportTestMessages()}
 	var reports []ChatExportProgress
 	result, err := exportRoomChat(context.Background(), source, "!team:example.org", "Team", false, parent, chatExportTestTime, func(progress ChatExportProgress) {
@@ -108,7 +110,7 @@ func TestExportRoomChatWritesTextFile(t *testing.T) {
 }
 
 func TestExportRoomChatWritesNothingWhenCancelled(t *testing.T) {
-	parent := t.TempDir()
+	parent := testfs.TempDir(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	source := &fakeChatExportSource{messages: chatExportTestMessages(), cancel: cancel}
@@ -127,7 +129,7 @@ func TestExportRoomChatWritesNothingWhenCancelled(t *testing.T) {
 }
 
 func TestExportRoomChatReturnsHistoryErrorWithoutWritingFile(t *testing.T) {
-	parent := t.TempDir()
+	parent := testfs.TempDir(t)
 	historyErr := errors.New("timeline unavailable")
 	source := &fakeChatExportSource{historyErr: historyErr}
 
@@ -145,7 +147,7 @@ func TestExportRoomChatReturnsHistoryErrorWithoutWritingFile(t *testing.T) {
 }
 
 func TestUniqueExportFilePathAddsSuffixOnCollision(t *testing.T) {
-	parent := t.TempDir()
+	parent := testfs.TempDir(t)
 	first, err := uniqueExportFilePath(parent, exportNameLabel("Team/Ops"))
 	if err != nil {
 		t.Fatal(err)
@@ -190,7 +192,7 @@ func TestAppServiceChatExportGuards(t *testing.T) {
 	if service.CancelChatExport() {
 		t.Fatal("CancelChatExport() = true without a running export")
 	}
-	if _, err := service.ExportRoomChat("!team:example.org", t.TempDir()); err == nil {
+	if _, err := service.ExportRoomChat("!team:example.org", testfs.TempDir(t)); err == nil {
 		t.Fatal("ExportRoomChat() error = nil without an open account")
 	}
 

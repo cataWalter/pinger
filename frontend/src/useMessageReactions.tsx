@@ -144,6 +144,7 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
   const menuRoomSelected = Boolean(menuRoom)
   const menuRoomUnread = menuRoom ? isUnreadRoom(menuRoom) : false
   const menuRoomArchived = menuRoom ? preferenceBoolean(preferences, archivedPreferenceKey(menuRoom.id, menuRoom.accountId)) : false
+  const menuRoomPinned = Boolean(menuRoom?.pinned)
   const menuRoomFavorite = Boolean(menuRoom?.favorite)
   const menuRoomUnanswered = menuRoom ? isUnansweredRoom(menuRoom) : false
   const menuRoomNeedsReply = menuRoom ? isNeedsReplyRoom(menuRoom) : false
@@ -159,6 +160,7 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
         roomSelected: menuRoomSelected,
         roomUnread: menuRoomUnread,
         roomArchived: menuRoomArchived,
+        roomPinned: menuRoomPinned,
         roomFavorite: menuRoomFavorite,
         roomUnanswered: menuRoomUnanswered,
         roomNeedsReply: menuRoomNeedsReply,
@@ -177,7 +179,7 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
       lastHasDraft = nextHasDraft
       pushMenuState(nextHasDraft)
     })
-  }, [composeDraftStore, menuRoomSelected, menuRoomUnread, menuRoomArchived, menuRoomFavorite, menuRoomUnanswered, menuRoomNeedsReply, needsReplyCount, menuPrivateChatOpen, menuPrivateChatInAll, canSendDraft, menuFilter])
+  }, [composeDraftStore, menuRoomSelected, menuRoomUnread, menuRoomArchived, menuRoomPinned, menuRoomFavorite, menuRoomUnanswered, menuRoomNeedsReply, needsReplyCount, menuPrivateChatOpen, menuPrivateChatInAll, canSendDraft, menuFilter])
 
   function applyMenuFilter(filter: string) {
     setRoomScope(filter === 'archived' ? 'archived' : filter === 'private' ? 'local-ai' : 'all')
@@ -196,5 +198,5 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
       favorite: refinement === 'favorite' ? !current.favorite : false,
     }))
   }
-  return { ...app, startReaction, handleComposerPaste, changeReaction, sendReaction, startDirectChat, removeReaction, redactMessage, retryMessage, openRoomInfo, emojiOptions, updateMentionQuery, updateEmojiQuery, aiEnabled, menuRoom, menuRoomSelected, menuRoomUnread, menuRoomArchived, menuRoomFavorite, menuRoomUnanswered, menuRoomNeedsReply, menuPrivateChatOpen, menuPrivateChatInAll, menuDraftReady, menuFilter, applyMenuFilter, toggleRoomRefinement }
+  return { ...app, startReaction, handleComposerPaste, changeReaction, sendReaction, startDirectChat, removeReaction, redactMessage, retryMessage, openRoomInfo, emojiOptions, updateMentionQuery, updateEmojiQuery, aiEnabled, menuRoom, menuRoomSelected, menuRoomUnread, menuRoomArchived, menuRoomPinned, menuRoomFavorite, menuRoomUnanswered, menuRoomNeedsReply, menuPrivateChatOpen, menuPrivateChatInAll, menuDraftReady, menuFilter, applyMenuFilter, toggleRoomRefinement }
 }

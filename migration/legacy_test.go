@@ -7,11 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestPathsForUsesPlatformPreferenceDirectories(t *testing.T) {
-	homeDir := filepath.Join(t.TempDir(), "home")
-	configDir := filepath.Join(t.TempDir(), "config")
+	homeDir := filepath.Join(testfs.TempDir(t), "home")
+	configDir := filepath.Join(testfs.TempDir(t), "config")
 
 	darwin := PathsFor("darwin", homeDir, configDir)
 	wantDarwinPreferences := filepath.Join(homeDir, "Library", "Preferences", "fyne", legacyFyneAppID, preferencesFileName)
@@ -212,7 +214,7 @@ func TestMigrateLegacyTreatsInvalidPreferencesAsWarning(t *testing.T) {
 
 func testPaths(t *testing.T) Paths {
 	t.Helper()
-	root := t.TempDir()
+	root := testfs.TempDir(t)
 	dataDir := filepath.Join(root, dataDirectoryName)
 	return Paths{
 		DataDir:               dataDir,

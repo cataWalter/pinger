@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bold, Check, Code, Paperclip, Pencil, Reply, Send, Smile, Type, X, Heading1, Italic, Link, List, ListOrdered, Mic, Quote, Square, SquareCode, Strikethrough, Video } from 'lucide-react'
+import { Bold, Check, ChevronLeft, ChevronRight, CircleAlert, Code, FileText, Loader2, Paperclip, Pencil, Reply, RotateCcw, Send, Smile, Type, X, Heading1, Italic, Link, List, ListOrdered, Mic, Quote, Square, SquareCode, Strikethrough, Video } from 'lucide-react'
 import { LazyEmojiPicker } from './LazyEmojiPicker'
 import { parseCustomEmoticonReplacements, replaceEmoticonsAtCursor, type ComposerFormat } from './composerText'
 import { useComposeText } from './composerDraftStore'
@@ -9,6 +9,8 @@ import { SnippetPopover } from './SnippetPopover'
 import { SuggestedRepliesPicker } from './SuggestedRepliesPicker'
 import { formatAudioTime } from './VoiceMessagePlayer'
 import { initials, preferenceBoolean, preferenceString, IconTooltip, primaryModifierLabel, primaryShiftShortcutLabel } from './appShared'
+import { announce } from './announcer'
+import { formatBytes } from './format'
 import { useComposer } from './AppDomainContexts'
 
 const formattingTools: { action: ComposerFormat; labelKey: string; captionKey: string; icon: ReactNode }[] = [
@@ -26,7 +28,7 @@ const formattingTools: { action: ComposerFormat; labelKey: string; captionKey: s
 
 export const ConversationComposer = memo(function ConversationComposer() {
   const { t } = useTranslation()
-  const { applyEmojiSuggestion, applyFormatting, applyMention, attachmentInputRef, busy, cancelSuggestedReplies, captureNoun, chatTutorLanguage, composeDraftStore, composeTextRef, composerAIItems, composerContextMessage, composerEmojiControlRef, composerInputRef, editTarget, emojiActiveIndex, emojiOptions, emojiPickerOpen, focusTimelineMessage, handleAttachmentInput, handleComposerKeyDown, handleComposerPaste, imageRunHere, imageRunStatus, improveRestore, insertPickedEmoji, mentionActiveIndex, mentionOptions, preferencesRef, removeStagedAttachment, replyTarget, restoreImprovedDraft, roomChatGoal, roomDrafts, saveChatGoal, selectedRoom, selectedRoomID, sendableStagedAttachments, setComposeDraft, setComposeText, setEditTarget, setEmojiActiveIndex, setMentionActiveIndex, setMentionBindings, setMentionStart, setReplyTarget, snippetExpander, snippetMatch, snippetMenuVisible, snippetOptions, stagedRoomAttachments, startRecording, stopImageGeneration, stopRecording, submitMessage, suggestRepliesForRoom, suggestedReplies, summaryStatus, systemPrefersDark, themePreference, toggleComposerEmojiPicker, updateEmojiQuery, updateMentionQuery, useSuggestedReply, videoPreviewRef, videoRecordingActive, voiceCaptureStatus, voiceRecordingActive } = useComposer()
+  const { applyEmojiSuggestion, applyFormatting, applyMention, attachmentInputRef, busy, cancelSuggestedReplies, captureNoun, chatTutorLanguage, composeDraftStore, composeTextRef, composerAIItems, composerContextMessage, composerEmojiControlRef, composerInputRef, editTarget, emojiActiveIndex, emojiOptions, emojiPickerOpen, focusTimelineMessage, handleAttachmentInput, handleComposerKeyDown, handleComposerPaste, imageRunHere, imageRunStatus, improveRestore, insertPickedEmoji, mentionActiveIndex, mentionOptions, preferencesRef, moveStagedAttachmentItem, removeStagedAttachment, replyTarget, restoreImprovedDraft, retryStagedAttachment, roomChatGoal, roomDrafts, saveChatGoal, selectedRoom, selectedRoomID, sendableStagedAttachments, setComposeDraft, setComposeText, setEditTarget, setEmojiActiveIndex, setMentionActiveIndex, setMentionBindings, setMentionStart, setReplyTarget, snippetExpander, snippetMatch, snippetMenuVisible, snippetOptions, stagedRoomAttachments, startRecording, stopImageGeneration, stopRecording, submitMessage, suggestRepliesForRoom, suggestedReplies, summaryStatus, systemPrefersDark, themePreference, toggleComposerEmojiPicker, updateEmojiQuery, updateMentionQuery, useSuggestedReply, videoPreviewRef, videoRecordingActive, voiceCaptureStatus, voiceRecordingActive } = useComposer()
   const composeText = useComposeText(composeDraftStore)
   const aiShortcutPrefix = primaryModifierLabel() === '⌘' ? '⌘⇧' : 'Ctrl+Shift'
   useLayoutEffect(() => {
@@ -57,6 +59,13 @@ export const ConversationComposer = memo(function ConversationComposer() {
     if (active && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' })
   }, [mentionActiveIndex, mentionOptions.length])
 
+  // moveAttachment reorders one queued file and announces its new position, since the move buttons alone do not say where it landed.
+  function moveAttachment(index: number, delta: number) {
+    const item = stagedRoomAttachments[index]
+    moveStagedAttachmentItem(item, delta)
+    announce(t('composer.attachmentMoved', { name: item.file.name || t('composer.attachmentFallback'), position: index + delta + 1, total: stagedRoomAttachments.length }))
+  }
+
   return (
     <form className="composer" onSubmit={submitMessage}>
       <input ref={attachmentInputRef} className="visually-hidden" type="file" aria-hidden="true" tabIndex={-1} onChange={handleAttachmentInput} />
@@ -86,12 +95,30 @@ export const ConversationComposer = memo(function ConversationComposer() {
         }}><X size={14} /></button>
       </div>}
       {stagedRoomAttachments.length > 0 && <ul className="composer-staged-attachments" aria-label={t('composer.attachmentsToSend')}>
-        {stagedRoomAttachments.map((item) => (
-          <li key={item.id} className={item.previewURL ? 'is-image' : 'is-file'}>
-            {item.previewURL ? <img src={item.previewURL} alt={t('composer.imagePreviewAlt')} /> : <><Paperclip size={14} /><span>{item.file.name || t('composer.attachmentFallback')}</span></>}
-            <button className="icon-button attachment-remove" type="button" aria-label={t('composer.removeAttachmentNamed', { name: item.file.name || t('composer.attachmentFallback').toLowerCase() })} title={t('composer.removeAttachment')} disabled={busy} onClick={() => removeStagedAttachment(item)}><X size={14} /></button>
-          </li>
-        ))}
+        {stagedRoomAttachments.map((item, index) => {
+          const fallbackName = item.file.name || t('composer.attachmentFallback')
+          const sizeLabel = formatBytes(item.sizeBytes ?? item.file.size)
+          const retryLabel = t('composer.retryAttachmentNamed', { name: fallbackName })
+          return (
+            <li key={item.id} className={item.status ? `is-${item.status}` : undefined} aria-busy={item.status === 'sending' || undefined}>
+              <span className="attachment-thumbnail">{item.previewURL ? <img src={item.previewURL} alt={t('composer.imagePreviewAlt')} /> : <FileText size={19} aria-hidden="true" />}</span>
+              <span className="attachment-copy">{!item.previewURL && <strong title={fallbackName}>{fallbackName}</strong>}<small>{sizeLabel}</small></span>
+              <button className="icon-button attachment-remove" type="button" aria-label={t('composer.removeAttachmentNamed', { name: item.file.name || t('composer.attachmentFallback').toLowerCase() })} title={t('composer.removeAttachment')} disabled={busy} onClick={() => removeStagedAttachment(item)}><X size={14} /></button>
+              <span className="attachment-footer">
+                <span className="attachment-status">
+                  {item.status === 'sending' && <><Loader2 size={12} aria-hidden="true" /><span>{t('composer.attachmentSending')}</span></>}
+                  {item.status === 'failed' && <><CircleAlert size={12} aria-hidden="true" /><span title={item.error} aria-description={item.error}>{t('composer.attachmentFailed')}</span></>}
+                  {item.status === 'sent' && <Check size={14} role="img" aria-label={t('composer.attachmentSent', { name: fallbackName })} />}
+                </span>
+                {item.status === 'failed' && <button className="icon-button attachment-retry" type="button" disabled={busy} aria-label={retryLabel} title={retryLabel} onClick={() => void retryStagedAttachment(item)}><RotateCcw size={14} /></button>}
+                {stagedRoomAttachments.length > 1 && <span className="attachment-order">
+                  <button className="icon-button" type="button" aria-label={t('composer.moveAttachmentEarlier', { name: fallbackName })} title={t('composer.moveAttachmentEarlier', { name: fallbackName })} disabled={busy || index === 0} onClick={() => moveAttachment(index, -1)}><ChevronLeft size={14} /></button>
+                  <button className="icon-button" type="button" aria-label={t('composer.moveAttachmentLater', { name: fallbackName })} title={t('composer.moveAttachmentLater', { name: fallbackName })} disabled={busy || index === stagedRoomAttachments.length - 1} onClick={() => moveAttachment(index, 1)}><ChevronRight size={14} /></button>
+                </span>}
+              </span>
+            </li>
+          )
+        })}
       </ul>}
       <div className="composer-input-wrap">
         <textarea
@@ -252,7 +279,7 @@ function ComposerToolButton({ caption, icon, shortcut, className, ...buttonProps
     <button className={className ? `composer-tool-button ${className}` : 'composer-tool-button'} type="button" {...buttonProps}>
       {icon}
       {shortcut
-        ? <span className="composer-tool-caption-group"><span className="composer-tool-caption">{caption}</span><kbd className="composer-tool-shortcut" aria-hidden="true">{shortcut}</kbd></span>
+        ? <span className="composer-tool-caption-group"><span className="composer-tool-caption">{caption}</span><span className="composer-tool-shortcut" data-shortcut={shortcut} aria-hidden="true" /></span>
         : <span className="composer-tool-caption">{caption}</span>}
     </button>
   )

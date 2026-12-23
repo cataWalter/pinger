@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func resourceIDExists(data []byte, resourceType, resourceID uint32) bool {
@@ -34,7 +36,7 @@ func TestWindowsResourcesMatchNativeIconLoader(test *testing.T) {
 		"386":   pe.IMAGE_FILE_MACHINE_I386,
 	} {
 		test.Run(architecture, func(subtest *testing.T) {
-			output := filepath.Join(subtest.TempDir(), "icon.syso")
+			output := filepath.Join(testfs.TempDir(subtest), "icon.syso")
 			if err := generateWindowsResources(architecture, "../../build/windows/icon.ico", "../../build/windows/pinger.exe.manifest", output); err != nil {
 				subtest.Fatal(err)
 			}
@@ -68,7 +70,7 @@ func TestWindowsResourcesMatchNativeIconLoader(test *testing.T) {
 }
 
 func TestWindowsResourcesRejectUnsupportedArchitecture(test *testing.T) {
-	output := filepath.Join(test.TempDir(), "invalid.syso")
+	output := filepath.Join(testfs.TempDir(test), "invalid.syso")
 	if err := generateWindowsResources("unsupported", "", "", output); err == nil {
 		test.Fatal("unsupported architecture accepted")
 	}

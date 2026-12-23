@@ -223,6 +223,10 @@ describe('room history updates', () => {
     await user.click(await screen.findByRole('button', { name: 'AI chats' }))
 
     fireEvent.contextMenu(await screen.findByRole('button', { name: /Trip plan/ }), { clientX: 48, clientY: 48 })
+    await user.click(await screen.findByRole('menuitem', { name: 'Pin chat' }))
+    await waitFor(() => expect(harness.service.SetBooleanPreference).toHaveBeenCalledWith('ai.local_chat.pinned.chat-1', true))
+
+    fireEvent.contextMenu(await screen.findByRole('button', { name: /Trip plan/ }), { clientX: 48, clientY: 48 })
     await user.click(await screen.findByRole('menuitem', { name: 'Add to Favorites' }))
     await waitFor(() => expect(harness.service.SetBooleanPreference).toHaveBeenCalledWith('ai.local_chat.favorite.chat-1', true))
 

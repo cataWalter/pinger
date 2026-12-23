@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpRight, Bot, CheckCheck, FileText, MessageSquare, Sparkles, Star } from 'lucide-react'
+import { ArrowUpRight, Bot, CheckCheck, FileText, MessageSquare, Pin, Reply, Sparkles, Star } from 'lucide-react'
 import './i18n'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Room } from '../bindings/mychat/desktop/models.js'
@@ -14,7 +14,7 @@ import {
   ROOM_LIST_VIRTUALIZATION_THRESHOLD,
 } from './appConstants'
 import { avatarStyle, Avatar, networkHue } from './avatar'
-import { formatTimeOrDate } from './format'
+import { formatTime, formatTimeOrDate } from './format'
 import { roomActivityAt } from './rooms'
 
 export const LOCAL_AI_ROW_ICONS: Record<LocalAIChatIcon, typeof MessageSquare> = { agent: Bot, chat: MessageSquare, summary: FileText }
@@ -25,6 +25,8 @@ export const RoomButton = memo(function RoomButton({ room, index, active, needsR
   const localAIKind = aiIcon ?? 'chat'
   const RowIcon = LOCAL_AI_ROW_ICONS[localAIKind]
   const hasUnread = room.unread > 0 || room.markedUnread
+  const seenTime = lastMessageByMe && room.preview && room.lastEventSeenAt > 0
+    ? t('workspace.timeline.seenAt', { time: formatTime(room.lastEventSeenAt, use24Hour) }) : ''
   // Rooms without a message time show their sorting time, which the sidebar is already ordered by.
   const activityAt = roomActivityAt(room)
   return (
@@ -33,21 +35,26 @@ export const RoomButton = memo(function RoomButton({ room, index, active, needsR
         ? <span className="room-avatar room-avatar-ai" data-ai-kind={localAIKind} aria-hidden="true"><RowIcon size={14} /></span>
         : <Avatar uri={room.avatar} label={room.name || room.id} className="room-avatar" style={avatarStyle(room.name || room.id)} deferLoad />}
       <span className="room-copy">
-        <span className="room-name">{room.favorite && <Star size={10} fill="currentColor" aria-label={t('roomRow.favorite')} />}<span className="room-name-text">{room.name || room.id}</span>{room.muted && <span className="room-muted-mark" title={t('roomRow.muted')}>{t('roomRow.mutedBadge')}</span>}{showNetwork && room.bridge && <span className="room-network" style={{ '--network-hue': networkHue(room.bridge) } as React.CSSProperties}>{room.bridge}</span>}</span>
+        <span className="room-name">{room.pinned && <Pin size={10} fill="currentColor" role="img" aria-label={t('roomRow.pinned')} />}{room.favorite && <Star size={10} fill="currentColor" role="img" aria-label={t('roomRow.favorite')} />}<span className="room-name-text">{room.name || room.id}</span>{room.muted && <span className="room-muted-mark" title={t('roomRow.muted')}>{t('roomRow.mutedBadge')}</span>}{showNetwork && room.bridge && <span className="room-network" style={{ '--network-hue': networkHue(room.bridge) } as React.CSSProperties}>{room.bridge}</span>}</span>
         <span className="room-preview">
           {aiDraft
             ? <span className="room-preview-text" title={t('roomRow.aiDraft')}><Sparkles size={11} aria-hidden="true" /> {aiDraft}</span>
             : <>
-              {lastMessageByMe && room.preview && (room.lastEventSeenAt > 0
-                ? <span className="room-preview-sent is-seen" role="img" aria-label={t('roomRow.seen')} title={t('roomRow.seen')}><CheckCheck size={11} /></span>
-                : <span className="room-preview-sent" role="img" aria-label={t('roomRow.sentByYou')} title={t('roomRow.sentByYou')}><ArrowUpRight size={11} /></span>)}
-              <span className={`room-preview-text ${room.preview && room.lastEventSender && !lastMessageByMe ? 'is-received' : ''}`}>{room.preview || room.topic}</span>
+              {lastMessageByMe && room.preview && (seenTime
+                ? <span className="room-preview-sent is-seen" role="img" aria-label={t('roomRow.seen')} aria-description={seenTime} title={seenTime}><CheckCheck size={13} aria-hidden="true" /></span>
+                : <span className="room-preview-sent" role="img" aria-label={t('roomRow.sentByYou')} title={t('roomRow.sentByYou')}><ArrowUpRight size={13} aria-hidden="true" /></span>)}
+              <span className="room-preview-copy">
+                <span className={`room-preview-text ${room.preview && room.lastEventSender && !lastMessageByMe ? 'is-received' : ''}`}>{room.preview || room.topic}</span>
+                {seenTime && <span className="room-preview-seen-time" aria-hidden="true">{seenTime}</span>}
+              </span>
             </>}
         </span>
       </span>
       <span className="room-meta">
-        {room.unread > 0 ? <span className="unread-count">{room.unread > 99 ? '99+' : room.unread}</span> : room.markedUnread && <span className="unread-dot" aria-label={t('roomRow.unread')} />}
-        {needsReply && !(showUnreadCounts && room.unread > 0) && <span className="needs-reply-dot" aria-label={t('navigation.needsReply')} title={t('navigation.needsReply')} />}
+        {(needsReply || (showUnreadCounts && hasUnread)) && <span className="room-indicators">
+          {needsReply && <Reply className="needs-reply-dot" size={12} role="img" aria-label={t('navigation.needsReply')} />}
+          {room.unread > 0 ? <span className="unread-count" role="img" aria-label={t('workspace.timeline.newMessage', { count: room.unread })}>{room.unread > 99 ? '99+' : room.unread}</span> : room.markedUnread && <span className="unread-dot" role="img" aria-label={t('roomRow.unread')} />}
+        </span>}
         {activityAt > 0 && <time>{formatTimeOrDate(activityAt, use24Hour)}</time>}
       </span>
     </button>

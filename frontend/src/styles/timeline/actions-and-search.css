@@ -175,11 +175,39 @@
   padding-top: 6px;
 }
 
-.chat-translation-status>p {
-  margin: 0;
-  color: var(--danger);
+.chat-translation-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 7px;
+  color: var(--muted);
   font-size: 0.6875rem;
+}
+
+.chat-translation-progress>p {
+  margin: 0;
   overflow-wrap: anywhere;
+}
+
+.chat-translation-spinner {
+  color: var(--accent-bright);
+  animation: spin 900ms linear infinite;
+}
+
+.chat-translation-bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 999px;
+}
+
+.chat-translation-bar>span {
+  display: block;
+  height: 100%;
+  background: var(--accent-bright);
+  border-radius: inherit;
+  transition: width var(--motion-standard) var(--ease-out);
 }
 
 @media (max-width: 520px) {
@@ -198,10 +226,6 @@
 
   .conversation-actions {
     flex: 0 0 auto;
-  }
-
-  .conversation-actions .icon-button {
-    width: 28px;
   }
 
   .scheduled-notice {

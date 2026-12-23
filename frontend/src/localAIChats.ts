@@ -25,6 +25,7 @@ export const LOCAL_AI_STARTER_PROMPTS = [
 export const LOCAL_AI_TITLE_CHARACTERS = 120
 export const LOCAL_AI_ROOM_PREFIX = 'local-ai:'
 export const LOCAL_AI_FAVORITE_PREFIX = 'ai.local_chat.favorite.'
+export const LOCAL_AI_PINNED_PREFIX = 'ai.local_chat.pinned.'
 export const LOCAL_AI_IN_ALL_CHATS_PREFIX = 'ai.local_chat.in_all.'
 
 export function localAIRoomID(chatID: string) {
@@ -42,6 +43,10 @@ export function localAIChatIDFromRoomID(roomID: string) {
 
 export function localAIFavoritePreference(chatID: string) {
     return `${LOCAL_AI_FAVORITE_PREFIX}${chatID}`
+}
+
+export function localAIPinnedPreference(chatID: string) {
+    return `${LOCAL_AI_PINNED_PREFIX}${chatID}`
 }
 
 export function localAIIncludeInAllPreference(chatID: string) {
@@ -74,7 +79,7 @@ export function cleanLocalAISidebarText(raw: string): string {
 }
 
 // Shapes a private model chat as a chat-list row. Local rows have no account, read state, or Matrix event.
-export function localAIChatToRoom(chat: LocalAIChatSummary, favorite: boolean): Room {
+export function localAIChatToRoom(chat: LocalAIChatSummary, favorite: boolean, pinned = false): Room {
     const cleanTitle = cleanLocalAISidebarText(chat.title || '')
     const cleanPreview = cleanLocalAISidebarText(chat.preview || '')
     return {
@@ -85,6 +90,7 @@ export function localAIChatToRoom(chat: LocalAIChatSummary, favorite: boolean): 
         preview: cleanPreview,
         lastSeen: chat.updatedAt,
         direct: false,
+        pinned,
         favorite,
         muted: false,
         unread: 0,

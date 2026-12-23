@@ -2,11 +2,11 @@ import { useEffect } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { MAX_AGENT_COLLECTION_LENGTH, serializeChatAgents, type ChatAgentProfile } from './aiPrompts'
 import { runWithViewTransition } from './viewTransition'
-import { newestPersistentMessage, firstUnreadMessageID, describeError } from './appShared'
+import { newestPersistentMessage, describeError } from './appShared'
 import type { useMediaGalleryState } from './useMediaGalleryState'
 
 export function useMessageSearch(app: ReturnType<typeof useMediaGalleryState>) {
-  const { activeAccountID, activeUnreadMarker, currentUserIDRef, historyRoomIDRef, lastReadEventByRoom, loadingHistory, localAIAgents, messages, roomSelectionAnchorRef, selectedRoom, selectedRoomID, setError, setHistoryPageRevision, setPreferenceRef, setSearchOpen, setSelectedRoomIDs, setSnapshot, setUnreadMarker, snapshot, timelineRef, unreadMarkerID, unreadMarkerSeen, unreadObserverRef, visibleMessages, workspaceGenerationRef } = app
+  const { activeAccountID, historyRoomIDRef, lastReadEventByRoom, loadingHistory, localAIAgents, messages, roomSelectionAnchorRef, selectedRoom, selectedRoomID, setError, setHistoryPageRevision, setPreferenceRef, setSearchOpen, setSelectedRoomIDs, setSnapshot, setUnreadMarker, snapshot, timelineRef, unreadMarkerID, unreadMarkerSeen, unreadObserverRef, workspaceGenerationRef } = app
 
   useEffect(() => {
     if (!selectedRoomID || loadingHistory || historyRoomIDRef.current !== selectedRoomID) return
@@ -32,13 +32,6 @@ export function useMessageSearch(app: ReturnType<typeof useMediaGalleryState>) {
         setError(describeError(readError))
       })
   }, [activeAccountID, historyRoomIDRef, loadingHistory, messages, selectedRoom?.lastEventId, selectedRoom?.mentions, selectedRoom?.unread, selectedRoomID, lastReadEventByRoom, setError, setSnapshot, workspaceGenerationRef])
-
-  useEffect(() => {
-    if (!activeUnreadMarker || activeUnreadMarker.messageID) return
-    if (loadingHistory || historyRoomIDRef.current !== selectedRoomID || visibleMessages.length === 0) return
-    const messageID = firstUnreadMessageID(visibleMessages, activeUnreadMarker.count, currentUserIDRef.current)
-    setUnreadMarker(messageID ? { ...activeUnreadMarker, messageID } : null)
-  }, [activeUnreadMarker, historyRoomIDRef, loadingHistory, selectedRoomID, visibleMessages, currentUserIDRef, setUnreadMarker])
 
   // The jump pill shows only while the divider is out of view; seeing it once hides the pill for good.
   useEffect(() => {
@@ -67,7 +60,7 @@ export function useMessageSearch(app: ReturnType<typeof useMediaGalleryState>) {
 
   async function setPreference(key: string, value: boolean | string) {
     const previous = snapshot?.preferences?.[key]
-    const roomPreference = /^room\.(favorite|muted)\.(.+)$/.exec(key)
+    const roomPreference = /^room\.(pinned|favorite|muted)\.(.+)$/.exec(key)
     setSnapshot((current) => {
       if (!current) return current
       const rooms = roomPreference && typeof value === 'boolean'

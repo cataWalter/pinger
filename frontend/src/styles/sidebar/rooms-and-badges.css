@@ -39,7 +39,7 @@
   color: var(--sidebar-ink);
 }
 
-.unread-dot, .needs-reply-dot {
+.unread-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -47,7 +47,7 @@
   box-shadow: 0 0 0 3px var(--signal-soft);
 }
 
-.room-button.is-active .unread-dot, .room-button.is-active .needs-reply-dot {
+.room-button.is-active .unread-dot {
   background: var(--signal);
   box-shadow: 0 0 0 3px var(--signal-soft);
 }
@@ -207,15 +207,4 @@
 .room-search>button:hover {
   color: var(--sidebar-ink);
   background: var(--sidebar-active);
-}
-
-.room-search-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  margin: 0 10px 6px;
-  color: var(--sidebar-muted);
-  font-size: 0.6875rem;
-  line-height: 1.3;
 }

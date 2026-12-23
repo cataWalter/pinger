@@ -128,7 +128,7 @@ describe('room history updates', () => {
     render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
 
-    await user.click(await screen.findByRole('button', { name: 'Add 👍 reaction' }))
+    await user.click(await screen.findByRole('button', { name: '👍 1' }))
     await waitFor(() => expect(harness.service.React).toHaveBeenCalledWith(room.id, '$latest', '👍'))
     expect(harness.service.RemoveReaction).not.toHaveBeenCalled()
   })
@@ -146,7 +146,7 @@ describe('room history updates', () => {
     render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
 
-    const chip = await screen.findByRole('button', { name: 'Add 👍 reaction' })
+    const chip = await screen.findByRole('button', { name: '👍 1' })
     await user.click(chip)
     await user.click(chip)
     expect(harness.service.React).toHaveBeenCalledTimes(1)
@@ -167,9 +167,9 @@ describe('room history updates', () => {
     render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
 
-    await user.click(await screen.findByRole('button', { name: 'Add 👍 reaction' }))
+    await user.click(await screen.findByRole('button', { name: '👍 1' }))
     expect((await screen.findByRole('alert')).textContent).toContain('reaction rejected by server')
-    await user.click(await screen.findByRole('button', { name: 'Add 👍 reaction' }))
+    await user.click(await screen.findByRole('button', { name: '👍 1' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     expect(harness.service.React).toHaveBeenCalledTimes(2)
   })

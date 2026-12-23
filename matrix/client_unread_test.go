@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestNewestReadTargetEventIDFallsBackWithoutServerEvents(t *testing.T) {
@@ -52,7 +54,7 @@ func TestUnreadMessageCountUsesNotificationFallbackWithoutDoubleCounting(t *test
 }
 
 func TestUnreadReactionCountsExcludeReadAndRedactedEvents(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -112,7 +114,7 @@ func TestUnreadReactionCountsExcludeReadAndRedactedEvents(t *testing.T) {
 }
 
 func TestApplySyncUsesDirectRoomMemberAvatar(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -158,7 +160,7 @@ func TestApplySyncUsesDirectRoomMemberAvatar(t *testing.T) {
 }
 
 func TestEnrichOwnMessageUsesRoomMemberAvatar(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

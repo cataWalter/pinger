@@ -45,9 +45,11 @@ export function RoomLanguageMenu({ learningLanguage, explanationLanguage, learni
     }
   }, [open, setOpen])
 
+  const hasCustomLanguage = Boolean(learningLanguage || explanationLanguage)
+
   return <div className="conversation-language-control" ref={rootRef}>
     {showTrigger && <IconTooltip label="Chat languages">
-      <button ref={triggerRef} className="icon-button" type="button" aria-label="Chat languages" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button ref={triggerRef} className={hasCustomLanguage ? 'icon-button is-active' : 'icon-button'} type="button" aria-label="Chat languages" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Languages size={16} aria-hidden="true" />
       </button>
     </IconTooltip>}

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 type recordedNotification struct {
@@ -62,6 +64,7 @@ var _ notifications.Notifier = (*recordingNotifier)(nil)
 func TestMapRoomsWithPreferences(t *testing.T) {
 	rooms := []matrix.Room{{ID: "!room:example.org", Name: "General"}}
 	preferences := map[string]any{
+		"room.pinned.!room:example.org":   true,
 		"room.favorite.!room:example.org": true,
 		"room.muted.!room:example.org":    true,
 	}
@@ -70,7 +73,7 @@ func TestMapRoomsWithPreferences(t *testing.T) {
 	if len(mapped) != 1 {
 		t.Fatalf("mapped room count = %d, want 1", len(mapped))
 	}
-	if !mapped[0].Favorite || !mapped[0].Muted {
+	if !mapped[0].Pinned || !mapped[0].Favorite || !mapped[0].Muted {
 		t.Fatalf("room preferences were not mapped: %+v", mapped[0])
 	}
 	if rooms[0].Favorite || rooms[0].Muted {
@@ -100,7 +103,7 @@ func TestMapUpdateFiltersNotificationsByPreferences(t *testing.T) {
 }
 
 func TestReadDroppedAttachment(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "shared image.png")
+	path := filepath.Join(testfs.TempDir(t), "shared image.png")
 	want := []byte("image data")
 	if err := os.WriteFile(path, want, 0o600); err != nil {
 		t.Fatal(err)
@@ -119,7 +122,7 @@ func TestReadDroppedAttachment(t *testing.T) {
 }
 
 func TestReadDroppedFilesKeepsReadableFilesAndJoinsErrors(t *testing.T) {
-	dir := t.TempDir()
+	dir := testfs.TempDir(t)
 	path := filepath.Join(dir, "notes.txt")
 	if err := os.WriteFile(path, []byte("hello"), 0o600); err != nil {
 		t.Fatal(err)
@@ -135,7 +138,7 @@ func TestReadDroppedFilesKeepsReadableFilesAndJoinsErrors(t *testing.T) {
 }
 
 func TestReadDroppedAttachmentRejectsOversizedFiles(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "large.bin")
+	path := filepath.Join(testfs.TempDir(t), "large.bin")
 	file, err := os.Create(path)
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +158,7 @@ func TestReadDroppedAttachmentRejectsOversizedFiles(t *testing.T) {
 }
 
 func TestReadDroppedAttachmentRejectsDirectories(t *testing.T) {
-	_, _, err := readDroppedAttachment(t.TempDir())
+	_, _, err := readDroppedAttachment(testfs.TempDir(t))
 	if err == nil || !strings.Contains(err.Error(), "regular file") {
 		t.Fatalf("error = %v, want regular file error", err)
 	}

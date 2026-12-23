@@ -328,7 +328,7 @@ describe('room history updates', () => {
     render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
 
-    const chip = await screen.findByRole('button', { name: 'Remove 👍 reaction' })
+    const chip = await screen.findByRole('button', { name: '👍 1' })
     expect(chip.getAttribute('aria-pressed')).toBe('true')
     await user.click(chip)
     await waitFor(() => expect(harness.service.RemoveReaction).toHaveBeenCalledWith(room.id, '$latest', '👍'))

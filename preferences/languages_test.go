@@ -8,11 +8,13 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func openLanguageTestStore(t *testing.T) *Store {
 	t.Helper()
-	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	store, err := open(filepath.Join(testfs.TempDir(t), "preferences.db"), 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}

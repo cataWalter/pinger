@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestValidateLocalAIAgents(t *testing.T) {
@@ -110,7 +112,7 @@ func TestValidateRoomAIAgents(t *testing.T) {
 }
 
 func TestStorePersistsAndScopesValues(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "preferences.db")
+	path := filepath.Join(testfs.TempDir(t), "preferences.db")
 	store, err := open(path, 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
@@ -154,7 +156,7 @@ func TestStorePersistsAndScopesValues(t *testing.T) {
 }
 
 func TestDeleteRetiredRemovesRemovedFeatureKeys(t *testing.T) {
-	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	store, err := open(filepath.Join(testfs.TempDir(t), "preferences.db"), 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +225,7 @@ func TestDeleteRetiredRemovesRemovedFeatureKeys(t *testing.T) {
 }
 
 func TestDeleteAccountsExceptKeepsOnlySurvivorPreferences(t *testing.T) {
-	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	store, err := open(filepath.Join(testfs.TempDir(t), "preferences.db"), 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +278,7 @@ func TestDeleteAccountsExceptKeepsOnlySurvivorPreferences(t *testing.T) {
 }
 
 func TestPromoteAccountReplacesDestinationPreferencesOnce(t *testing.T) {
-	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	store, err := open(filepath.Join(testfs.TempDir(t), "preferences.db"), 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +329,7 @@ func TestPromoteAccountReplacesDestinationPreferencesOnce(t *testing.T) {
 }
 
 func TestPromoteAccountClearsDestinationWhenSourceIsEmpty(t *testing.T) {
-	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	store, err := open(filepath.Join(testfs.TempDir(t), "preferences.db"), 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +346,7 @@ func TestPromoteAccountClearsDestinationWhenSourceIsEmpty(t *testing.T) {
 }
 
 func TestStorePublishesChanges(t *testing.T) {
-	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	store, err := open(filepath.Join(testfs.TempDir(t), "preferences.db"), 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -365,7 +367,7 @@ func TestStorePublishesChanges(t *testing.T) {
 }
 
 func TestStoreSkipsUnchangedValue(t *testing.T) {
-	store, err := open(filepath.Join(t.TempDir(), "preferences.db"), 5*time.Millisecond)
+	store, err := open(filepath.Join(testfs.TempDir(t), "preferences.db"), 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}

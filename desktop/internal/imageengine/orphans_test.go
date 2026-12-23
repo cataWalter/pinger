@@ -5,10 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestReapOrphanedImageEngineRemovesRecordWithoutKillingMismatchedProcess(t *testing.T) {
-	path := filepath.Join(t.TempDir(), imageEngineRecordFile)
+	path := filepath.Join(testfs.TempDir(t), imageEngineRecordFile)
 	record := imageEngineRecord{PID: os.Getpid(), Binary: "/nonexistent/sd-server", Owner: 0}
 	data, err := json.Marshal(record)
 	if err != nil {
@@ -26,7 +28,7 @@ func TestReapOrphanedImageEngineRemovesRecordWithoutKillingMismatchedProcess(t *
 }
 
 func TestReapOrphanedImageEngineKeepsRecordOwnedByLiveInstance(t *testing.T) {
-	path := filepath.Join(t.TempDir(), imageEngineRecordFile)
+	path := filepath.Join(testfs.TempDir(t), imageEngineRecordFile)
 	record := imageEngineRecord{PID: os.Getpid(), Binary: "/nonexistent/sd-server", Owner: os.Getppid()}
 	data, err := json.Marshal(record)
 	if err != nil {

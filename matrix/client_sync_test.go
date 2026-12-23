@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 // A freshly sent own message can arrive in `events` before it has a timeline
@@ -106,7 +108,7 @@ func TestApplySyncSetsLastEventSenderWithLastEventID(t *testing.T) {
 // Timeline.Get is newest first. The decryption refresh must pick the newest
 // message in the window, not the oldest one.
 func TestRefreshRoomFromTimelineUsesNewestMessageSender(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

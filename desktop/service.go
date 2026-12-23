@@ -57,7 +57,8 @@ type AppService struct {
 	aiHealth               aiHealthTracker
 	imageEngine            imageengine.Engine
 	workers                sync.WaitGroup
-	smokeSnapshot          chan struct{}
+	smokeSnapshot          chan error
+	nativeE2ESent          atomic.Bool
 	chatExportMu           sync.Mutex
 	chatExportCancel       context.CancelFunc
 
@@ -104,6 +105,7 @@ type Room struct {
 	Preview         string `json:"preview"`
 	LastSeen        int64  `json:"lastSeen"`
 	Direct          bool   `json:"direct"`
+	Pinned          bool   `json:"pinned"`
 	Favorite        bool   `json:"favorite"`
 	Muted           bool   `json:"muted"`
 	Unread          int    `json:"unread"`

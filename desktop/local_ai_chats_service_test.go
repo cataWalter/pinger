@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestValidateLocalAIChatMessageInput(t *testing.T) {
@@ -72,7 +74,7 @@ func TestLocalAIChatTitleDerivation(t *testing.T) {
 func TestLocalAIChatStoreClosesOnServiceShutdown(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	service := &AppService{ctx: ctx, cancel: cancel, dataDir: t.TempDir()}
+	service := &AppService{ctx: ctx, cancel: cancel, dataDir: testfs.TempDir(t)}
 	store, err := service.localAIChatStoreForUse()
 	if err != nil {
 		t.Fatalf("open local AI store: %v", err)
@@ -88,7 +90,7 @@ func TestLocalAIChatStoreClosesOnServiceShutdown(t *testing.T) {
 }
 
 func TestLocalAIChatServiceRoundTrip(t *testing.T) {
-	service := &AppService{dataDir: t.TempDir()}
+	service := &AppService{dataDir: testfs.TempDir(t)}
 	t.Cleanup(service.closeLocalAIChatStore)
 
 	chat, err := service.CreateLocalAIChat("  agent-1 ", "")
@@ -145,7 +147,7 @@ func TestLocalAIChatServiceRoundTrip(t *testing.T) {
 }
 
 func TestLocalAIChatServiceFolders(t *testing.T) {
-	service := &AppService{dataDir: t.TempDir()}
+	service := &AppService{dataDir: testfs.TempDir(t)}
 	t.Cleanup(service.closeLocalAIChatStore)
 	chat, err := service.CreateLocalAIChat("", "")
 	if err != nil {
@@ -216,7 +218,7 @@ func TestLocalAIChatServiceFolders(t *testing.T) {
 }
 
 func TestLocalAIChatServiceRejectsInvalidFolderInput(t *testing.T) {
-	service := &AppService{dataDir: t.TempDir()}
+	service := &AppService{dataDir: testfs.TempDir(t)}
 	t.Cleanup(service.closeLocalAIChatStore)
 	chat, err := service.CreateLocalAIChat("", "")
 	if err != nil {
@@ -246,7 +248,7 @@ func TestLocalAIChatServiceRejectsInvalidFolderInput(t *testing.T) {
 }
 
 func TestLocalAIChatServiceRejectsInvalidInput(t *testing.T) {
-	service := &AppService{dataDir: t.TempDir()}
+	service := &AppService{dataDir: testfs.TempDir(t)}
 	t.Cleanup(service.closeLocalAIChatStore)
 	chat, err := service.CreateLocalAIChat("", "")
 	if err != nil {

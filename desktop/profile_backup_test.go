@@ -10,10 +10,12 @@ import (
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
+
+	"mychat/internal/testfs"
 )
 
 func TestProfileBackupSnapshotsDatabasesMediaAndBrowserStorage(t *testing.T) {
-	root := t.TempDir()
+	root := testfs.TempDir(t)
 	dataDir := filepath.Join(root, "profile")
 	mediaDir := filepath.Join(root, "media")
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
@@ -119,7 +121,7 @@ func TestStageProfileRestoreRejectsUnsafeEntries(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir()
+			root := testfs.TempDir(t)
 			archivePath := filepath.Join(root, "unsafe.zip")
 			file, err := os.Create(filepath.Clean(archivePath))
 			if err != nil {
@@ -235,7 +237,7 @@ func TestFinishProfileRestoreKeepsRestoredData(t *testing.T) {
 
 func createProfileRestoreFixture(t *testing.T) (string, string, profileRestoreMarker) {
 	t.Helper()
-	root := t.TempDir()
+	root := testfs.TempDir(t)
 	dataDir, mediaDir := filepath.Join(root, "profile"), filepath.Join(root, "media")
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		t.Fatal(err)

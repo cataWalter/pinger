@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestNotificationAttachmentsPreserveAvatars(t *testing.T) {
@@ -44,7 +46,7 @@ func TestNotificationAttachmentsPreserveAvatars(t *testing.T) {
 }
 
 func TestNotificationIconCachePreservesPreviouslyDeliveredArtwork(t *testing.T) {
-	directory := filepath.Join(t.TempDir(), "icons")
+	directory := filepath.Join(testfs.TempDir(t), "icons")
 	first := []byte("first application artwork")
 	second := []byte("updated application artwork")
 	firstPath, err := cacheNotificationIcon(directory, first)

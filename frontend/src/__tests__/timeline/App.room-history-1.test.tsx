@@ -170,7 +170,7 @@ describe('room history updates', () => {
     expect(within(roomControls).getByRole('button', { name: 'Search messages' })).toBeTruthy()
     expect(within(roomControls).getByRole('button', { name: 'Room actions' })).toBeTruthy()
     expect(within(roomControls).getByRole('button', { name: 'Room details' }).parentElement?.getAttribute('data-tooltip')).toBe('Room details')
-    expect((await screen.findByRole('button', { name: 'Add 👍 reaction' }) as HTMLButtonElement).title).toBe('Add 👍 reaction')
+    expect((await screen.findByRole('button', { name: '👍 1' }) as HTMLButtonElement).title).toBe('Add 👍 reaction')
     openMessageMenu(container)
     expect((await screen.findByRole('menuitem', { name: 'Copy message' }) as HTMLButtonElement).title).toBe('Copy message')
   })
@@ -179,6 +179,7 @@ describe('room history updates', () => {
     const seenAt = new Date(2026, 9, 20, 16, 40).getTime()
     harness.service.Snapshot.mockResolvedValue({
       ...snapshot,
+      rooms: [{ ...room, preview: 'heyyyy', lastEventId: '$seen', lastEventSender: snapshot.profile.userId, lastEventSeenAt: seenAt }],
       preferences: { 'appearance.time_24_hour': true },
     })
     harness.service.History.mockResolvedValue({
@@ -187,15 +188,15 @@ describe('room history updates', () => {
         sender: snapshot.profile.userId,
         senderName: snapshot.profile.displayName,
         own: true,
-        seenAt,
       }],
       before: 0,
       hasMore: false,
     })
     const { container } = render(<App />)
 
-    expect(await screen.findByText('Seen at 16:40')).toBeTruthy()
-    expect(container.querySelector('[data-event-id="$seen"] .message-seen-status')?.textContent).toContain('Seen at 16:40')
+    const seenIcon = await screen.findByRole('img', { name: 'Seen' })
+    expect(seenIcon.getAttribute('aria-description')).toBe('Seen at 16:40')
+    await waitFor(() => expect(container.querySelector('[data-event-id="$seen"] .message-seen-status')?.textContent).toContain('Seen at 16:40'))
   })
 
   it('does not rerender timeline messages while typing in the composer', async () => {

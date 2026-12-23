@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AppService } from '../bindings/mychat/desktop'
+import './i18n'
 import type { AIFeatureDefault } from '../bindings/mychat/desktop/models.js'
 import {
   AI_FEATURE_SPECS,
@@ -32,16 +34,16 @@ type PromptGroup = {
 }
 
 // Feature ids listed here appear under their group title; any other feature appears under Other.
-const PROMPT_GROUPS: { title: string, ids: string[] }[] = [
-  { title: 'Writing and assistants', ids: ['ask_ai', 'local_chat', 'agent', 'draft_reply', 'continue_conversation', 'rewrite', 'shorten', 'suggested_replies', 'improve_draft'] },
-  { title: 'Translation and understanding', ids: ['explain', 'summarize', 'topics', 'conversation_analysis', 'language_tutor'] },
+const PROMPT_GROUPS: { titleKey: string, ids: string[] }[] = [
+  { titleKey: 'aiPanels.prompts.writing', ids: ['ask_ai', 'local_chat', 'agent', 'draft_reply', 'continue_conversation', 'rewrite', 'shorten', 'suggested_replies', 'improve_draft'] },
+  { titleKey: 'aiPanels.prompts.understanding', ids: ['explain', 'summarize', 'topics', 'conversation_analysis', 'language_tutor'] },
 ]
 
 function groupPromptCards(cards: PromptCard[]): PromptGroup[] {
   const byID = new Map(cards.map((card) => [card.id, card]))
   const placed = new Set<string>()
   const groups = PROMPT_GROUPS.map((group) => ({
-    title: group.title,
+    title: group.titleKey,
     cards: group.ids.flatMap((id) => {
       const card = byID.get(id)
       if (!card) return []
@@ -49,7 +51,7 @@ function groupPromptCards(cards: PromptCard[]): PromptGroup[] {
       return [card]
     }),
   }))
-  groups.push({ title: 'Other', cards: cards.filter((card) => !placed.has(card.id)) })
+  groups.push({ title: 'aiPanels.prompts.other', cards: cards.filter((card) => !placed.has(card.id)) })
   return groups.filter((group) => group.cards.length > 0)
 }
 
@@ -64,6 +66,7 @@ function AIPromptCard({ card, tuning, onSave }: {
   tuning: AIFeatureTuning
   onSave: SaveSetting
 }) {
+  const { t } = useTranslation()
   const { prompt: savedPrompt, temperature: savedTemperature, maxTokens: savedMaxTokens } = tuning
   const [draft, setDraft] = useState<AIFeatureDraft>(() => aiFeatureDraftFromTuning(tuning))
   const [error, setError] = useState('')
@@ -99,7 +102,7 @@ function AIPromptCard({ card, tuning, onSave }: {
       if (!saved) break
     }
     setBusy(false)
-    setStatus(saved ? 'Saved. New requests use these settings.' : 'Not saved. Check the value and try again.')
+    setStatus(t(saved ? 'aiPanels.prompts.saved' : 'aiPanels.prompts.notSaved'))
   }
 
   async function resetCard() {
@@ -112,20 +115,20 @@ function AIPromptCard({ card, tuning, onSave }: {
     }
     setBusy(false)
     setDraft(aiFeatureDraftFromTuning(card.defaults))
-    setStatus(saved ? 'Restored the default.' : 'Not restored. Try again.')
+    setStatus(t(saved ? 'aiPanels.prompts.restored' : 'aiPanels.prompts.notRestored'))
   }
 
   return (
     <details className="ai-prompt-card" data-ai-feature={card.id}>
       <summary>
         <span className="ai-prompt-card-title">{card.label}</span>
-        {customized && <span className="ai-prompt-card-badge">Customized</span>}
+        {customized && <span className="ai-prompt-card-badge">{t('aiPanels.prompts.customized')}</span>}
       </summary>
       <form className="ai-prompt-card-body" noValidate onSubmit={(event) => void saveCard(event)}>
         <p className="settings-note">{card.description}</p>
-        {card.placeholders.length > 0 && <p className="settings-note">Placeholders: {card.placeholders.join(', ')}</p>}
+        {card.placeholders.length > 0 && <p className="settings-note">{t('aiPanels.prompts.placeholders', { items: card.placeholders.join(', ') })}</p>}
         <label>
-          <span>Instructions</span>
+          <span>{t('aiPanels.prompts.instructions')}</span>
           <textarea
             rows={5}
             spellCheck={false}
@@ -139,36 +142,36 @@ function AIPromptCard({ card, tuning, onSave }: {
         </label>
         <div className="ai-prompt-card-numbers">
           <label>
-            <span>Temperature</span>
+            <span>{t('aiPanels.prompts.temperature')}</span>
             <input
               type="number"
               min={AI_TEMPERATURE_MIN}
               max={AI_TEMPERATURE_MAX}
               step={0.05}
               value={draft.temperature}
-              placeholder={`Default ${card.defaults.temperature}`}
+              placeholder={t('aiPanels.prompts.defaultValue', { value: card.defaults.temperature })}
               onChange={(event) => updateDraft('temperature', event.target.value)}
             />
           </label>
           <label>
-            <span>Max tokens</span>
+            <span>{t('aiPanels.prompts.maxTokens')}</span>
             <input
               type="number"
               min={0}
               max={AI_MAX_TOKENS_LIMIT}
               step={1}
               value={draft.maxTokens}
-              placeholder={card.defaults.maxTokens > 0 ? `Default ${card.defaults.maxTokens}` : 'No limit'}
+              placeholder={card.defaults.maxTokens > 0 ? t('aiPanels.prompts.defaultValue', { value: card.defaults.maxTokens }) : t('aiPanels.prompts.noLimit')}
               onChange={(event) => updateDraft('maxTokens', event.target.value)}
             />
           </label>
         </div>
-        <p className="settings-note">Blank restores the default for that field. Temperature ranges from {AI_TEMPERATURE_MIN} to {AI_TEMPERATURE_MAX}; max tokens up to {AI_MAX_TOKENS_LIMIT}.</p>
-        {card.fixedRules && <p className="settings-note ai-prompt-fixed-rules">Always added and not editable: {card.fixedRules}</p>}
+        <p className="settings-note">{t('aiPanels.prompts.blankHelp', { minimum: AI_TEMPERATURE_MIN, maximum: AI_TEMPERATURE_MAX, limit: AI_MAX_TOKENS_LIMIT })}</p>
+        {card.fixedRules && <p className="settings-note ai-prompt-fixed-rules">{t('aiPanels.prompts.fixedRules', { rules: card.fixedRules })}</p>}
         {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
         <div className="ai-settings-actions">
-          <button className="settings-command" type="submit" disabled={busy}>Save</button>
-          <button className="settings-command" type="button" disabled={busy} onClick={() => void resetCard()}>Reset to default</button>
+          <button className="settings-command" type="submit" disabled={busy}>{t('aiPanels.prompts.save')}</button>
+          <button className="settings-command" type="button" disabled={busy} onClick={() => void resetCard()}>{t('aiPanels.prompts.reset')}</button>
         </div>
         {status && <p className="settings-note" role="status">{status}</p>}
       </form>
@@ -180,6 +183,7 @@ export function AIPromptSettings({ preferences, onSave }: {
   preferences: Readonly<Record<string, unknown>>
   onSave: SaveSetting
 }) {
+  const { t } = useTranslation()
   const [backendDefaults, setBackendDefaults] = useState<AIFeatureDefault[] | null>(null)
   const [loadError, setLoadError] = useState('')
 
@@ -202,8 +206,8 @@ export function AIPromptSettings({ preferences, onSave }: {
   const cards = useMemo<PromptCard[]>(() => [
     ...AI_FEATURE_SPECS.map((spec) => ({
       id: spec.id,
-      label: spec.label,
-      description: spec.description,
+      label: t(`aiPanels.features.${spec.id}.label`, { defaultValue: spec.label }),
+      description: t(`aiPanels.features.${spec.id}.description`, { defaultValue: spec.description }),
       placeholders: spec.placeholders,
       fixedRules: spec.fixedRules,
       defaults: { prompt: spec.prompt, temperature: spec.temperature, maxTokens: spec.maxTokens },
@@ -216,19 +220,19 @@ export function AIPromptSettings({ preferences, onSave }: {
       fixedRules: '',
       defaults: { prompt: item.prompt, temperature: item.temperature, maxTokens: item.maxTokens },
     })),
-  ], [backendDefaults])
+  ], [backendDefaults, t])
 
   const groups = useMemo(() => groupPromptCards(cards), [cards])
 
   return (
-    <section className="ai-prompts-settings" aria-label="AI prompts and tuning">
-      <h4>AI prompts and tuning</h4>
-      <p className="settings-note">Change the instructions, temperature, and token limit for each AI feature. Changes apply to the next request. Fixed rules are always added, so output formats and protection for untrusted chat text stay in place.</p>
-      {backendDefaults === null && !loadError && <p className="settings-note" role="status">Loading local assistant features…</p>}
-      {loadError && <ErrorNotice message={`Local assistant features could not be loaded: ${loadError}`} />}
+    <section className="ai-prompts-settings" aria-label={t('aiPanels.prompts.label')}>
+      <h4>{t('aiPanels.prompts.title')}</h4>
+      <p className="settings-note">{t('aiPanels.prompts.note')}</p>
+      {backendDefaults === null && !loadError && <p className="settings-note" role="status">{t('aiPanels.prompts.loading')}</p>}
+      {loadError && <ErrorNotice message={t('aiPanels.prompts.loadError', { error: loadError })} />}
       {groups.map((group) => (
         <div className="ai-prompt-group" key={group.title}>
-          <h5>{group.title}</h5>
+          <h5>{t(group.title)}</h5>
           {group.cards.map((card) => (
             <AIPromptCard
               key={card.id}

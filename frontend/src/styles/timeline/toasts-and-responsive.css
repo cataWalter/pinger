@@ -38,12 +38,8 @@
   }
 
   .conversation-actions {
-    gap: 2px;
-  }
-
-  .conversation-actions .icon-button {
-    width: 29px;
-    height: 31px;
+    gap: 1px;
+    padding: 2px;
   }
 
   .timeline {

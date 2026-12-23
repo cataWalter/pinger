@@ -11,10 +11,12 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestPreviewFromHistoryReadsOnlyWithinBudget(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -146,7 +148,7 @@ func TestApplyRoomPreviewKeepsSortingAndSetsLastSender(t *testing.T) {
 }
 
 func TestFillMissingPreviewsRestoresStoredMessagesWithoutNetwork(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

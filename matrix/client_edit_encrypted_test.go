@@ -11,10 +11,12 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func TestPopulateEditHistoriesUsesDecryptedLocalEdit(t *testing.T) {
-	databasePath := filepath.Join(t.TempDir(), "profile", "matrix.db")
+	databasePath := filepath.Join(testfs.TempDir(t), "profile", "matrix.db")
 	client, err := New(databasePath)
 	if err != nil {
 		t.Fatalf("create client: %v", err)
@@ -77,7 +79,7 @@ func TestPopulateEditHistoriesUsesDecryptedLocalEdit(t *testing.T) {
 }
 
 func TestHistoryPageShowsDecryptedLocalEdit(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -141,7 +143,7 @@ func TestHistoryPageShowsDecryptedLocalEdit(t *testing.T) {
 }
 
 func TestPopulateEditHistoriesAppliesEditToDecryptedMegolmMessage(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

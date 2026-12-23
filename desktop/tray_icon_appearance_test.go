@@ -4,10 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/color"
-	"image/draw"
 	"image/png"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -53,27 +50,6 @@ func TestMacOSTrayIconsAreCompactTemplates(t *testing.T) {
 			badge := color.NRGBAModel.Convert(icon.At(35, 9)).(color.NRGBA)
 			if (name == "unread" && badge.A != 255) || (name == "normal" && badge.A != 0) {
 				t.Fatalf("%s badge pixel = %+v", name, badge)
-			}
-			if directory := os.Getenv("PINGER_TRAY_PREVIEW_DIR"); directory != "" {
-				if err := os.MkdirAll(directory, 0o700); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(directory, "pinger-tray-"+name+".png"), data, 0o600); err != nil {
-					t.Fatal(err)
-				}
-				preview := image.NewNRGBA(image.Rect(0, 0, 132, 64))
-				for index, background := range []color.NRGBA{{R: 248, G: 248, B: 248, A: 255}, {R: 32, G: 32, B: 32, A: 255}} {
-					offset := index * 66
-					tint := color.NRGBA{A: 255}
-					if index == 1 {
-						tint = color.NRGBA{R: 245, G: 245, B: 245, A: 255}
-					}
-					draw.Draw(preview, image.Rect(offset, 0, offset+66, 64), image.NewUniform(background), image.Point{}, draw.Src)
-					draw.DrawMask(preview, image.Rect(offset+11, 10, offset+55, 54), image.NewUniform(tint), image.Point{}, icon, image.Point{}, draw.Over)
-				}
-				if err := os.WriteFile(filepath.Join(directory, "pinger-tray-"+name+"-preview.png"), encodeTrayIcon(preview), 0o600); err != nil {
-					t.Fatal(err)
-				}
 			}
 		})
 	}

@@ -65,6 +65,10 @@
   outline-offset: 2px;
 }
 
+.unread-jump-pill[aria-busy='true'] {
+  cursor: progress;
+}
+
 .unread-jump-anchor, .timeline-jump-anchor {
   position: relative;
   z-index: 4;

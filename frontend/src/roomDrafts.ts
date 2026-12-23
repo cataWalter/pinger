@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 export const ROOM_DRAFTS_STORAGE_KEY = 'pinger.room-drafts.v1'
 export const MAX_STORED_DRAFTS = 100
 export const MAX_STORED_DRAFT_LENGTH = 8_000
-const DRAFT_SAVE_DELAY_MS = 400
+const DRAFT_SAVE_DELAY_MS = 2000
 
 export interface RoomDraftEntry {
   text: string

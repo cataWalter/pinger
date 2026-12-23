@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestMessageFromEventIncludesEditRedactionAndDecryptionStatus(t *testing.T) {
@@ -55,7 +57,7 @@ func TestMessageFromEventIncludesEditRedactionAndDecryptionStatus(t *testing.T) 
 }
 
 func TestPopulateEditHistoriesReturnsPersistedPreviousVersions(t *testing.T) {
-	databasePath := filepath.Join(t.TempDir(), "profile", "matrix.db")
+	databasePath := filepath.Join(testfs.TempDir(t), "profile", "matrix.db")
 	client, err := New(databasePath)
 	if err != nil {
 		t.Fatalf("create client: %v", err)

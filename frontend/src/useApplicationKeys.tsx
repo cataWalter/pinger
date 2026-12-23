@@ -1,6 +1,6 @@
 import { type KeyboardEvent } from 'react'
 import { hasOpenDialog } from './DialogSurface'
-import { localAIIncludeInAllPreference } from './localAIChats'
+import { localAIIncludeInAllPreference, localAIRoomID } from './localAIChats'
 import { isTextEntryTarget, preferenceBoolean, preferenceString } from './appShared'
 import { ROOM_FILTER_ORDER_PREFERENCE } from './preferences'
 import { activateRoomFilterSection, activeRoomFilterSection, cycleRoomFilterSection, orderRoomFilterSections, roomFilterSectionMenuFilter } from './roomFilterSections'
@@ -29,7 +29,9 @@ export function useApplicationKeys(app: ReturnType<typeof useRoomChatExport>) {
 
     const shortcutRooms = roomContextMenu
       ? getRoomContextMenuState(roomContextMenu).contextMenuRooms
-      : rooms.filter((room) => room.id === selectedRoomID)
+      : localAIChatOpen && localAIChatId
+        ? filteredRooms.filter((room) => room.id === localAIRoomID(localAIChatId))
+        : rooms.filter((room) => room.id === selectedRoomID)
     if (roomContextMenu) {
       handleRoomActionShortcut(event, shortcutRooms)
       return

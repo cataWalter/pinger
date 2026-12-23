@@ -9,18 +9,20 @@ import (
 	"time"
 
 	"mychat/desktop/internal/imageengine"
+
+	"mychat/internal/testfs"
 )
 
 func TestImageEngineValidatesBinaryAndModelBeforeStart(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
 	engine := &imageengine.Engine{}
 	missing := settings
-	missing.BinaryPath = filepath.Join(t.TempDir(), "missing-sd-server")
+	missing.BinaryPath = filepath.Join(testfs.TempDir(t), "missing-sd-server")
 	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, missing, "a fox", nil); err == nil {
 		t.Fatal("validateImageSettings accepted a missing binary")
 	}
 	missing = settings
-	missing.ModelPath = filepath.Join(t.TempDir(), "missing.safetensors")
+	missing.ModelPath = filepath.Join(testfs.TempDir(t), "missing.safetensors")
 	if _, err := engine.Generate(context.Background(), aiLocalHTTPClient, missing, "a fox", nil); err == nil {
 		t.Fatal("validateImageSettings accepted a missing model")
 	}
@@ -93,7 +95,7 @@ func TestImageSettingsFromPreferencesReadsSamplingOptions(t *testing.T) {
 
 func TestLocalAIChatGenerateImageSavesPromptAndImageTurns(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
-	preferences, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	preferences, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatalf("NewPreferenceStore() error = %v", err)
 	}
@@ -103,7 +105,7 @@ func TestLocalAIChatGenerateImageSavesPromptAndImageTurns(t *testing.T) {
 	if err := preferences.Set("ai.image.model_path", settings.ModelPath); err != nil {
 		t.Fatalf("Set(ai.image.model_path) error = %v", err)
 	}
-	service := &AppService{dataDir: t.TempDir(), preferences: preferences}
+	service := &AppService{dataDir: testfs.TempDir(t), preferences: preferences}
 	defer service.imageEngine.Stop()
 	chat, err := service.CreateLocalAIChat("", "chat")
 	if err != nil {
@@ -141,11 +143,11 @@ func TestLocalAIChatGenerateImageSavesPromptAndImageTurns(t *testing.T) {
 }
 
 func TestLocalAIChatGenerateImageRequiresConfiguredEngine(t *testing.T) {
-	preferences, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	preferences, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatalf("NewPreferenceStore() error = %v", err)
 	}
-	service := &AppService{dataDir: t.TempDir(), preferences: preferences}
+	service := &AppService{dataDir: testfs.TempDir(t), preferences: preferences}
 	chat, err := service.CreateLocalAIChat("", "chat")
 	if err != nil {
 		t.Fatalf("CreateLocalAIChat() error = %v", err)
@@ -156,11 +158,11 @@ func TestLocalAIChatGenerateImageRequiresConfiguredEngine(t *testing.T) {
 }
 
 func TestGenerateRoomImageValidatesPromptBeforeGenerating(t *testing.T) {
-	preferences, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	preferences, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatalf("NewPreferenceStore() error = %v", err)
 	}
-	service := &AppService{dataDir: t.TempDir(), preferences: preferences}
+	service := &AppService{dataDir: testfs.TempDir(t), preferences: preferences}
 	if _, err := service.GenerateRoomImage("   ", ""); err == nil {
 		t.Fatal("empty prompt was accepted")
 	}
@@ -170,7 +172,7 @@ func TestGenerateRoomImageValidatesPromptBeforeGenerating(t *testing.T) {
 }
 
 func TestSendRoomImageValidatesInputBeforeSending(t *testing.T) {
-	service := &AppService{dataDir: t.TempDir()}
+	service := &AppService{dataDir: testfs.TempDir(t)}
 	if err := service.SendRoomImage("", testImagePNG); err == nil {
 		t.Fatal("empty room was accepted")
 	}
@@ -189,7 +191,7 @@ func TestSendRoomImageValidatesInputBeforeSending(t *testing.T) {
 
 func TestGenerateRoomImageReturnsGeneratedImage(t *testing.T) {
 	settings := newImageEngineTestSettings(t, time.Minute)
-	preferences, err := NewPreferenceStore(filepath.Join(t.TempDir(), "preferences.json"))
+	preferences, err := NewPreferenceStore(filepath.Join(testfs.TempDir(t), "preferences.json"))
 	if err != nil {
 		t.Fatalf("NewPreferenceStore() error = %v", err)
 	}
@@ -199,7 +201,7 @@ func TestGenerateRoomImageReturnsGeneratedImage(t *testing.T) {
 	if err := preferences.Set("ai.image.model_path", settings.ModelPath); err != nil {
 		t.Fatalf("Set(ai.image.model_path) error = %v", err)
 	}
-	service := &AppService{dataDir: t.TempDir(), preferences: preferences}
+	service := &AppService{dataDir: testfs.TempDir(t), preferences: preferences}
 	defer service.imageEngine.Stop()
 
 	encoded, err := service.GenerateRoomImage("  a red fox  ", "")

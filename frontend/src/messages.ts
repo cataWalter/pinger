@@ -261,7 +261,7 @@ export function isOwnMessage(message: Message, currentUserID: string) {
 
 // firstUnreadMessageID returns the oldest of the newest `unread` messages from others,
 // or the oldest loaded one when more messages are unread than loaded.
-export function firstUnreadMessageID(timeline: Message[], unread: number, currentUserID: string) {
+export function firstUnreadMessageID(timeline: Message[], unread: number, currentUserID: string, allowPartial = true) {
   let remaining = unread
   let firstID = ''
   for (let index = timeline.length - 1; index >= 0 && remaining > 0; index--) {
@@ -270,7 +270,7 @@ export function firstUnreadMessageID(timeline: Message[], unread: number, curren
     firstID = message.id
     remaining--
   }
-  return firstID
+  return remaining === 0 || allowPartial ? firstID : ''
 }
 
 // incomingSinceOwnMessage returns the text messages from others that follow the user's latest loaded message.

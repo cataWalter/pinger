@@ -1,10 +1,10 @@
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Archive, ArchiveRestore, Bell, BellOff, Check, CircleDot, MessageCircleMore, Pencil, Reply, Search, Settings, Sparkles, Star, Trash2, X, Plus } from 'lucide-react'
+import { Archive, ArchiveRestore, Bell, BellOff, Check, CircleDot, MessageCircleMore, Pencil, Pin, Reply, Search, Settings, Sparkles, Star, Trash2, X, Plus } from 'lucide-react'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { InviteList } from './RoomMembership'
 import { ConnectionStatusBanner } from './ConnectionStatusBanner'
-import { localAIFavoritePreference, localAIIncludeInAllPreference } from './localAIChats'
+import { localAIFavoritePreference, localAIPinnedPreference, localAIIncludeInAllPreference } from './localAIChats'
 import { preferenceBoolean, preferenceString, isNeedsReplyRoom, primaryModifierLabel, primaryShiftShortcutLabel, RoomButton, reportRoomListVisibleRange, VirtualRoomList } from './appShared'
 import { ROOM_ROW_HEIGHT, ROOM_ROW_HEIGHT_COMPACT } from './appConstants'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, ROOM_FILTER_ORDER_PREFERENCE } from './preferences'
@@ -20,10 +20,10 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
   const { answeredShortcut, applyBulkRoomAction, clearRoomSelection, deleteLocalAIChat, getRoomContextMenuState, handleMarkAnsweredKeyDown, localAIChatList, localAIDeleteArmedID, markRoomAnswered, markRoomRead, markRoomUnread, selectLocalAIChat, setLocalAIDeleteArmedID, setLocalAIRenameDraft, setPreference, setRoomArchived, setRoomContextMenu, uiOverlayStore } = useSessionRooms()
   const roomContextMenu = useRoomContextMenu(uiOverlayStore)
   if (!roomContextMenu) return null
-  const { contextMenuChatID, contextMenuHasUnread, contextMenuIsBulk, contextMenuLocalAIInAll, contextMenuLocalAIRoom, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuNeedsReplyAddCount, contextMenuNeedsReplyAddRooms, contextMenuRooms } = getRoomContextMenuState(roomContextMenu)
+  const { contextMenuChatID, contextMenuHasUnread, contextMenuIsBulk, contextMenuLocalAIInAll, contextMenuLocalAIRoom, contextMenuNeedsArchive, contextMenuNeedsPin, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuNeedsReplyAddCount, contextMenuNeedsReplyAddRooms, contextMenuRooms } = getRoomContextMenuState(roomContextMenu)
   return (
     <>
-      {contextMenuChatID !== null && contextMenuLocalAIRoom && <ContextMenu x={roomContextMenu.x} y={roomContextMenu.y}>
+      {contextMenuChatID !== null && contextMenuLocalAIRoom && <ContextMenu x={roomContextMenu.x} y={roomContextMenu.y} onClose={() => setRoomContextMenu(null)}>
         <button type="button" role="menuitem" onClick={() => {
           setRoomContextMenu(null)
           selectLocalAIChat(contextMenuChatID)
@@ -38,6 +38,13 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           void setPreference(preferenceKey, !contextMenuLocalAIInAll)
         }}>
           <MessageCircleMore size={15} /><span>{contextMenuLocalAIInAll ? t('sidebar.removeFromAllRooms') : t('sidebar.addToAllRooms')}</span><kbd aria-hidden="true">{primaryShiftShortcutLabel('G')}</kbd>
+        </button>
+        <button type="button" role="menuitem" onClick={() => {
+          setRoomContextMenu(null)
+          clearRoomSelection()
+          void setPreference(localAIPinnedPreference(contextMenuChatID), !contextMenuLocalAIRoom.pinned)
+        }}>
+          <Pin size={15} fill={contextMenuLocalAIRoom.pinned ? 'currentColor' : 'none'} /><span>{contextMenuLocalAIRoom.pinned ? t('workspaceHeader.unpinChat') : t('workspaceHeader.pinChat')}</span>
         </button>
         <button type="button" role="menuitem" onClick={() => {
           setRoomContextMenu(null)
@@ -60,7 +67,7 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           <Trash2 size={15} /><span>{localAIDeleteArmedID === contextMenuChatID ? t('sidebar.confirmDelete') : t('sidebar.deleteChat')}</span>
         </button>
       </ContextMenu>}
-      {contextMenuChatID === null && <ContextMenu x={roomContextMenu.x} y={roomContextMenu.y}>
+      {contextMenuChatID === null && <ContextMenu x={roomContextMenu.x} y={roomContextMenu.y} onClose={() => setRoomContextMenu(null)}>
         {contextMenuIsBulk && <div className="context-menu-meta">{t('sidebar.chatsSelected', { count: contextMenuRooms.length })}</div>}
         {contextMenuNeedsReplyAddCount > 0 && <button type="button" role="menuitem" aria-keyshortcuts="N" title={`${t('sidebar.addToNeedsReply')} (N)`} onClick={() => void applyBulkRoomAction('needs-reply', contextMenuNeedsReplyAddRooms)}>
           <Reply size={15} /><span>{contextMenuIsBulk ? t('sidebar.addManyToNeedsReply', { count: contextMenuNeedsReplyAddCount }) : t('sidebar.addToNeedsReply')}</span><kbd aria-hidden="true">N</kbd>
@@ -90,6 +97,17 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           {contextMenuNeedsArchive ? <Archive size={15} /> : <ArchiveRestore size={15} />}
           <span>{contextMenuIsBulk ? t(contextMenuNeedsArchive ? 'sidebar.archiveMany' : 'sidebar.restoreMany', { count: contextMenuRooms.length }) : t(contextMenuNeedsArchive ? 'sidebar.archiveRoom' : 'sidebar.restoreRoom')}</span><kbd aria-hidden="true">A</kbd>
         </button>}
+        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="P" title={t('workspaceHeader.pinShortcut')} onClick={() => {
+          if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuNeedsPin ? 'pin' : 'unpin', contextMenuRooms)
+          else {
+            setRoomContextMenu(null)
+            clearRoomSelection()
+            void setPreference(`room.pinned.${roomContextMenu.roomID}`, contextMenuNeedsPin)
+          }
+        }}>
+          <Pin size={15} fill={contextMenuNeedsPin ? 'none' : 'currentColor'} />
+          <span>{contextMenuIsBulk ? t(contextMenuNeedsPin ? 'sidebar.pinManyChats' : 'sidebar.unpinManyChats', { count: contextMenuRooms.length }) : t(contextMenuNeedsPin ? 'workspaceHeader.pinChat' : 'workspaceHeader.unpinChat')}</span><kbd aria-hidden="true">P</kbd>
+        </button>}
         {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="F" title="Toggle favorite (F)" onClick={() => {
           if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuNeedsFavorite ? 'favorite' : 'unfavorite', contextMenuRooms)
           else {
@@ -116,7 +134,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
 }) {
   const { t } = useTranslation()
   const app = useSessionRooms()
-  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, roomSearchSummary, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setPreference, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
+  const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setPreference, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
   const { aiEnabled, aiReplyDraftBatch, aiSuggestionBatch, busy, cancelAIDraftBatch, cancelAISuggestionBatch, hasEditTarget, generateNeedsReplyDrafts, generateUnansweredSuggestions, volatileAIDrafts } = app
   const draftBatchTitle = aiReplyDraftBatch.status === 'running'
     ? `Generating AI drafts: ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}`
@@ -183,9 +201,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
     }
   }
   const roomEmpty = search.trim()
-    ? roomSearchSummary.pending
-      ? { title: t('sidebar.emptySearchingTitle'), detail: t('sidebar.emptySearchingDetail'), icon: Search }
-      : { title: t('sidebar.emptyNoMatchesTitle'), detail: t('sidebar.emptyNoMatchesDetail'), icon: Search }
+    ? { title: t('sidebar.emptyNoMatchesTitle'), detail: t('sidebar.emptyNoMatchesDetail'), icon: Search }
     : roomScope === 'archived'
       ? { title: t('sidebar.emptyArchivedTitle'), detail: t('sidebar.emptyArchivedDetail'), icon: Archive }
       : roomScope === 'local-ai'
@@ -277,14 +293,6 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             </div>
             <span className="draft-progress-text">{activeBatchText}</span>
             <button className="room-archive-all" type="button" aria-label={activeBatchCancelLabel} title={activeBatchCancelLabel} onClick={() => activeDraftBatch === 'draft' ? cancelAIDraftBatch() : cancelAISuggestionBatch()}><X size={13} /></button>
-          </div>
-        )}
-        {roomSearchSummary.active && (
-          <div className="room-search-status" aria-live="polite">
-            <span>{t('sidebar.byNameCount', { count: roomSearchSummary.nameMatches })}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('sidebar.byContentCount', { count: roomSearchSummary.contentMatches })}</span>
-            {roomSearchSummary.pending && <span className="room-search-pending">{t('sidebar.searchingShort')}</span>}
           </div>
         )}
         <VirtualRoomList

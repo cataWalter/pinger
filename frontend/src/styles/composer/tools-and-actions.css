@@ -1,15 +1,15 @@
 .composer-toolbar-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 3px 8px;
+  align-items: center;
+  gap: 6px 8px;
   min-width: 0;
 }
 
 .composer-toolbar-row-compose {
   grid-column: 1;
   grid-row: 1;
-  align-items: flex-end;
+  align-items: center;
 }
 
 .composer-footer>.send-tooltip {
@@ -22,52 +22,81 @@
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 2px 4px;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
+}
+
+.composer-tool-group-message {
+  padding: 1px 2px;
+  background: color-mix(in srgb, var(--canvas-warm) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: var(--radius-lg);
+}
+
+.composer-tool-group-message > .composer-tool-cluster + .composer-tool-cluster {
+  position: relative;
+  margin-left: 1px;
+  padding-left: 4px;
+}
+
+.composer-tool-group-message > .composer-tool-cluster + .composer-tool-cluster::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--line) 88%, transparent);
 }
 
 .composer-tool-cluster {
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 1px;
   min-width: 0;
 }
 
 .composer-ai-cluster {
   --tool-color: var(--tool-ai);
-  gap: 1px 0;
-  background: color-mix(in srgb, var(--tool-ai) 7%, transparent);
-  border-radius: var(--radius-md);
+  gap: 2px;
+  padding: 1px 3px;
+  background: color-mix(in srgb, var(--tool-ai) 7%, var(--canvas-warm));
+  border: 1px solid color-mix(in srgb, var(--tool-ai) 20%, var(--line));
+  border-radius: var(--radius-lg);
 }
 
 .composer-ai-shortcut-prefix {
   flex: 0 0 auto;
-  padding: 0 3px;
-  color: var(--faint);
+  padding: 0 5px 0 3px;
+  border-right: 1px solid color-mix(in srgb, var(--tool-ai) 20%, var(--line));
+  margin-right: 1px;
+  color: var(--muted);
   font-size: 0.5625rem;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .composer-tool-button {
   display: inline-flex;
   flex: 0 0 auto;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   gap: 4px;
   min-width: 32px;
   max-width: 100%;
   min-height: 32px;
-  padding: 3px 5px;
+  padding: 0 6px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--tool-color, var(--muted));
   font: inherit;
   cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
 
 .composer-tool-button>svg {
@@ -75,27 +104,44 @@
 }
 
 .composer-tool-button:hover:not(:disabled) {
-  color: var(--tool-color, var(--accent-text));
-  background: var(--surface-hover);
+  color: var(--tool-color, var(--ink));
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.composer-ai-cluster .composer-tool-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tool-ai) 14%, transparent);
+  border-color: color-mix(in srgb, var(--tool-ai) 22%, transparent);
+}
+
+.composer-ai-cluster .composer-tool-button:hover:not(:disabled) .composer-tool-caption {
+  color: var(--ink);
+}
+
+.composer-ai-cluster .composer-tool-button:hover:not(:disabled) .composer-tool-shortcut {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--tool-ai) 42%, var(--line));
 }
 
 .composer-tool-button:disabled {
-  opacity: 0.5;
+  opacity: 0.44;
   cursor: default;
 }
 
 .composer-tool-button.is-recording {
   --tool-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 .conversation-actions .action-menu[role='menu'] button:focus-visible, .context-menu button:focus-visible, .composer-tool-button:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1.5px solid var(--focus-ring);
   outline-offset: -1px;
 }
 
 .composer-tool-button.is-active, .composer-tool-button[aria-expanded='true'] {
   background: color-mix(in srgb, var(--tool-color, var(--accent)) 14%, transparent);
-  color: var(--tool-color, var(--accent));
+  border-color: color-mix(in srgb, var(--tool-color, var(--accent)) 26%, transparent);
+  color: var(--tool-color, var(--accent-text));
 }
 
 .composer-formatting-bar {
@@ -103,9 +149,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
-  padding: 4px 10px;
-  border-top: 1px solid var(--line-soft);
-  background: color-mix(in srgb, var(--canvas-warm) 70%, transparent);
+  padding: 4px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--canvas-warm) 80%, transparent);
   --tool-color: var(--tool-format);
   animation: surface-enter var(--motion-fast) var(--ease-out) both;
 }
@@ -113,8 +160,9 @@
 .composer-tool-caption {
   max-width: 100%;
   overflow: hidden;
-  color: var(--ink-soft);
+  color: color-mix(in srgb, var(--ink) 88%, var(--muted));
   font-size: 0.6875rem;
+  font-weight: 500;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -123,18 +171,29 @@
 .composer-tool-caption-group {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
+/* The shortcut hint is drawn from data-shortcut so it stays out of the button's text content. */
+.composer-tool-shortcut::after {
+  content: attr(data-shortcut);
+}
+
 .composer-tool-shortcut {
+  display: inline-grid;
+  place-items: center;
   flex: 0 0 auto;
-  padding: 1px 3px;
-  border: 1px solid color-mix(in srgb, var(--tool-color, var(--line)) 22%, transparent);
-  border-radius: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border: 1px solid color-mix(in srgb, var(--tool-color, var(--line)) 24%, var(--line));
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--paper) 65%, transparent);
   color: var(--muted);
   font: inherit;
   font-size: 0.5625rem;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
@@ -142,6 +201,10 @@
 @container (max-width: 1024px) {
   .composer-tool-group-message .composer-tool-caption {
     display: none;
+  }
+
+  .composer-tool-group-message .composer-tool-button {
+    padding: 0;
   }
 
   .composer-ai-shortcut-prefix {
@@ -154,35 +217,60 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     width: 100%;
+    padding: 3px;
+    gap: 3px;
   }
 
   .composer-ai-cluster .composer-tool-button {
     flex-direction: column;
     align-items: center;
-    gap: 1px;
-    padding: 0 4px;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px 3px;
     width: 100%;
     min-width: 0;
+    background: color-mix(in srgb, var(--paper) 50%, transparent);
+    border-color: color-mix(in srgb, var(--tool-ai) 10%, transparent);
   }
 
   .composer-ai-cluster .composer-tool-caption-group {
     max-width: 100%;
+    gap: 2px;
   }
 
   .composer-ai-cluster .composer-tool-caption {
     min-width: 0;
     font-size: 0.625rem;
   }
+
+  .composer-ai-cluster .composer-tool-shortcut {
+    min-width: 13px;
+    height: 13px;
+    padding: 0 2px;
+    font-size: 0.5rem;
+  }
+}
+
+@container (max-width: 380px) {
+  .composer-ai-cluster .composer-tool-shortcut {
+    display: none;
+  }
 }
 
 @container (min-width: 541px) and (max-width: 1200px) {
   .composer-ai-cluster .composer-tool-button {
-    gap: 2px;
-    padding-inline: 3px;
+    gap: 3px;
+    padding-inline: 4px;
+  }
+
+  .composer-tool-caption-group {
+    gap: 3px;
   }
 
   .composer-tool-shortcut {
-    padding-inline: 2px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 2px;
   }
 }
 

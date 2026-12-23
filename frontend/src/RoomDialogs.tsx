@@ -17,8 +17,11 @@ import {
   formatMediaGalleryDateTime,
   mediaGalleryCategory,
   mediaGalleryMessageKey,
+  mediaGallerySenders,
   preferenceBoolean,
   preferenceString,
+  refineMediaGalleryItems,
+  type MediaGalleryDateRange,
   type MediaGalleryFilter,
   type PreferenceValues,
 } from './appShared'
@@ -71,8 +74,17 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
   onRetry: () => void
 }) {
   const { t } = useTranslation()
-  const visible = filterMediaGalleryItems(items, filter)
   const filterLabels = { all: 'allMedia', images: 'images', videos: 'videos', audio: 'audio', files: 'files' } as const
+  const [senderID, setSenderID] = useState('')
+  const [dateRange, setDateRange] = useState<MediaGalleryDateRange>('any')
+  const [search, setSearch] = useState('')
+  // The date windows are measured from when the gallery opened, so the list does not shift while it stays open.
+  const [openedAt] = useState(() => Date.now())
+  const senders = mediaGallerySenders(items)
+  // A sender who is no longer in the history cannot match anything, so the select falls back to all senders.
+  const activeSenderID = senders.some((sender) => sender.id === senderID) ? senderID : ''
+  const refined = activeSenderID !== '' || dateRange !== 'any' || search.trim() !== ''
+  const visible = refineMediaGalleryItems(filterMediaGalleryItems(items, filter), { sender: activeSenderID, dateRange, search, now: openedAt })
   const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
   const [viewer, setViewer] = useState<{ key: string; startTime: number } | null>(null)
   // The viewer shows images and videos, so arrow keys step through both and skip files.
@@ -106,12 +118,25 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
               </button>
             ))}
           </div>
+          <div className="media-gallery-refine" role="group" aria-label={t('workspace.dialogs.refineMedia')}>
+            <input className="media-gallery-search" type="search" value={search} placeholder={t('workspace.dialogs.searchMedia')} aria-label={t('workspace.dialogs.searchMedia')} onChange={(event) => setSearch(event.target.value)} />
+            <select aria-label={t('workspace.dialogs.filterSender')} value={activeSenderID} onChange={(event) => setSenderID(event.target.value)}>
+              <option value="">{t('workspace.dialogs.allSenders')}</option>
+              {senders.map((sender) => <option key={sender.id} value={sender.id}>{sender.name}</option>)}
+            </select>
+            <select aria-label={t('workspace.dialogs.filterDate')} value={dateRange} onChange={(event) => setDateRange(event.target.value as MediaGalleryDateRange)}>
+              <option value="any">{t('workspace.dialogs.anyDate')}</option>
+              <option value="week">{t('workspace.dialogs.pastWeek')}</option>
+              <option value="month">{t('workspace.dialogs.pastMonth')}</option>
+              <option value="year">{t('workspace.dialogs.pastYear')}</option>
+            </select>
+          </div>
         </div>
         <div className="media-gallery-content">
           {loading && <p className="media-gallery-status" role="status">{t('workspace.dialogs.scanningHistory', { count: scanned })}</p>}
           {error && <ErrorNotice message={error} action={<button className="error-notice-action media-gallery-retry" type="button" onClick={onRetry}><RotateCcw size={14} />{t('workspace.dialogs.retry')}</button>} />}
           {visible.length === 0
-            ? <p className="media-gallery-empty">{loading ? t('workspace.dialogs.noMediaYet') : t('workspace.dialogs.noMedia', { type: t(`workspace.dialogs.${filterLabels[filter]}`) })}</p>
+            ? <p className="media-gallery-empty">{loading ? t('workspace.dialogs.noMediaYet') : refined ? t('workspace.dialogs.noMatchingMedia') : t('workspace.dialogs.noMedia', { type: t(`workspace.dialogs.${filterLabels[filter]}`) })}</p>
             : <div className="media-gallery-grid">
               {visible.map((message) => (
                 <article key={mediaGalleryMessageKey(message)} className="media-gallery-item" aria-label={`${mediaGalleryCategory(message)} attachment ${message.body || 'attachment'} from ${message.senderName || message.sender}`}>

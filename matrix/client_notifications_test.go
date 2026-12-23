@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestNotificationCategoryClassifiesDirectMentionAndGroup(t *testing.T) {
@@ -132,7 +134,7 @@ func TestInitCompletePublishesSyncReadyState(t *testing.T) {
 }
 
 func TestNewInitializesAndReopensLocalDatabase(t *testing.T) {
-	databasePath := filepath.Join(t.TempDir(), "profile", "matrix.db")
+	databasePath := filepath.Join(testfs.TempDir(t), "profile", "matrix.db")
 	client, err := New(databasePath)
 	if err != nil {
 		t.Fatalf("create client: %v", err)
@@ -249,7 +251,7 @@ func TestParseMXCRejectsInvalidURIs(t *testing.T) {
 }
 
 func TestMediaCacheUsageAndClear(t *testing.T) {
-	client := &Client{mediaCacheDir: filepath.Join(t.TempDir(), "media")}
+	client := &Client{mediaCacheDir: filepath.Join(testfs.TempDir(t), "media")}
 	if err := os.MkdirAll(client.MediaCacheDir(), 0o700); err != nil {
 		t.Fatal(err)
 	}

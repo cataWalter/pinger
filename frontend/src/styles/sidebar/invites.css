@@ -108,7 +108,8 @@
 }
 
 .sidebar-resize-handle:focus-visible {
-  outline: none;
+  outline: 2px solid var(--sidebar-accent);
+  outline-offset: -2px;
 }
 
 @media (max-width: 520px) {
@@ -119,6 +120,7 @@
 
 .room-button:focus-visible, .sidebar button:focus-visible {
   outline-color: var(--sidebar-accent);
+  outline-offset: -2px;
 }
 
 .invite-list {

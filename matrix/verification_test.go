@@ -17,6 +17,8 @@ import (
 
 	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
 	"maunium.net/go/mautrix/event"
+
+	"mychat/internal/testfs"
 )
 
 type sentToDevice struct {
@@ -26,7 +28,7 @@ type sentToDevice struct {
 
 func newVerificationTestClient(t *testing.T) (*Client, func() []sentToDevice) {
 	t.Helper()
-	client, err := NewWithLogOutput(filepath.Join(t.TempDir(), "profile", "matrix.db"), io.Discard)
+	client, err := NewWithLogOutput(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"), io.Discard)
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

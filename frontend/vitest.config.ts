@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   test: {
+    cache: false,
+    fsModuleCache: false,
     environment: 'jsdom',
     testTimeout: 15000,
     clearMocks: true,

@@ -234,7 +234,7 @@ describe('room history updates', () => {
     render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
     await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'Private before logout')
-    await waitFor(() => expect(window.localStorage.getItem(ROOM_DRAFTS_STORAGE_KEY) ?? '').toContain('Private before logout'))
+    await waitFor(() => expect(window.localStorage.getItem(ROOM_DRAFTS_STORAGE_KEY) ?? '').toContain('Private before logout'), { timeout: 3_000 })
     await user.click(await screen.findByRole('button', { name: 'Settings' }))
     const settings = await screen.findByRole('dialog', { name: 'Settings' })
     await user.click(within(settings).getByRole('tab', { name: 'Account' }))

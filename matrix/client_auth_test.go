@@ -9,6 +9,8 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func TestDeviceTrustFlags(t *testing.T) {
@@ -72,7 +74,7 @@ func TestNeedsVerificationWaitsForDeviceCheck(t *testing.T) {
 }
 
 func TestLoadOrCreatePickleKeyRecoversFromEmptyKeyFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "crypto.key")
+	path := filepath.Join(testfs.TempDir(t), "crypto.key")
 	if err := os.WriteFile(path, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +93,7 @@ func TestLoadOrCreatePickleKeyRecoversFromEmptyKeyFile(t *testing.T) {
 }
 
 func TestLoadOrCreatePickleKeyRejectsPartialKey(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "crypto.key")
+	path := filepath.Join(testfs.TempDir(t), "crypto.key")
 	if err := os.WriteFile(path, []byte("short"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +103,7 @@ func TestLoadOrCreatePickleKeyRejectsPartialKey(t *testing.T) {
 }
 
 func TestLoadOrCreatePickleKeyStoresPlainKeyOnDisk(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "crypto.key")
+	path := filepath.Join(testfs.TempDir(t), "crypto.key")
 	key, err := loadOrCreatePickleKey(path)
 	if err != nil || len(key) != 32 {
 		t.Fatalf("loadOrCreatePickleKey() = %d bytes, %v", len(key), err)

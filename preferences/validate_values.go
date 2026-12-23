@@ -61,20 +61,27 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 		}
 		return nil
 	}
-	const localAIChatFavoritePrefix = "ai.local_chat.favorite."
-	if strings.HasPrefix(key, localAIChatFavoritePrefix) {
-		if strings.TrimPrefix(key, localAIChatFavoritePrefix) == "" {
-			return errors.New("local AI chat favorite requires a chat ID")
+	for _, localAIPrefix := range []struct {
+		prefix string
+		label  string
+	}{
+		{prefix: "ai.local_chat.favorite.", label: "favorite"},
+		{prefix: "ai.local_chat.pinned.", label: "pinned"},
+	} {
+		if strings.HasPrefix(key, localAIPrefix.prefix) {
+			if strings.TrimPrefix(key, localAIPrefix.prefix) == "" {
+				return fmt.Errorf("local AI chat %s requires a chat ID", localAIPrefix.label)
+			}
+			if _, ok := value.(bool); !ok {
+				return fmt.Errorf("preference %q must be a boolean", key)
+			}
+			return nil
 		}
-		if _, ok := value.(bool); !ok {
-			return fmt.Errorf("preference %q must be a boolean", key)
-		}
-		return nil
 	}
 	if strings.HasPrefix(key, "ai.feature.") {
 		return validateAIFeaturePreference(key, value)
 	}
-	for _, prefix := range []string{"room.archived.", "room.favorite.", "room.muted.", "room.needs_reply."} {
+	for _, prefix := range []string{"room.archived.", "room.pinned.", "room.favorite.", "room.muted.", "room.needs_reply."} {
 		if strings.HasPrefix(key, prefix) {
 			if strings.TrimPrefix(key, prefix) == "" {
 				return errors.New("room preference requires a room ID")

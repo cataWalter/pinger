@@ -78,6 +78,7 @@ func (m *applicationMenus) applicationMenu() *application.Menu {
 	m.track(menuActionRoomNeedsReply, room.Add("Add Room to Needs Reply").OnClick(m.dispatch(menuActionRoomNeedsReply)))
 	m.track(menuActionRoomRead, room.Add("Mark Room as Read").OnClick(m.dispatch(menuActionRoomRead)))
 	m.track(menuActionRoomArchive, room.Add("Archive Room").OnClick(m.dispatch(menuActionRoomArchive)))
+	m.track(menuActionRoomPinned, room.Add("Pin Room").OnClick(m.dispatch(menuActionRoomPinned)))
 	m.track(menuActionRoomFavorite, room.Add("Add Room to Favorites").OnClick(m.dispatch(menuActionRoomFavorite)))
 	room.AddSeparator()
 	m.track(menuActionPrivateChatAll, room.Add("Add Private Chat to All Rooms").SetAccelerator("CmdOrCtrl+shift+g").OnClick(m.dispatch(menuActionPrivateChatAll)))
@@ -115,7 +116,7 @@ func (m *applicationMenus) applicationMenu() *application.Menu {
 // applyState enables, labels, and checks the items that depend on the frontend state.
 func (m *applicationMenus) applyState(state MenuState) {
 	m.state = state
-	for _, key := range []string{menuActionRoomRead, menuActionRoomArchive, menuActionRoomFavorite, menuActionRoomNeedsReply, menuActionRoomAnswered} {
+	for _, key := range []string{menuActionRoomRead, menuActionRoomArchive, menuActionRoomPinned, menuActionRoomFavorite, menuActionRoomNeedsReply, menuActionRoomAnswered} {
 		m.setEnabled(key, state.RoomSelected)
 	}
 	m.setEnabled(menuActionRoomNeedsReply, state.RoomSelected && state.RoomUnanswered && !state.RoomNeedsReply)
@@ -124,6 +125,7 @@ func (m *applicationMenus) applyState(state MenuState) {
 	m.setEnabled(menuActionTutorDraft, state.DraftReady)
 	m.setLabel(menuActionRoomRead, choose(state.RoomUnread, "Mark Room as Read", "Mark Room as Unread"))
 	m.setLabel(menuActionRoomArchive, choose(state.RoomArchived, "Restore Room", "Archive Room"))
+	m.setLabel(menuActionRoomPinned, choose(state.RoomPinned, "Unpin Room", "Pin Room"))
 	m.setLabel(menuActionRoomFavorite, choose(state.RoomFavorite, "Remove Room from Favorites", "Add Room to Favorites"))
 	m.setLabel(menuActionPrivateChatAll, choose(state.PrivateChatInAll, "Remove Private Chat from All Rooms", "Add Private Chat to All Rooms"))
 	for _, filter := range menuFilters {

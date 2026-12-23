@@ -23,12 +23,14 @@ import { AppSidebar } from './AppSidebar'
 import { ConversationHeader } from './ConversationHeader'
 import { ConversationWorkspace } from './ConversationWorkspace'
 import { AppDialogs } from './AppDialogs'
+import { useNativePackagedE2E } from './nativeE2E'
 
 function AppBody() {
   const { t } = useTranslation()
   const appChain = useAppStateChain()
   const { accentPalette, appZoom, busy, error, handleApplicationKeyDown, homeserver, localAIChatId, mobilePane, password, preferences, recoveryKey, safeBubbleColor, selectedRoomID, setBusy, setError, setHomeserver, setPassword, setRecoveryKey, setSnapshot, setUsername, snapshot, submitLogin, submitVerification, systemPrefersDark, themeChoice, username } = appChain
   const [verificationDismissed, setVerificationDismissed] = useState(false)
+  useNativePackagedE2E(snapshot)
 
   useEffect(() => {
     if (!snapshot?.needsVerification || !snapshot.loggedIn) {

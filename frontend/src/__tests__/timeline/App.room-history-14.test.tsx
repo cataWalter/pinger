@@ -131,15 +131,16 @@ describe('room history updates', () => {
     const roomList = await screen.findByRole('navigation', { name: 'Rooms' })
     const unansweredFilter = await screen.findByRole('button', { name: 'Unanswered rooms' })
     expect(unansweredFilter.querySelector('.filter-count')).toBeNull()
-    expect(within(roomList).getByRole('button', { name: /Favorite direct/ })).toBeTruthy()
+    const favoriteDirectButton = within(roomList).getByRole('button', { name: /Favorite direct/ })
     expect(within(roomList).getByRole('button', { name: /Favorite project/ })).toBeTruthy()
-    expect(within(roomList).getByRole('button', { name: /Favorite direct/ }).querySelector('.needs-reply-dot')).toBeNull()
+    expect(favoriteDirectButton.querySelector('.unread-count')?.textContent).toBe('2')
+    expect(within(favoriteDirectButton).getByRole('img', { name: 'Needs reply' })).toBeTruthy()
     expect(within(roomList).getByRole('button', { name: /Favorite project/ }).querySelector('.needs-reply-dot')).toBeNull()
     expect(within(roomList).getByRole('button', { name: /Favorite Instagram DM/ }).querySelector('.needs-reply-dot')).toBeTruthy()
     const unreadDirectButton = within(roomList).getByRole('button', { name: /Unread direct/ })
     expect(unreadDirectButton.querySelector('.unread-count')?.textContent).toBe('99+')
     expect(unreadDirectButton.querySelector('.unread-dot')).toBeNull()
-    expect(unreadDirectButton.querySelector('.needs-reply-dot')).toBeNull()
+    expect(within(unreadDirectButton).queryByRole('img', { name: 'Needs reply' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Needs reply' }).querySelector('.filter-count')?.textContent).toBe('2')
     await waitFor(() => expect(harness.service.SetMenuState).toHaveBeenLastCalledWith(expect.objectContaining({ needsReplyCount: 2 })))
 
@@ -279,7 +280,7 @@ describe('room history updates', () => {
     expect(within(filters).getByRole('button', { name: 'Needs reply' }).getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('lists rooms whose messages match the room search', async () => {
+  it('does not list rooms whose only match is a message in the room search', async () => {
     const user = userEvent.setup()
     const planningRoom: Room = { ...room, id: '!planning:example.org', name: 'Planning', direct: false, preview: '' }
     harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, planningRoom] })
@@ -293,9 +294,10 @@ describe('room history updates', () => {
 
     await user.type(await screen.findByRole('textbox', { name: 'Find a room' }), 'c++')
 
-    expect(await within(roomList).findByRole('button', { name: /Planning/ })).toBeTruthy()
-    expect(within(roomList).queryByRole('button', { name: /Test room/ })).toBeNull()
-    expect(harness.service.SearchMessages).toHaveBeenLastCalledWith(expect.objectContaining({ query: '"c++"*', roomID: '' }))
+    await waitFor(() => expect(within(roomList).queryByRole('button', { name: /Test room/ })).toBeNull())
+    expect(within(roomList).queryByRole('button', { name: /Planning/ })).toBeNull()
+    await act(() => new Promise((resolve) => window.setTimeout(resolve, 300)))
+    expect(harness.service.SearchMessages).not.toHaveBeenCalledWith(expect.objectContaining({ query: '"c++"*' }))
   })
 
   it('opens a separate local AI chat and sends only its conversation', async () => {

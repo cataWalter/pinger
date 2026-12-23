@@ -4,11 +4,13 @@ import { useMediaGallery } from './hooks/useMediaGallery'
 import { useMatrixBatch } from './useMatrixBatch'
 import { applyEditedMessages, applyReactionDeltas, applyRedactedEvents } from './messages'
 import { type MatrixUpdate, describeError, isTextEntryTarget, mergeTimelineMessages, preferenceBoolean } from './appShared'
+import { announce } from './announcer'
+import { i18n } from './i18n'
 import { getVolatileAIDraft } from './volatileAIDrafts'
 import type { useTimelineScroll } from './useTimelineScroll'
 
 export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) {
-  const { activeAccountID, composeDraftStore, composerEmojiControlRef, composerInputRef, emojiPickerOpen, focusTimelineMessage, historyRoomIDRef, loadingHistory, messageSearchStore, messages, moveTimelineFocus, pendingSearchJumpRef, pinTimelineToBottom, pinnedScrollTopRef, preferences, quickSwitcherInputRef, roomDrafts, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setError, setHistoryRevision, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setRoomInfoOpen, setRoomMembers, setRoomMembersError, setRoomMembersLoading, setSearchOpen, setTypingUsers, setUnreadMarker, singleKeyShortcuts, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, timelineResizeObserverRef, uiOverlayStore, unreadMarkerID, volatileAIDrafts } = app
+  const { activeAccountID, activeUnreadMarker, composeDraftStore, composerEmojiControlRef, composerInputRef, emojiPickerOpen, focusTimelineMessage, historyRoomIDRef, jumpToUnread, loadingHistory, messageSearchStore, messages, moveTimelineFocus, pendingSearchJumpRef, pinTimelineToBottom, pinnedScrollTopRef, preferences, quickSwitcherInputRef, roomDrafts, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setError, setHistoryRevision, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setRoomInfoOpen, setRoomMembers, setRoomMembersError, setRoomMembersLoading, setSearchOpen, setTypingUsers, setUnreadMarker, singleKeyShortcuts, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, timelineResizeObserverRef, uiOverlayStore, unreadMarkerID, volatileAIDrafts } = app
   const volatileAIDraftsRef = useRef(volatileAIDrafts)
   volatileAIDraftsRef.current = volatileAIDrafts
 
@@ -34,6 +36,9 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     } else if (event.key === 'End' && (target === row || target === event.currentTarget)) {
       event.preventDefault()
       moveTimelineFocus(-1, 'last')
+    } else if (event.key.toLowerCase() === 'u') {
+      if (jumpToUnread()) event.preventDefault()
+      else if (!activeUnreadMarker && !loadingHistory) announce(i18n.t('workspace.timeline.noUnreadMessages'))
     } else if (event.key.toLowerCase() === 'r' && row) {
       const message = messages.find((item) => item.id === row.dataset.eventId || item.transactionId === row.dataset.eventId)
       if (!message?.id || message.id.startsWith('~')) return

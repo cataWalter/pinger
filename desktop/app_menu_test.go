@@ -134,7 +134,7 @@ func TestApplicationMenuRoomItemsFollowSelection(t *testing.T) {
 	menus := newApplicationMenus(&AppService{}, nil, nil, nil)
 	menus.applicationMenu()
 
-	for _, key := range []string{menuActionRoomRead, menuActionRoomArchive, menuActionRoomFavorite, menuActionRoomNeedsReply, menuActionRoomAnswered, menuActionPrivateChatAll, menuActionTutorDraft} {
+	for _, key := range []string{menuActionRoomRead, menuActionRoomArchive, menuActionRoomPinned, menuActionRoomFavorite, menuActionRoomNeedsReply, menuActionRoomAnswered, menuActionPrivateChatAll, menuActionTutorDraft} {
 		if menus.items[key].Enabled() {
 			t.Errorf("%s is enabled without a selection", key)
 		}
@@ -175,9 +175,10 @@ func TestApplyStateLabelsAndFilterChecks(t *testing.T) {
 	menus := newApplicationMenus(&AppService{}, nil, nil, nil)
 	menus.applicationMenu()
 
-	menus.applyState(MenuState{RoomSelected: true, RoomArchived: true, RoomFavorite: true, PrivateChatInAll: true, PrivateChatOpen: true, Filter: "favorites"})
+	menus.applyState(MenuState{RoomSelected: true, RoomArchived: true, RoomPinned: true, RoomFavorite: true, PrivateChatInAll: true, PrivateChatOpen: true, Filter: "favorites"})
 	labels := map[string]string{
 		menuActionRoomArchive:    "Restore Room",
+		menuActionRoomPinned:     "Unpin Room",
 		menuActionRoomFavorite:   "Remove Room from Favorites",
 		menuActionPrivateChatAll: "Remove Private Chat from All Rooms",
 	}

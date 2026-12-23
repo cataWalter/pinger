@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestOpenDoesNotPollAndPublishesLocalWritesImmediately(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "preferences.db")
+	path := filepath.Join(testfs.TempDir(t), "preferences.db")
 	store, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +60,7 @@ func TestOpenDoesNotPollAndPublishesLocalWritesImmediately(t *testing.T) {
 }
 
 func TestStorePublishesChangesAcrossOpenStores(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "preferences.db")
+	path := filepath.Join(testfs.TempDir(t), "preferences.db")
 	writer, err := open(path, 5*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
@@ -128,7 +130,7 @@ func TestValidateRoomNeedsReplyPreference(t *testing.T) {
 }
 
 func TestImportLegacyPreferencesCreatesBackup(t *testing.T) {
-	directory := t.TempDir()
+	directory := testfs.TempDir(t)
 	legacyPath := filepath.Join(directory, "preferences.json")
 	if err := os.WriteFile(legacyPath, []byte(`{"appearance.compact":true,"room.favorite.!room:example.org":true}`), 0o600); err != nil {
 		t.Fatal(err)

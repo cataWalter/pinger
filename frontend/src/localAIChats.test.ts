@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildLocalAIModelMessages, isLocalAIImageTurn, isLocalAIRoomID, localAIChatIcon, localAIChatIDFromRoomID, localAIChatToRoom, localAIErrorMessage, localAIFavoritePreference, localAIRoomID } from './localAIChats'
+import { buildLocalAIModelMessages, isLocalAIImageTurn, isLocalAIRoomID, localAIChatIcon, localAIChatIDFromRoomID, localAIChatToRoom, localAIErrorMessage, localAIFavoritePreference, localAIPinnedPreference, localAIRoomID } from './localAIChats'
 
 vi.mock('../bindings/mychat/desktop', () => ({
     AppService: {},
@@ -32,10 +32,11 @@ describe('local AI chat rows', () => {
     const chat = { id: 'chat-1', title: 'Trip plan', agentId: 'tutor', kind: 'chat', folderId: '', updatedAt: 1_700_000_000_000, preview: 'Here is a draft', unanswered: false }
 
     it('maps a chat to a list row with its preview and activity time', () => {
-        expect(localAIChatToRoom(chat, true)).toMatchObject({
+        expect(localAIChatToRoom(chat, true, true)).toMatchObject({
             id: 'local-ai:chat-1',
             name: 'Trip plan',
             preview: 'Here is a draft',
+            pinned: true,
             favorite: true,
             lastSeen: chat.updatedAt,
             lastEventAt: chat.updatedAt,
@@ -78,8 +79,9 @@ describe('local AI chat rows', () => {
         expect(localAIChatIDFromRoomID('!room:example.org')).toBeNull()
     })
 
-    it('stores favorites under the local AI chat preference key', () => {
+    it('stores favorites and pins under separate local AI chat preference keys', () => {
         expect(localAIFavoritePreference('chat-1')).toBe('ai.local_chat.favorite.chat-1')
+        expect(localAIPinnedPreference('chat-1')).toBe('ai.local_chat.pinned.chat-1')
     })
 })
 

@@ -29,6 +29,7 @@ const (
 	menuActionRoomAnswered       = "room-answered"
 	menuActionRoomArchive        = "room-archive"
 	menuActionRoomFavorite       = "room-favorite"
+	menuActionRoomPinned         = "room-pin"
 	menuActionRoomNeedsReply     = "room-needs-reply"
 	menuActionRoomNext           = "room-next"
 	menuActionRoomPrevious       = "room-previous"
@@ -70,6 +71,7 @@ type MenuState struct {
 	RoomSelected     bool   `json:"roomSelected"`
 	RoomUnread       bool   `json:"roomUnread"`
 	RoomArchived     bool   `json:"roomArchived"`
+	RoomPinned       bool   `json:"roomPinned"`
 	RoomFavorite     bool   `json:"roomFavorite"`
 	RoomUnanswered   bool   `json:"roomUnanswered"`
 	RoomNeedsReply   bool   `json:"roomNeedsReply"`

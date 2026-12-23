@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Invite } from '../bindings/mychat/desktop/models.js'
 import { contrastRatio } from './accent'
 import { service } from './appBrowserMocks'
-import { captureScreenshot, installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
+import { installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
 
 vi.mock('@wailsio/runtime', () => ({
   Call: { ByName: vi.fn(() => Promise.resolve()) },
@@ -32,18 +32,15 @@ describe('browser smoke: panels', () => {
     const gallery = await screen.findByRole('dialog', { name: 'Media in Browser smoke room' })
     await settleSurfaces()
     expect(gallery.getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
-    await captureScreenshot({ path: '../.vitest/ui/media-gallery-760.png' })
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Media in Browser smoke room' })).toBeNull())
 
     await user.keyboard('{Control>}k{/Control}')
     const switcher = await screen.findByRole('dialog', { name: 'Quick switcher' })
     await user.type(within(switcher).getByRole('textbox', { name: 'Search rooms' }), 'design')
-    await captureScreenshot({ path: '../.vitest/ui/quick-switcher-760.png' })
     await user.keyboard('{Enter}')
     await screen.findByRole('heading', { name: 'Design review and accessibility working group' })
     expect(screen.getByRole('button', { name: 'Room actions' }).getBoundingClientRect().right).toBeLessThanOrEqual(761)
-    await captureScreenshot({ path: '../.vitest/ui/long-room-name-760.png' })
 
     await user.click(screen.getByRole('button', { name: 'AI chats' }))
     await user.click(screen.getByRole('button', { name: 'New private chat' }))
@@ -53,7 +50,6 @@ describe('browser smoke: panels', () => {
     const sidebar = getComputedStyle(document.querySelector('.sidebar')!)
     expect(contrastRatio(rgbHex(empty.color), rgbHex(sidebar.backgroundColor))).toBeGreaterThanOrEqual(4.5)
     expect(screen.getByRole('button', { name: 'Send to AI' }).getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
-    await captureScreenshot({ path: '../.vitest/ui/local-ai-760.png' })
     await user.click(screen.getByRole('button', { name: 'Explain a concept' }))
     expect(composer.value).toBe('Explain this concept simply, then give one practical example: ')
     expect(document.activeElement).toBe(composer)
@@ -78,7 +74,6 @@ describe('browser smoke: panels', () => {
     await user.keyboard('{ArrowDown}')
     const account = await within(tabs).findByRole('tab', { name: 'Account', selected: true })
     expect(document.activeElement).toBe(account)
-    await captureScreenshot({ path: '../.vitest/ui/settings-rail-1200.png' })
 
     await page.viewport(760, 600)
     await waitFor(() => expect(tabs.getAttribute('aria-orientation')).toBe('horizontal'))
@@ -296,6 +291,5 @@ describe('browser smoke: panels', () => {
     expect(inner.getBoundingClientRect().width).toBeLessThanOrEqual(822)
     expect(composer.getBoundingClientRect().width).toBeLessThanOrEqual(822)
     expect(Math.abs(inner.getBoundingClientRect().left - composer.getBoundingClientRect().left)).toBeLessThanOrEqual(2)
-    await captureScreenshot({ path: '../.vitest/ui/local-ai-chat-1360.png' })
   })
 })

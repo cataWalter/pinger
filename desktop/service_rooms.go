@@ -136,6 +136,12 @@ func (s *AppService) SetBooleanPreference(key string, value bool) error {
 }
 
 func (s *AppService) SetActiveRoom(roomID string) {
+	if s.completeNativeE2E(roomID) {
+		return
+	}
+	if s.smokeSnapshot != nil {
+		return
+	}
 	client := s.currentClient()
 	s.activeRoomMu.Lock()
 	previousRoomID := s.activeRoomID

@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { type Room } from '../bindings/mychat/desktop/models.js'
+import './i18n'
 import { preferenceBoolean, preferenceString, type PreferenceValues } from './appShared'
 import { EMPTY_CHAT_AGENTS, parseChatAgents, serializeChatAgents, type ChatAgentCollection } from './aiPrompts'
 import { localAIEndpointConfigured, resolveLanguageRoles } from './aiSettings'
@@ -18,12 +20,13 @@ type AISettingsTabProps = {
 }
 
 export function AISettingsTab({ preferences, rooms, onPreferenceChange, onPreferencesChange }: AISettingsTabProps) {
+  const { t } = useTranslation()
   const localAIAgents = useMemo<ChatAgentCollection>(() => parseChatAgents(preferenceString(preferences, 'ai.local_agents', JSON.stringify(EMPTY_CHAT_AGENTS))), [preferences])
 
   return (
-    <SettingsSection title="AI" description="Pinger runs all AI on a local model on this computer. Configure the endpoint, then the instructions and tuning for each AI feature. AI replies are drafts and are never sent automatically.">
-      <div className="integration-status" aria-label="AI status">
-        <div className="account-details"><span>Local model</span><strong>{localAIEndpointConfigured(preferences) ? 'Ready' : 'Not set up'}</strong></div>
+    <SettingsSection title="AI" description={t('settingsAI.description')}>
+      <div className="integration-status" aria-label={t('settingsAI.status')}>
+        <div className="account-details"><span>{t('settingsAI.localModel')}</span><strong>{localAIEndpointConfigured(preferences) ? t('settingsAI.ready') : t('settingsAI.notSetUp')}</strong></div>
       </div>
       <LocalAISettings
         endpoint={preferenceString(preferences, 'ai.endpoint', '')}
@@ -37,7 +40,7 @@ export function AISettingsTab({ preferences, rooms, onPreferenceChange, onPrefer
         serialized={preferenceString(preferences, 'ai.local.fallback_endpoints', '')}
         onSave={onPreferenceChange}
       />
-      <SettingsAdvanced description="Local image generation: model paths, size, and sampling.">
+      <SettingsAdvanced description={t('settingsAI.imageAdvanced')}>
         <ImageGenerationSettings
           binaryPath={preferenceString(preferences, 'ai.image.binary_path', '')}
           modelPath={preferenceString(preferences, 'ai.image.model_path', '')}
@@ -51,7 +54,7 @@ export function AISettingsTab({ preferences, rooms, onPreferenceChange, onPrefer
         />
       </SettingsAdvanced>
       <LocalAIAgentSettings agents={localAIAgents} onSave={(collection) => onPreferenceChange('ai.local_agents', serializeChatAgents(collection))} />
-      <PreferenceToggle label="Detect the learning language of unarchived chats automatically (local model only)" checked={preferenceBoolean(preferences, 'ai.detect_chat_language')} onChange={(value) => onPreferenceChange('ai.detect_chat_language', value)} />
+      <PreferenceToggle label={t('settingsAI.detectLanguage')} checked={preferenceBoolean(preferences, 'ai.detect_chat_language')} onChange={(value) => onPreferenceChange('ai.detect_chat_language', value)} />
       <LanguageSettings roles={resolveLanguageRoles(preferences)} preferences={preferences} rooms={rooms} onPreferencesChange={onPreferencesChange} />
       <AIPromptSettings preferences={preferences} onSave={onPreferenceChange} />
     </SettingsSection>

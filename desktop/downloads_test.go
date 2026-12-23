@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestSafeDownloadNameStripsPathsAndFallsBack(t *testing.T) {
@@ -25,7 +27,7 @@ func TestSafeDownloadNameStripsPathsAndFallsBack(t *testing.T) {
 }
 
 func TestSaveDownloadAvoidsOverwrite(t *testing.T) {
-	directory := t.TempDir()
+	directory := testfs.TempDir(t)
 	first, err := saveDownload(directory, "photo.jpg", []byte("a"))
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +52,7 @@ func TestSaveDownloadAvoidsOverwrite(t *testing.T) {
 }
 
 func TestSaveDownloadConcurrentNamesKeepDistinctContents(t *testing.T) {
-	directory := t.TempDir()
+	directory := testfs.TempDir(t)
 	const count = 16
 	paths := make(chan string, count)
 	var workers sync.WaitGroup
@@ -83,7 +85,7 @@ func TestSaveDownloadConcurrentNamesKeepDistinctContents(t *testing.T) {
 }
 
 func TestSaveDownloadCollisionLimitDoesNotOverwrite(t *testing.T) {
-	directory := t.TempDir()
+	directory := testfs.TempDir(t)
 	for index := 0; index < 1000; index++ {
 		name := "photo.jpg"
 		if index > 0 {
@@ -103,7 +105,7 @@ func TestSaveDownloadCollisionLimitDoesNotOverwrite(t *testing.T) {
 }
 
 func TestRevealFileRequiresHookAndExistingAbsolutePath(t *testing.T) {
-	saved := filepath.Join(t.TempDir(), "photo.png")
+	saved := filepath.Join(testfs.TempDir(t), "photo.png")
 	if err := os.WriteFile(saved, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +121,7 @@ func TestRevealFileRequiresHookAndExistingAbsolutePath(t *testing.T) {
 	if err := service.RevealFile("photo.png"); err == nil {
 		t.Fatal("RevealFile() accepted a relative path")
 	}
-	if err := service.RevealFile(filepath.Join(t.TempDir(), "missing.png")); err == nil {
+	if err := service.RevealFile(filepath.Join(testfs.TempDir(t), "missing.png")); err == nil {
 		t.Fatal("RevealFile() accepted a missing file")
 	}
 	if err := service.RevealFile(saved); err != nil {

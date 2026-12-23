@@ -7,10 +7,12 @@ import (
 	"testing"
 
 	"github.com/zalando/go-keyring"
+
+	"mychat/internal/testfs"
 )
 
 func TestRemoveRetiredFeatureFilesRemovesRelationshipDatabases(t *testing.T) {
-	dataDir := t.TempDir()
+	dataDir := testfs.TempDir(t)
 	retired := []string{
 		filepath.Join(dataDir, "relationship-health.db"),
 		filepath.Join(dataDir, "relationship-health.db-wal"),

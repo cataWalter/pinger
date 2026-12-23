@@ -42,6 +42,7 @@ func tagNotifications(notifications []Notification, accountID string) {
 func mapRoomsWithPreferences(rooms []matrix.Room, preferences map[string]any) []Room {
 	mapped := mapRooms(rooms)
 	for i := range mapped {
+		mapped[i].Pinned, _ = preferences["room.pinned."+mapped[i].ID].(bool)
 		mapped[i].Favorite, _ = preferences["room.favorite."+mapped[i].ID].(bool)
 		mapped[i].Muted, _ = preferences["room.muted."+mapped[i].ID].(bool)
 	}

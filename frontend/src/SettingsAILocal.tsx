@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { AppService } from '../bindings/mychat/desktop'
+import './i18n'
 import { describeError } from './appShared'
 import { MAX_LOCAL_FALLBACK_ENDPOINTS, parseLocalFallbackEndpoints, serializeLocalFallbackEndpoints, validLocalAIEndpoint } from './aiSettings'
 
@@ -10,6 +13,7 @@ export function LocalAISettings({ endpoint, model, transcriptionModel, thinkingL
   thinkingLevel: string
   onSave: (key: string, value: string) => Promise<boolean>
 }) {
+  const { t } = useTranslation()
   const [endpointDraft, setEndpointDraft] = useState(endpoint)
   const [modelDraft, setModelDraft] = useState(model)
   const [transcriptionModelDraft, setTranscriptionModelDraft] = useState(transcriptionModel)
@@ -26,16 +30,16 @@ export function LocalAISettings({ endpoint, model, transcriptionModel, thinkingL
     if (saved) saved = await onSave('ai.model', modelDraft.trim())
     if (saved) saved = await onSave('ai.thinking_level', thinkingLevelDraft)
     if (saved) saved = await onSave('ai.transcription_model', transcriptionModelDraft.trim())
-    setStatus(saved ? 'AI settings saved.' : 'Not saved. Use a localhost HTTP URL without a path, such as http://localhost:8080.')
+    setStatus(t(saved ? 'settingsAI.local.saved' : 'settingsAI.local.invalid'))
     setBusy(false)
   }
 
   async function testEndpoint() {
     setBusy(true)
-    setStatus('Checking the endpoint…')
+    setStatus(t('settingsAI.local.checking'))
     try {
       await AppService.TestAIEndpoint()
-      setStatus('Model is loaded and ready.')
+      setStatus(t('settingsAI.local.modelReady'))
     } catch (testError) {
       setStatus(describeError(testError))
     } finally {
@@ -45,27 +49,27 @@ export function LocalAISettings({ endpoint, model, transcriptionModel, thinkingL
 
   return (
     <form className="ai-settings-form ai-local-settings" onSubmit={(event) => void saveSettings(event)}>
-      <h4>Local model</h4>
-      <p className="settings-note">Use a llama-server or other OpenAI-compatible server on this computer, such as <code>http://localhost:8080</code>. Pinger accepts only localhost or loopback addresses here. Voice transcription (<code>/v1/audio/transcriptions</code>) uses this endpoint too, so audio stays on this computer. Results are suggestions and no Matrix message is sent automatically.</p>
-      <label><span>Endpoint</span><input type="url" value={endpointDraft} placeholder="http://localhost:8080" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
-      <label><span>Model name (optional)</span><input type="text" value={modelDraft} placeholder="Uses the loaded model" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
-      <label><span>Thinking level</span><select aria-label="Model thinking level" value={thinkingLevelDraft} onChange={(event) => setThinkingLevelDraft(event.target.value)}>
-        <option value="none">None</option>
-        <option value="low">Low</option>
-        <option value="medium">Medium</option>
-        <option value="high">High</option>
+      <h4>{t('settingsAI.local.title')}</h4>
+      <p className="settings-note">{t('settingsAI.local.note')}</p>
+      <label><span>{t('settingsAI.local.endpoint')}</span><input type="url" value={endpointDraft} placeholder="http://localhost:8080" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
+      <label><span>{t('settingsAI.local.model')}</span><input type="text" value={modelDraft} placeholder={t('settingsAI.local.loadedModel')} spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
+      <label><span>{t('settingsAI.local.thinking')}</span><select aria-label={t('settingsAI.local.thinkingAria')} value={thinkingLevelDraft} onChange={(event) => setThinkingLevelDraft(event.target.value)}>
+        <option value="none">{t('settingsAI.local.thinkingNone')}</option>
+        <option value="low">{t('settingsAI.local.thinkingLow')}</option>
+        <option value="medium">{t('settingsAI.local.thinkingMedium')}</option>
+        <option value="high">{t('settingsAI.local.thinkingHigh')}</option>
       </select></label>
-      <p className="settings-note">Gemma 4 12B supports thinking on or off; Low, Medium, and High all enable its model-default thinking. Other chat templates may honor the selected level. Thinking uses the response token budget.</p>
-      <label><span>Transcription model (optional)</span><input type="text" value={transcriptionModelDraft} placeholder="Uses the model above" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setTranscriptionModelDraft(event.target.value)} /></label>
+      <p className="settings-note">{t('settingsAI.local.thinkingNote')}</p>
+      <label><span>{t('settingsAI.local.transcriptionModel')}</span><input type="text" value={transcriptionModelDraft} placeholder={t('settingsAI.local.modelAbove')} spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setTranscriptionModelDraft(event.target.value)} /></label>
       <div className="ai-settings-actions">
-        <button className="settings-command" type="submit" disabled={busy}>Save</button>
+        <button className="settings-command" type="submit" disabled={busy}>{t('settingsAI.local.save')}</button>
         <button
           className="settings-command"
           type="button"
           disabled={busy || !endpoint || endpointUnsaved}
-          title={endpointUnsaved ? 'Save the endpoint before testing' : undefined}
+          title={endpointUnsaved ? t('settingsAI.local.saveBeforeTest') : undefined}
           onClick={() => void testEndpoint()}
-        >Test endpoint</button>
+        >{t('settingsAI.local.test')}</button>
       </div>
       {status && <p className="settings-note" role="status">{status}</p>}
     </form>
@@ -76,18 +80,15 @@ type LocalEndpointHealth = {
   failureCount: number
 }
 
-const localHealthLabels: Record<string, string> = {
-  healthy: 'Healthy',
-  degraded: 'Recent failures',
-  cooldown: 'Paused after repeated failures',
-  unknown: 'Not checked yet',
-  invalid: 'Invalid endpoint',
-}
-
-function localHealthText(entry: LocalEndpointHealth | undefined) {
-  if (!entry) return 'Checking…'
-  const label = localHealthLabels[entry.status] ?? entry.status
-  return entry.status === 'degraded' || entry.status === 'cooldown' ? `${label} (${entry.failureCount} failures)` : label
+function localHealthText(entry: LocalEndpointHealth | undefined, t: TFunction) {
+  if (!entry) return t('settingsAI.fallback.checking')
+  const labelKey = ['healthy', 'degraded', 'cooldown', 'unknown', 'invalid'].includes(entry.status)
+    ? `settingsAI.fallback.${entry.status}`
+    : null
+  const label = labelKey ? t(labelKey) : entry.status
+  return entry.status === 'degraded' || entry.status === 'cooldown'
+    ? `${label} (${t('settingsAI.fallback.failures', { count: entry.failureCount })})`
+    : label
 }
 
 // loadLocalEndpointHealth returns health keyed by the raw endpoint string, mapped by index from the backend response.
@@ -112,6 +113,7 @@ export function LocalFallbackSettings({ primaryEndpoint, serialized, onSave }: {
   serialized: string
   onSave: (key: string, value: string) => Promise<boolean>
 }) {
+  const { t } = useTranslation()
   const endpoints = useMemo(() => parseLocalFallbackEndpoints(serialized), [serialized])
   const primary = primaryEndpoint.trim()
   const rows = primary === '' ? endpoints.map((entry) => entry.endpoint) : [primary, ...endpoints.map((entry) => entry.endpoint)]
@@ -138,19 +140,19 @@ export function LocalFallbackSettings({ primaryEndpoint, serialized, onSave }: {
     setStatus('')
     const trimmedEndpoint = endpointDraft.trim()
     if (!validLocalAIEndpoint(trimmedEndpoint)) {
-      setStatus('Not saved. Use a localhost HTTP URL without a path, such as http://localhost:8081.')
+      setStatus(t('settingsAI.fallback.invalidEndpoint'))
       return
     }
     if (trimmedEndpoint === primary) {
-      setStatus('Not saved. This server is already the primary local model.')
+      setStatus(t('settingsAI.fallback.alreadyPrimary'))
       return
     }
     if (endpoints.some((entry) => entry.endpoint === trimmedEndpoint)) {
-      setStatus('Not saved. This endpoint is already a backup server.')
+      setStatus(t('settingsAI.fallback.alreadyBackup'))
       return
     }
     if (endpoints.length >= MAX_LOCAL_FALLBACK_ENDPOINTS) {
-      setStatus(`Not saved. At most ${MAX_LOCAL_FALLBACK_ENDPOINTS} backup servers are allowed.`)
+      setStatus(t('settingsAI.fallback.limit', { count: MAX_LOCAL_FALLBACK_ENDPOINTS }))
       return
     }
     setBusy(true)
@@ -161,9 +163,9 @@ export function LocalFallbackSettings({ primaryEndpoint, serialized, onSave }: {
     if (saved) {
       setEndpointDraft('')
       setModelDraft('')
-      setStatus(`${trimmedEndpoint} added as a backup server. Use Test server to check it.`)
+      setStatus(t('settingsAI.fallback.added', { endpoint: trimmedEndpoint }))
     } else {
-      setStatus('Not saved. Try again.')
+      setStatus(t('settingsAI.fallback.notSaved'))
     }
     setBusy(false)
   }
@@ -174,16 +176,16 @@ export function LocalFallbackSettings({ primaryEndpoint, serialized, onSave }: {
     const saved = await onSave('ai.local.fallback_endpoints', serializeLocalFallbackEndpoints(
       endpoints.filter((entry) => entry.endpoint !== endpoint),
     ))
-    if (!saved) setStatus('Not saved. Try again.')
+    if (!saved) setStatus(t('settingsAI.fallback.notSaved'))
     setBusy(false)
   }
 
   async function testEndpoint(endpoint: string) {
     setBusy(true)
-    setStatus(`Checking ${endpoint}…`)
+    setStatus(t('settingsAI.fallback.checkingServer', { endpoint }))
     try {
       await AppService.TestLocalAIEndpoint(endpoint)
-      setStatus(`${endpoint} is loaded and ready.`)
+      setStatus(t('settingsAI.fallback.serverReady', { endpoint }))
     } catch (testError) {
       setStatus(describeError(testError))
     } finally {
@@ -193,31 +195,31 @@ export function LocalFallbackSettings({ primaryEndpoint, serialized, onSave }: {
   }
 
   return (
-    <form className="ai-settings-form ai-local-fallback" aria-label="Backup local AI servers" onSubmit={(event) => void addEndpoint(event)}>
-      <h4>Local servers (failover)</h4>
-      <p className="settings-note">When the local model fails, Pinger tries these servers in order. Each one must run on this computer (localhost or a loopback address). Pinger never sends local AI content to an online service.</p>
-      <ul className="settings-list" aria-label="Local AI servers">
+    <form className="ai-settings-form ai-local-fallback" aria-label={t('settingsAI.fallback.formLabel')} onSubmit={(event) => void addEndpoint(event)}>
+      <h4>{t('settingsAI.fallback.title')}</h4>
+      <p className="settings-note">{t('settingsAI.fallback.note')}</p>
+      <ul className="settings-list" aria-label={t('settingsAI.fallback.listLabel')}>
         {primary !== '' && (
           <li className="settings-list-item">
-            <div className="account-details"><span>Primary</span><strong>{primary}</strong></div>
-            <span className="settings-note">{localHealthText(health[primary])}</span>
-            <button className="settings-command" type="button" disabled={busy} onClick={() => void testEndpoint(primary)}>Test server</button>
+            <div className="account-details"><span>{t('settingsAI.fallback.primary')}</span><strong>{primary}</strong></div>
+            <span className="settings-note">{localHealthText(health[primary], t)}</span>
+            <button className="settings-command" type="button" disabled={busy} onClick={() => void testEndpoint(primary)}>{t('settingsAI.fallback.test')}</button>
           </li>
         )}
         {endpoints.map((entry) => (
           <li key={entry.endpoint} className="settings-list-item">
-            <div className="account-details"><span>Backup</span><strong>{entry.model || 'Uses the primary model name'}</strong></div>
-            <span className="settings-note">{entry.endpoint} · {localHealthText(health[entry.endpoint])}</span>
-            <button className="settings-command" type="button" disabled={busy} onClick={() => void testEndpoint(entry.endpoint)}>Test server</button>
-            <button className="settings-command" type="button" disabled={busy} onClick={() => void removeEndpoint(entry.endpoint)}>Remove</button>
+            <div className="account-details"><span>{t('settingsAI.fallback.backup')}</span><strong>{entry.model || t('settingsAI.fallback.primaryModel')}</strong></div>
+            <span className="settings-note">{entry.endpoint} · {localHealthText(health[entry.endpoint], t)}</span>
+            <button className="settings-command" type="button" disabled={busy} onClick={() => void testEndpoint(entry.endpoint)}>{t('settingsAI.fallback.test')}</button>
+            <button className="settings-command" type="button" disabled={busy} onClick={() => void removeEndpoint(entry.endpoint)}>{t('settingsAI.fallback.remove')}</button>
           </li>
         ))}
       </ul>
-      {endpoints.length === 0 && <p className="settings-note">No backup servers configured.</p>}
-      <label><span>Backup endpoint</span><input type="url" value={endpointDraft} placeholder="http://localhost:8081" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
-      <label><span>Model name (optional)</span><input type="text" value={modelDraft} placeholder="Uses the primary model name" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
+      {endpoints.length === 0 && <p className="settings-note">{t('settingsAI.fallback.none')}</p>}
+      <label><span>{t('settingsAI.fallback.endpoint')}</span><input type="url" value={endpointDraft} placeholder="http://localhost:8081" spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setEndpointDraft(event.target.value)} /></label>
+      <label><span>{t('settingsAI.fallback.model')}</span><input type="text" value={modelDraft} placeholder={t('settingsAI.fallback.primaryModel')} spellCheck={false} autoCorrect="off" autoCapitalize="off" onChange={(event) => setModelDraft(event.target.value)} /></label>
       <div className="ai-settings-actions">
-        <button className="settings-command" type="submit" disabled={busy || endpointDraft.trim() === '' || endpoints.length >= MAX_LOCAL_FALLBACK_ENDPOINTS}>Add backup server</button>
+        <button className="settings-command" type="submit" disabled={busy || endpointDraft.trim() === '' || endpoints.length >= MAX_LOCAL_FALLBACK_ENDPOINTS}>{t('settingsAI.fallback.add')}</button>
       </div>
       {status && <p className="settings-note" role="status">{status}</p>}
     </form>

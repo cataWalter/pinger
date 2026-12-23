@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func FuzzValidateLocalHTTPEndpoint(f *testing.F) {
@@ -80,7 +82,7 @@ func TestValidateImageEnginePreferences(t *testing.T) {
 		if err := Validate(key, ""); err != nil {
 			t.Errorf("Validate(%q, empty) error = %v", key, err)
 		}
-		if err := Validate(key, filepath.Join(t.TempDir(), "sd-server")); err != nil {
+		if err := Validate(key, filepath.Join(testfs.TempDir(t), "sd-server")); err != nil {
 			t.Errorf("Validate(%q, absolute path) error = %v", key, err)
 		}
 		if err := Validate(key, "relative/sd-server"); err == nil {
@@ -156,18 +158,20 @@ func TestValidateMessageBookmarkPreference(t *testing.T) {
 	}
 }
 
-func TestValidateLocalAIChatFavoritePreference(t *testing.T) {
-	const key = "ai.local_chat.favorite.chat-1"
-	for _, value := range []bool{true, false} {
-		if err := Validate(key, value); err != nil {
-			t.Errorf("Validate(%q, %t) error = %v", key, value, err)
+func TestValidateLocalAIChatPreference(t *testing.T) {
+	for _, prefix := range []string{"ai.local_chat.favorite.", "ai.local_chat.pinned."} {
+		key := prefix + "chat-1"
+		for _, value := range []bool{true, false} {
+			if err := Validate(key, value); err != nil {
+				t.Errorf("Validate(%q, %t) error = %v", key, value, err)
+			}
 		}
-	}
-	if err := Validate("ai.local_chat.favorite.", true); err == nil {
-		t.Fatal("Validate() accepted a local AI favorite without a chat ID")
-	}
-	if err := Validate(key, "true"); err == nil {
-		t.Fatal("Validate() accepted a non-boolean local AI favorite")
+		if err := Validate(prefix, true); err == nil {
+			t.Fatalf("Validate(%q) accepted a local AI preference without a chat ID", prefix)
+		}
+		if err := Validate(key, "true"); err == nil {
+			t.Fatalf("Validate(%q) accepted a non-boolean value", key)
+		}
 	}
 }
 

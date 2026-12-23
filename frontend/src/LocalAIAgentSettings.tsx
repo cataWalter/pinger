@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Bot, Check, Pencil, Plus, Trash2 } from 'lucide-react'
+import './i18n'
 import {
     MAX_AGENT_INSTRUCTIONS_LENGTH,
     MAX_AGENT_NAME_LENGTH,
@@ -26,6 +28,7 @@ function createAgentID() {
 }
 
 export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSettingsProps) {
+    const { t } = useTranslation()
     const [agentDraft, setAgentDraft] = useState<AgentDraft | null>(null)
     const [confirming, setConfirming] = useState('')
     const [status, setStatus] = useState('')
@@ -36,10 +39,10 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
         setBusy(true)
         try {
             const saved = await onSave(collection)
-            if (!saved) setStatus('Agents could not be saved.')
+            if (!saved) setStatus(t('aiPanels.agents.saveFailed'))
             return saved
         } catch (saveError) {
-            setStatus(localAIErrorMessage(saveError, 'Agents could not be saved.'))
+            setStatus(localAIErrorMessage(saveError, t('aiPanels.agents.saveFailed')))
             return false
         } finally {
             setBusy(false)
@@ -52,16 +55,16 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
         const name = agentDraft.name.trim()
         const instructions = agentDraft.instructions.trim()
         if (!name || Array.from(name).length > MAX_AGENT_NAME_LENGTH) {
-            setStatus(`Agent names must be 1-${MAX_AGENT_NAME_LENGTH} characters.`)
+            setStatus(t('aiPanels.agents.nameRange', { count: MAX_AGENT_NAME_LENGTH }))
             return
         }
         if (!instructions || Array.from(instructions).length > MAX_AGENT_INSTRUCTIONS_LENGTH) {
-            setStatus(`Agent instructions must be 1-${MAX_AGENT_INSTRUCTIONS_LENGTH} characters.`)
+            setStatus(t('aiPanels.agents.instructionsRange', { count: MAX_AGENT_INSTRUCTIONS_LENGTH }))
             return
         }
         const isNew = agentDraft.id === ''
         if (isNew && agents.agents.length >= MAX_CHAT_AGENTS) {
-            setStatus(`Keep up to ${MAX_CHAT_AGENTS} agents.`)
+            setStatus(t('aiPanels.agents.limit', { count: MAX_CHAT_AGENTS }))
             return
         }
         const id = isNew ? createAgentID() : agentDraft.id
@@ -88,7 +91,7 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
     return (
         <section className="local-ai-agent-settings" aria-labelledby="local-ai-agents-heading">
             <div className="local-ai-agent-heading">
-                <h4 id="local-ai-agents-heading">Chat agents</h4>
+                <h4 id="local-ai-agents-heading">{t('aiPanels.agents.title')}</h4>
                 <button
                     className="settings-command"
                     type="button"
@@ -99,28 +102,28 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
                     }}
                 >
                     <Plus size={13} />
-                    <span>Add agent</span>
+                    <span>{t('aiPanels.agents.add')}</span>
                 </button>
             </div>
-            <p className="settings-note">Agents give a private model chat a role. Each agent's instructions are sent with its chats. Choose an agent when you start a chat, or set a default for new chats.</p>
+            <p className="settings-note">{t('aiPanels.agents.note')}</p>
             {status && <ErrorNotice message={status} onDismiss={() => setStatus('')} />}
             <label className="local-ai-default-agent">
-                <span>Default agent for new chats</span>
+                <span>{t('aiPanels.agents.default')}</span>
                 <select
                     value={agents.defaultAgentId}
                     disabled={busy || agents.agents.length === 0}
                     onChange={(event) => void persistAgents({ ...agents, defaultAgentId: event.currentTarget.value })}
                 >
-                    <option value="">No default</option>
+                    <option value="">{t('aiPanels.agents.noDefault')}</option>
                     {agents.agents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}
                 </select>
             </label>
             {agentDraft && (
-                <form className="ai-settings-form local-ai-agent-form" aria-label={agentDraft.id ? 'Edit agent' : 'New agent'} onSubmit={(event) => void saveAgentDraft(event)}>
+                <form className="ai-settings-form local-ai-agent-form" aria-label={agentDraft.id ? t('aiPanels.agents.edit') : t('aiPanels.agents.new')} onSubmit={(event) => void saveAgentDraft(event)}>
                     <label>
-                        <span>Name</span>
+                        <span>{t('aiPanels.agents.name')}</span>
                         <input
-                            aria-label="Agent name"
+                            aria-label={t('aiPanels.agents.nameInput')}
                             value={agentDraft.name}
                             maxLength={MAX_AGENT_NAME_LENGTH}
                             autoFocus
@@ -128,9 +131,9 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
                         />
                     </label>
                     <label>
-                        <span>Instructions</span>
+                        <span>{t('aiPanels.agents.instructions')}</span>
                         <textarea
-                            aria-label="Agent instructions"
+                            aria-label={t('aiPanels.agents.instructionsInput')}
                             value={agentDraft.instructions}
                             maxLength={MAX_AGENT_INSTRUCTIONS_LENGTH}
                             rows={4}
@@ -138,22 +141,22 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
                         />
                     </label>
                     <div className="ai-settings-actions">
-                        <button className="settings-command" type="button" onClick={() => setAgentDraft(null)}>Cancel</button>
-                        <button className="settings-command" type="submit" disabled={busy || agentDraft.name.trim() === '' || agentDraft.instructions.trim() === ''}>Save agent</button>
+                        <button className="settings-command" type="button" onClick={() => setAgentDraft(null)}>{t('aiPanels.agents.cancel')}</button>
+                        <button className="settings-command" type="submit" disabled={busy || agentDraft.name.trim() === '' || agentDraft.instructions.trim() === ''}>{t('aiPanels.agents.save')}</button>
                     </div>
                 </form>
             )}
-            {agents.agents.length === 0 && !agentDraft && <p className="settings-note">No agents yet. Add one to give chats a role.</p>}
-            <ul className="local-ai-agent-list" aria-label="Agents">
+            {agents.agents.length === 0 && !agentDraft && <p className="settings-note">{t('aiPanels.agents.none')}</p>}
+            <ul className="local-ai-agent-list" aria-label={t('aiPanels.agents.list')}>
                 {agents.agents.map((agent) => {
                     const confirmingDelete = confirming === `agent:${agent.id}`
                     return (
                         <li key={agent.id} className="local-ai-agent-row">
                             <Bot size={14} />
                             <span className="local-ai-agent-name">{agent.name}</span>
-                            {agent.id === agents.defaultAgentId && <span className="local-ai-agent-default">Default</span>}
+                            {agent.id === agents.defaultAgentId && <span className="local-ai-agent-default">{t('aiPanels.agents.defaultBadge')}</span>}
                             <div className="local-ai-agent-actions">
-                                <button type="button" aria-label={`Edit agent ${agent.name}`} title="Edit agent" disabled={busy} onClick={() => {
+                                <button type="button" aria-label={t('aiPanels.agents.editNamed', { name: agent.name })} title={t('aiPanels.agents.edit')} disabled={busy} onClick={() => {
                                     setStatus('')
                                     setAgentDraft({ id: agent.id, name: agent.name, instructions: agent.instructions })
                                 }}>
@@ -162,8 +165,8 @@ export default function LocalAIAgentSettings({ agents, onSave }: LocalAIAgentSet
                                 <button
                                     type="button"
                                     className={confirmingDelete ? 'is-confirming' : undefined}
-                                    aria-label={confirmingDelete ? `Confirm delete agent ${agent.name}` : `Delete agent ${agent.name}`}
-                                    title={confirmingDelete ? 'Confirm delete' : 'Delete agent'}
+                                    aria-label={confirmingDelete ? t('aiPanels.agents.confirmDeleteNamed', { name: agent.name }) : t('aiPanels.agents.deleteNamed', { name: agent.name })}
+                                    title={confirmingDelete ? t('aiPanels.agents.confirmDelete') : t('aiPanels.agents.delete')}
                                     disabled={busy}
                                     onClick={() => void deleteAgent(agent)}
                                 >

@@ -11,11 +11,13 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"mychat/internal/testfs"
 )
 
 func TestCachedMediaBytesUsesIncomingEncryptionMetadata(t *testing.T) {
 	uri := "mxc://example.org/encrypted-image"
-	client := &Client{mediaCacheDir: t.TempDir()}
+	client := &Client{mediaCacheDir: testfs.TempDir(t)}
 	client.rememberMediaEncryption([]Message{{
 		MediaURI:       uri,
 		MediaEncrypted: &EncryptedMediaFile{},

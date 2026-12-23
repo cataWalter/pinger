@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { TIMELINE_KEEP_COUNT } from '../../appConstants'
 import { ROOM_DRAFTS_STORAGE_KEY } from '../../roomDrafts'
 import { harness, room, secondRoom, message, snapshot } from '../../appTestSetup'
 
@@ -298,7 +299,7 @@ describe('room history updates', () => {
 
       fireEvent.scroll(timeline)
 
-      await waitFor(() => expect(harness.service.History).toHaveBeenLastCalledWith(room.id, 301))
+      await waitFor(() => expect(harness.service.History).toHaveBeenLastCalledWith(room.id, bulk.length - TIMELINE_KEEP_COUNT + 1))
     } finally {
       Reflect.deleteProperty(Element.prototype, 'scrollBy')
     }

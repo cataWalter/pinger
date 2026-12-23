@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func TestLocalAIChatStoreAddsKindToExistingDatabase(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "local-ai-chats.db")
+	path := filepath.Join(testfs.TempDir(t), "local-ai-chats.db")
 	legacy, err := sql.Open("sqlite3", path)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +125,7 @@ func TestLocalAIChatStoreLimitsFolderCount(t *testing.T) {
 }
 
 func TestLocalAIChatStoreAddsFolderColumnToExistingDatabase(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "local-ai-chats.db")
+	path := filepath.Join(testfs.TempDir(t), "local-ai-chats.db")
 	legacy, err := sql.Open("sqlite3", path)
 	if err != nil {
 		t.Fatal(err)

@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  cacheDir: process.env.PINGER_TEST_CACHE_DIR,
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
@@ -29,6 +30,8 @@ export default defineConfig({
     ],
   },
   test: {
+    cache: false,
+    fsModuleCache: false,
     include: ['src/App.*.browser.test.tsx'],
     browser: {
       commands: {
@@ -38,6 +41,8 @@ export default defineConfig({
       },
       enabled: true,
       headless: true,
+      screenshotFailures: false,
+      trace: 'off',
       viewport: { width: 1100, height: 780 },
       provider: playwright(),
       instances: [{ browser: 'chromium' }, { browser: 'webkit' }],

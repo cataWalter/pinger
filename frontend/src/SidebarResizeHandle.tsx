@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { clampSidebarWidth, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN } from './sidebarWidth'
 
 const KEYBOARD_STEP = 16
@@ -9,9 +9,18 @@ type SidebarResizeHandleProps = {
 }
 
 export function SidebarResizeHandle({ width, onWidthChange }: SidebarResizeHandleProps) {
+  const handleRef = useRef<HTMLDivElement>(null)
   const removeDragListeners = useRef<(() => void) | null>(null)
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
 
   useEffect(() => () => removeDragListeners.current?.(), [])
+
+  // Without a stored width the sidebar width comes from CSS, so read it once to keep aria-valuenow present.
+  useLayoutEffect(() => {
+    if (width !== null) return
+    const sidebar = handleRef.current?.parentElement
+    if (sidebar) setMeasuredWidth(Math.round(sidebar.getBoundingClientRect().width))
+  }, [width])
 
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
     const sidebar = event.currentTarget.parentElement
@@ -55,6 +64,7 @@ export function SidebarResizeHandle({ width, onWidthChange }: SidebarResizeHandl
 
   return (
     <div
+      ref={handleRef}
       className="sidebar-resize-handle"
       role="separator"
       tabIndex={0}
@@ -62,7 +72,7 @@ export function SidebarResizeHandle({ width, onWidthChange }: SidebarResizeHandl
       aria-orientation="vertical"
       aria-valuemin={SIDEBAR_WIDTH_MIN}
       aria-valuemax={SIDEBAR_WIDTH_MAX}
-      aria-valuenow={width ?? undefined}
+      aria-valuenow={width ?? measuredWidth ?? undefined}
       onPointerDown={startDrag}
       onKeyDown={handleKeyDown}
     />

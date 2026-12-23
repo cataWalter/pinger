@@ -12,6 +12,8 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func threadEvent(eventID id.EventID, relatesTo string) *database.Event {
@@ -84,7 +86,7 @@ func insertThreadReply(t *testing.T, client *Client, roomID id.RoomID, eventID i
 }
 
 func TestThreadMessagesLoadsRootRepliesAndPendingSends(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

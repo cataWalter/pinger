@@ -1,11 +1,16 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { preferredScrollBehavior } from './appShared'
-import { preferenceBoolean, timelineMessageID, isNeedsReplyRoom } from './appShared'
+import { firstUnreadMessageID, preferenceBoolean, timelineMessageID, isNeedsReplyRoom } from './appShared'
+import { announce } from './announcer'
+import { i18n } from './i18n'
 import type { useInboxState } from './useInboxState'
 
 export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
-  const { activeThread, answeredShortcut, leaveConfirmOpen, markRoomAnsweredRef, messagesRef, pinnedScrollTopRef, preferencesRef, reactingMessageID, redactTarget, roomInfoOpen, roomsByID, selectedRoomID, selectedRoomRef, setMessageContextMenu, setOpenThread, setPreferenceRef, setReactingMessageID, setRoomContextMenu, settingsStore, singleKeyShortcuts, stickToBottomRef, timelineListRef, timelineRef, uiOverlayStore, visibleMessages } = app
+  const { activeThread, activeUnreadMarker, answeredShortcut, leaveConfirmOpen, markRoomAnsweredRef, messagesRef, pinnedScrollTopRef, preferencesRef, reactingMessageID, redactTarget, roomInfoOpen, roomsByID, selectedRoomID, selectedRoomRef, setMessageContextMenu, setOpenThread, setPreferenceRef, setReactingMessageID, setRoomContextMenu, setUnreadMarker, settingsStore, singleKeyShortcuts, stickToBottomRef, timelineListRef, timelineRef, uiOverlayStore, visibleMessages } = app
+  const { currentUserIDRef, hasOlder, historyRoomIDRef, loadOlderMessages, loadingHistory, loadingOlder, olderCursor } = app
+  const [unreadRequest, setUnreadRequest] = useState<{ scope: string } | null>(null)
+  const unreadJumpPending = Boolean(unreadRequest && unreadRequest.scope === activeUnreadMarker?.scope)
 
   useEffect(() => {
     selectedRoomRef.current = selectedRoomID
@@ -165,6 +170,52 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
     target.focus({ preventScroll: true })
   }, [messagesRef, selectedRoomRef, setOpenThread, stickToBottomRef, timelineListRef, timelineRef])
 
+  function jumpToUnread() {
+    if (!activeUnreadMarker) return false
+    if (activeUnreadMarker.messageID) {
+      setUnreadMarker((current) => current?.scope === activeUnreadMarker.scope ? { ...current, seen: true, offscreen: false } : current)
+      focusTimelineMessage(activeUnreadMarker.messageID)
+      return true
+    }
+    if (!unreadJumpPending) {
+      stickToBottomRef.current = false
+      setUnreadRequest({ scope: activeUnreadMarker.scope })
+    }
+    return true
+  }
+
+  const resolveUnreadJump = useEffectEvent(() => {
+    const request = unreadRequest
+    const marker = activeUnreadMarker
+    const finish = () => setUnreadRequest((current) => current === request ? null : current)
+    if (request && request.scope !== marker?.scope) finish()
+    if (!marker || loadingHistory || historyRoomIDRef.current !== selectedRoomID) return
+    const messageID = marker.messageID || firstUnreadMessageID(visibleMessages, marker.count, currentUserIDRef.current, !hasOlder)
+    if (messageID) {
+      if (!marker.messageID || unreadJumpPending) {
+        setUnreadMarker((current) => current?.scope === marker.scope ? {
+          ...current, messageID, seen: current.seen || unreadJumpPending, offscreen: unreadJumpPending ? false : current.offscreen,
+        } : current)
+      }
+      if (unreadJumpPending) {
+        focusTimelineMessage(messageID)
+        finish()
+      }
+    } else if (unreadJumpPending && !loadingOlder) {
+      if (hasOlder) {
+        void loadOlderMessages().then((loaded) => { if (!loaded) finish() })
+      } else {
+        announce(i18n.t('workspace.timeline.unreadPositionUnavailable', { defaultValue: 'Could not find the first unread message' }))
+        finish()
+      }
+    }
+  })
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => resolveUnreadJump())
+    return () => cancelAnimationFrame(frame)
+  }, [activeUnreadMarker, hasOlder, loadingHistory, loadingOlder, olderCursor, selectedRoomID, unreadRequest, visibleMessages])
+
   function focusTimelineItem(index: number) {
     const message = visibleMessages[index]
     if (message) focusTimelineMessage(timelineMessageID(message))
@@ -188,5 +239,5 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
       : currentIndex + direction
     if (nextIndex >= 0 && nextIndex < items.length) focusTimelineItem(nextIndex)
   }
-  return { ...app, isNearBottom, isNearTop, pinTimelineToBottom, scrollTimelineToBottom, jumpToLatest, openThreadPanel, focusTimelineMessage, focusTimelineItem, moveTimelineFocus }
+  return { ...app, isNearBottom, isNearTop, pinTimelineToBottom, scrollTimelineToBottom, jumpToLatest, jumpToUnread, unreadJumpPending, openThreadPanel, focusTimelineMessage, focusTimelineItem, moveTimelineFocus }
 }

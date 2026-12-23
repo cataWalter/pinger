@@ -11,6 +11,7 @@ import (
 const (
 	lowSpecPreferenceKey           = "appearance.low_spec_mode"
 	diskCachePreferenceKey         = "storage.disk_cache_mode"
+	defaultGCPercent               = 50
 	lowSpecGCPercent               = 50
 	diskCacheGCPercent             = 25
 	lowSpecInitialHistoryLimit     = 50
@@ -19,11 +20,7 @@ const (
 	diskCacheReleaseCooldown       = 30 * time.Second
 )
 
-var (
-	lowSpecRuntimeMu   sync.Mutex
-	lowSpecBaselineGC  int
-	lowSpecBaselineSet bool
-)
+var lowSpecRuntimeMu sync.Mutex
 
 func lowSpecModeEnabled(preferences map[string]any) bool {
 	lowSpec, _ := preferences[lowSpecPreferenceKey].(bool)
@@ -58,39 +55,21 @@ func initialHistoryLimitFor(preferences map[string]any) int {
 	return limit
 }
 
-// applyMemoryProfile adjusts Go GC headroom for low-spec / disk-cache modes and returns unused
-// heap pages to the OS, restoring the original GOGC target when both modes are off.
+// applyMemoryProfile sets the Go GC target for the active profile and returns unused heap pages
+// to the OS. The default profile runs leaner than Go's stock GOGC=100; low-spec and disk-cache
+// modes go lower still.
 func applyMemoryProfile(lowSpec, diskCache bool) {
 	lowSpecRuntimeMu.Lock()
 	defer lowSpecRuntimeMu.Unlock()
-	target := -1
+	target := defaultGCPercent
 	switch {
 	case diskCache:
 		target = diskCacheGCPercent
 	case lowSpec:
 		target = lowSpecGCPercent
 	}
-	if !lowSpecBaselineSet {
-		probe := target
-		if probe < 0 {
-			probe = lowSpecGCPercent
-		}
-		previous := debug.SetGCPercent(probe)
-		lowSpecBaselineGC = previous
-		lowSpecBaselineSet = true
-		if target < 0 {
-			debug.SetGCPercent(previous)
-			return
-		}
-		debug.FreeOSMemory()
-		return
-	}
-	if target >= 0 {
-		debug.SetGCPercent(target)
-		debug.FreeOSMemory()
-		return
-	}
-	debug.SetGCPercent(lowSpecBaselineGC)
+	debug.SetGCPercent(target)
+	debug.FreeOSMemory()
 }
 
 func applyLowSpecRuntime(enabled bool) {

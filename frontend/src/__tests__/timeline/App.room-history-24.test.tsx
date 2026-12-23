@@ -284,7 +284,7 @@ describe('room history updates', () => {
     expect(container.querySelector('.room-button[title="Silent room"] .room-meta time')).toBeNull()
   })
 
-  it('sorts chats by activity date while keeping favorites pinned', async () => {
+  it('sorts chats by activity date while keeping pinned chats above favorites', async () => {
     const dayAt = (daysAgo: number) => {
       const date = new Date()
       date.setHours(12, 0, 0, 0)
@@ -295,12 +295,30 @@ describe('room history updates', () => {
     const middle = { ...room, id: '!middle:example.org', name: 'Middle', lastEventAt: 0, lastSeen: dayAt(2) }
     const newest = { ...room, id: '!newest:example.org', name: 'Newest', lastEventAt: dayAt(1) }
     const favorite = { ...room, id: '!favorite:example.org', name: 'Favorite', favorite: true, lastEventAt: dayAt(4) }
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [oldest, middle, newest, favorite] })
+    const pinned = { ...room, id: '!pinned:example.org', name: 'Pinned', pinned: true, lastEventAt: dayAt(8) }
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [oldest, middle, newest, favorite, pinned], preferences: { 'sidebar.pinned_style': 'Star only' } })
 
     const { container } = render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
 
     const names = Array.from(container.querySelectorAll('.room-list .room-name-text'), (element) => element.textContent)
-    expect(names).toEqual(['Favorite', 'Newest', 'Middle', 'Oldest'])
+    expect(names).toEqual(['Pinned', 'Newest', 'Middle', 'Oldest', 'Favorite'])
+  })
+
+  it('moves a newly pinned chat to the top immediately', async () => {
+    const now = Date.now()
+    const recent = { ...room, id: '!recent:example.org', name: 'Recent', lastEventAt: now }
+    const older = { ...secondRoom, id: '!older-pin:example.org', name: 'Older pin target', lastEventAt: now - 86_400_000 }
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [recent, older], preferences: { 'sidebar.pinned_style': 'Star only' } })
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+    await screen.findByText('latest message')
+    fireEvent.contextMenu(await screen.findByRole('button', { name: /Older pin target/ }), { clientX: 48, clientY: 48 })
+    await user.click(await screen.findByRole('menuitem', { name: 'Pin chat' }))
+
+    await waitFor(() => {
+      const names = Array.from(container.querySelectorAll('.room-list .room-name-text'), (element) => element.textContent)
+      expect(names.slice(0, 2)).toEqual(['Older pin target', 'Recent'])
+    })
   })
 })

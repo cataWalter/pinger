@@ -16,15 +16,17 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"mychat/internal/testfs"
 )
 
 func TestOpenMediaFileForEventUsesEncryptedCache(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
 	defer client.Close()
-	client.SetMediaCacheDir(t.TempDir())
+	client.SetMediaCacheDir(testfs.TempDir(t))
 
 	const roomID = "!room:example.org"
 	const eventID = "$photo"
@@ -76,7 +78,7 @@ func TestOpenMediaFileForEventUsesEncryptedCache(t *testing.T) {
 }
 
 func TestOpenMediaFileForEventRejectsMalformedAndMissingIDs(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
@@ -91,12 +93,12 @@ func TestOpenMediaFileForEventRejectsMalformedAndMissingIDs(t *testing.T) {
 }
 
 func TestOpenMediaPreviewForEventPrefersThumbnailAndFallsBack(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
 	defer client.Close()
-	client.SetMediaCacheDir(t.TempDir())
+	client.SetMediaCacheDir(testfs.TempDir(t))
 	homeserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"errcode":"M_UNKNOWN","error":"thumbnail failed"}`, http.StatusBadRequest)
 	}))
@@ -165,12 +167,12 @@ func TestOpenMediaPreviewForEventPrefersThumbnailAndFallsBack(t *testing.T) {
 }
 
 func TestOpenMediaFileFallsBackToThumbnailAndRetriesTransientFailures(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
 	defer client.Close()
-	client.SetMediaCacheDir(t.TempDir())
+	client.SetMediaCacheDir(testfs.TempDir(t))
 
 	flakyAttempts := 0
 	homeserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -250,12 +252,12 @@ func TestOpenMediaFileFallsBackToThumbnailAndRetriesTransientFailures(t *testing
 }
 
 func TestEditedImageServesReplacementMedia(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
 	defer client.Close()
-	client.SetMediaCacheDir(t.TempDir())
+	client.SetMediaCacheDir(testfs.TempDir(t))
 
 	homeserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"errcode":"M_NOT_FOUND","error":"missing"}`, http.StatusNotFound)
@@ -353,12 +355,12 @@ func TestEditedImageServesReplacementMedia(t *testing.T) {
 }
 
 func TestEditedImageFallsBackToOriginalWhenReplacementUnavailable(t *testing.T) {
-	client, err := New(filepath.Join(t.TempDir(), "profile", "matrix.db"))
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}
 	defer client.Close()
-	client.SetMediaCacheDir(t.TempDir())
+	client.SetMediaCacheDir(testfs.TempDir(t))
 
 	homeserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"errcode":"M_NOT_FOUND","error":"missing"}`, http.StatusNotFound)

@@ -6,10 +6,9 @@ button {
   color: inherit;
 }
 
-button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+:is(button, input, textarea, select, a, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
 .boot-screen, .auth-screen, .app-shell {

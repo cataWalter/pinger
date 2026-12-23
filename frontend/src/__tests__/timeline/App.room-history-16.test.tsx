@@ -129,6 +129,27 @@ describe('room history updates', () => {
     expect(filters.querySelectorAll('button svg')).toHaveLength(6)
   })
 
+  it('pins a chat from the room menu', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+
+    fireEvent.contextMenu(container.querySelector('.room-list .room-button')!, { clientX: 48, clientY: 48 })
+    await user.click(await screen.findByRole('menuitem', { name: 'Pin chat' }))
+    await waitFor(() => expect(harness.service.SetBooleanPreference).toHaveBeenCalledWith(`room.pinned.${room.id}`, true))
+  })
+
+  it('unpins a pinned chat with the P shortcut', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [{ ...room, pinned: true }] })
+    const { container } = render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+
+    fireEvent.contextMenu(container.querySelector('.room-list .room-button')!, { clientX: 48, clientY: 48 })
+    const menu = await screen.findByRole('menu')
+    fireEvent.keyDown(menu, { key: 'p' })
+    await waitFor(() => expect(harness.service.SetBooleanPreference).toHaveBeenLastCalledWith(`room.pinned.${room.id}`, false))
+  })
+
   it('adds a chat to Favorites from the room menu', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)

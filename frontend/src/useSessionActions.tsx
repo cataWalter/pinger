@@ -3,18 +3,30 @@ import { AppService } from '../bindings/mychat/desktop'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { describeError, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, isUnreadRoom } from './appShared'
 import { ROOM_ROW_HEIGHT, ROOM_ROW_HEIGHT_COMPACT } from './appConstants'
+import { isLocalAIRoomID, localAIChatIDFromRoomID, localAIFavoritePreference, localAIPinnedPreference } from './localAIChats'
 import type { useRoomActions } from './useRoomActions'
 
 export function useSessionActions(app: ReturnType<typeof useRoomActions>) {
   const { answeredShortcut, archivedPreferenceKey, clearNeedsReply, clearRoomSelection, filteredRooms, homeserver, markRoomAnswered, nextRoomAfterArchive, nextRoomByBehavior, openRoomContextMenu, password, preferences, recoveryKey, roomListRef, roomsRef, selectedRoomID, setBusy, setError, setPassword, setPreference, setRecoveryKey, setRoomContextMenu, setSelectedRoomID, setSnapshot, showRoom, singleKeyShortcuts, snapshot, updateRoomNeedsReply, username } = app
 
-  async function applyBulkRoomAction(action: 'answered' | 'needs-reply' | 'read' | 'unread' | 'archive' | 'restore' | 'favorite' | 'unfavorite' | 'mute' | 'unmute', targetRooms: Room[]) {
+  async function applyBulkRoomAction(action: 'answered' | 'needs-reply' | 'read' | 'unread' | 'archive' | 'restore' | 'pin' | 'unpin' | 'favorite' | 'unfavorite' | 'mute' | 'unmute', targetRooms: Room[]) {
     const targetRoomIDs = new Set(targetRooms.map((room) => room.id))
     setRoomContextMenu(null)
     clearRoomSelection()
 
+    if (action === 'pin' || action === 'unpin') {
+      for (const room of targetRooms) {
+        const chatID = localAIChatIDFromRoomID(room.id)
+        await setPreference(chatID === null ? `room.pinned.${room.id}` : localAIPinnedPreference(chatID), action === 'pin')
+      }
+      return
+    }
+
     if (action === 'favorite' || action === 'unfavorite') {
-      for (const room of targetRooms) await setPreference(`room.favorite.${room.id}`, action === 'favorite')
+      for (const room of targetRooms) {
+        const chatID = localAIChatIDFromRoomID(room.id)
+        await setPreference(chatID === null ? `room.favorite.${room.id}` : localAIFavoritePreference(chatID), action === 'favorite')
+      }
       return
     }
 
@@ -122,9 +134,10 @@ export function useSessionActions(app: ReturnType<typeof useRoomActions>) {
   function handleRoomActionShortcut(event: KeyboardEvent<HTMLElement>, targetRooms: Room[]) {
     const key = event.key.toLowerCase()
     if (!singleKeyShortcuts || event.repeat || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return false
-    if (!['n', 'u', 'a', 'f', 'm'].includes(key) || targetRooms.length === 0) return false
+    if (!['n', 'u', 'a', 'p', 'f', 'm'].includes(key) || targetRooms.length === 0) return false
+    if (targetRooms.some((room) => isLocalAIRoomID(room.id)) && key !== 'p' && key !== 'f') return false
 
-    let action: 'needs-reply' | 'read' | 'unread' | 'archive' | 'restore' | 'favorite' | 'unfavorite' | 'mute' | 'unmute'
+    let action: 'needs-reply' | 'read' | 'unread' | 'archive' | 'restore' | 'pin' | 'unpin' | 'favorite' | 'unfavorite' | 'mute' | 'unmute'
     let actionRooms = targetRooms
     if (key === 'n') {
       action = 'needs-reply'
@@ -134,6 +147,8 @@ export function useSessionActions(app: ReturnType<typeof useRoomActions>) {
       action = targetRooms.some(isUnreadRoom) ? 'read' : 'unread'
     } else if (key === 'a') {
       action = targetRooms.some((room) => !preferenceBoolean(preferences, archivedPreferenceKey(room.id, room.accountId))) ? 'archive' : 'restore'
+    } else if (key === 'p') {
+      action = targetRooms.some((room) => !room.pinned) ? 'pin' : 'unpin'
     } else if (key === 'm') {
       action = targetRooms.some((room) => !room.muted) ? 'mute' : 'unmute'
     } else {

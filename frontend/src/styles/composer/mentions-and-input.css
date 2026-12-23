@@ -41,7 +41,8 @@
 }
 
 .composer textarea:focus-visible {
-  outline: 0;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .mention-option small, .composer-context span {
@@ -59,36 +60,37 @@
 
 .composer-staged-attachments {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px;
-  max-height: min(208px, 28vh);
-  overflow-y: auto;
+  overflow: auto;
   margin: 0;
   padding: 3px;
   list-style: none;
 }
 
 .composer-staged-attachments li {
-  display: inline-flex;
+  display: grid;
+  grid-template: 'thumb copy remove' 2rem 'thumb footer footer' 1.5rem / 2.75rem minmax(0, 1fr) 1.5rem;
+  flex: 0 0 min(15rem, 100%);
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
+  gap: 3px 8px;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 6px;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   font-size: 0.75rem;
 }
 
-.composer-staged-attachments li.is-image {
-  position: relative;
-  flex: 0 0 auto;
-  width: 120px;
-  height: 96px;
-  padding: 4px;
+.attachment-thumbnail {
+  grid-area: thumb;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 0;
+  color: var(--muted);
   background: var(--canvas-warm);
+  border-radius: var(--radius-xs);
 }
 
 .composer-staged-attachments img {
@@ -99,32 +101,66 @@
   border-radius: var(--radius-xs);
 }
 
-.composer-staged-attachments span {
+.attachment-copy {
+  grid-area: copy;
+  display: grid;
   min-width: 0;
-  max-width: 220px;
+  gap: 1px;
+}
+
+.attachment-copy strong, .attachment-status span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .composer-staged-attachments .icon-button {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
-.app-shell .composer-staged-attachments .is-image .attachment-remove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--control-border, var(--line));
-  border-radius: 50%;
+.composer-staged-attachments .attachment-remove {
+  grid-area: remove;
+  align-self: start;
 }
 
-.app-shell .composer-staged-attachments .is-image .attachment-remove:hover:not(:disabled) {
-  background: var(--canvas-warm);
+.attachment-footer, .attachment-status, .attachment-order {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.attachment-footer {
+  grid-area: footer;
+  min-width: 0;
+}
+
+.attachment-status {
+  flex: 1;
+  min-width: 0;
+}
+
+.attachment-status svg {
+  flex: none;
+}
+
+.attachment-copy small, .attachment-status {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-staged-attachments .is-failed :is(.attachment-status, .attachment-retry) {
+  color: var(--danger);
+}
+
+.composer-staged-attachments li.is-failed {
+  border-color: var(--danger);
+}
+
+.composer-staged-attachments .is-sent .attachment-status {
+  color: var(--accent-text);
 }
 
 @media (max-width: 900px) {
@@ -191,7 +227,8 @@
 }
 
 .local-ai-composer textarea:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .local-ai-composer-row>.local-ai-attachment-list {

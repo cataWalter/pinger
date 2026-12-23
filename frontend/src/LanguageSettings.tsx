@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, RotateCcw, X } from 'lucide-react'
+import './i18n'
 import {
   BUILT_IN_LANGUAGES,
   CUSTOM_LANGUAGES_PREFERENCE,
@@ -25,6 +27,7 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
   // onPreferencesChange saves every entry in one request, so related preferences never end up half-saved.
   onPreferencesChange: (entries: Record<string, string>) => Promise<boolean>
 }) {
+  const { t } = useTranslation()
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [newCode, setNewCode] = useState('')
@@ -43,23 +46,23 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
     setStatus('')
     const saved = await onPreferencesChange(entries)
     setBusy(false)
-    setStatus(saved ? savedMessage : 'Not saved.')
+    setStatus(saved ? savedMessage : t('aiPanels.languages.notSaved'))
     return saved
   }
 
   async function chooseLearningLanguage(code: string) {
     if (code === roles.learning) return
     if (code === roles.defaultLanguage) {
-      setStatus('Choose two different languages.')
+      setStatus(t('aiPanels.languages.chooseDifferent'))
       return
     }
-    await save({ [TUTOR_LANGUAGE_PREFERENCE]: code }, 'Language to learn saved.')
+    await save({ [TUTOR_LANGUAGE_PREFERENCE]: code }, t('aiPanels.languages.learningSaved'))
   }
 
   async function chooseDefaultLanguage(code: string) {
     if (code === roles.defaultLanguage) return
     if (code === roles.learning) {
-      setStatus('Choose two different languages.')
+      setStatus(t('aiPanels.languages.chooseDifferent'))
       return
     }
     const entries: Record<string, string> = { [DEFAULT_LANGUAGE_PREFERENCE]: code }
@@ -67,13 +70,13 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
     if (!roles.known.includes(code)) {
       entries[KNOWN_LANGUAGES_PREFERENCE] = serializeKnownLanguages([...roles.known, code], roles.languages)
     }
-    await save(entries, 'Default language saved.')
+    await save(entries, t('aiPanels.languages.defaultSaved'))
   }
 
   async function toggleKnownLanguage(code: string, known: boolean) {
     const next = known ? [...roles.known, code] : roles.known.filter((candidate) => candidate !== code)
     if (!next.includes(roles.defaultLanguage)) return
-    await save({ [KNOWN_LANGUAGES_PREFERENCE]: serializeKnownLanguages(next, roles.languages) }, 'Known languages saved.')
+    await save({ [KNOWN_LANGUAGES_PREFERENCE]: serializeKnownLanguages(next, roles.languages) }, t('aiPanels.languages.knownSaved'))
   }
 
   async function addCustomLanguage(event: FormEvent<HTMLFormElement>) {
@@ -84,7 +87,7 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
       setStatus(error)
       return
     }
-    const saved = await save({ [CUSTOM_LANGUAGES_PREFERENCE]: serializeCustomLanguages([...roles.custom, entry]) }, 'Custom language added.')
+    const saved = await save({ [CUSTOM_LANGUAGES_PREFERENCE]: serializeCustomLanguages([...roles.custom, entry]) }, t('aiPanels.languages.added'))
     if (saved) {
       setNewCode('')
       setNewName('')
@@ -93,14 +96,14 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
 
   async function removeCustomLanguage(code: string) {
     if (code === roles.learning || code === roles.defaultLanguage) {
-      setStatus('Choose another language to learn or default language before removing this one.')
+      setStatus(t('aiPanels.languages.chooseBeforeRemove'))
       return
     }
     const overridingRooms = roomOverrides
       .filter(({ learning, explanation }) => learning === code || explanation === code)
       .map(({ room }) => room.name || room.id)
     if (overridingRooms.length > 0) {
-      setStatus(`This language is used by chat-specific settings in ${overridingRooms.join(', ')}. Reset those chats to global defaults before removing it.`)
+      setStatus(t('aiPanels.languages.usedByChats', { rooms: overridingRooms.join(', ') }))
       return
     }
     const remaining = roles.custom.filter((language) => language.code !== code)
@@ -108,28 +111,28 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
     await save({
       [CUSTOM_LANGUAGES_PREFERENCE]: serializeCustomLanguages(remaining),
       [KNOWN_LANGUAGES_PREFERENCE]: serializeKnownLanguages(roles.known.filter((candidate) => candidate !== code), remainingLanguages),
-    }, 'Custom language removed.')
+    }, t('aiPanels.languages.removed'))
   }
 
   async function resetRoomLanguages(roomID: string, roomName: string) {
     await save({
       [roomLearningLanguageKey(roomID)]: '',
       [roomTutorLanguageKey(roomID)]: '',
-    }, `${roomName} now uses the global language defaults.`)
+    }, t('aiPanels.languages.roomDefaults', { room: roomName }))
   }
 
   return (
     <section className="ai-settings-form language-settings">
-      <h4>Languages</h4>
-      <p className="settings-note">Set the global learning and translation defaults. Each chat can use different languages. Each change saves when you make it.</p>
-      <label><span>Default learning language</span><select aria-label="Default learning language" value={roles.learning} disabled={busy} onChange={(event) => void chooseLearningLanguage(event.target.value)}>
+      <h4>{t('aiPanels.languages.title')}</h4>
+      <p className="settings-note">{t('aiPanels.languages.note')}</p>
+      <label><span>{t('aiPanels.languages.learning')}</span><select aria-label={t('aiPanels.languages.learning')} value={roles.learning} disabled={busy} onChange={(event) => void chooseLearningLanguage(event.target.value)}>
         {roles.languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}
       </select></label>
-      <label><span>Default for translations and explanations</span><select aria-label="Default for translations and explanations" value={roles.defaultLanguage} disabled={busy} onChange={(event) => void chooseDefaultLanguage(event.target.value)}>
+      <label><span>{t('aiPanels.languages.translations')}</span><select aria-label={t('aiPanels.languages.translations')} value={roles.defaultLanguage} disabled={busy} onChange={(event) => void chooseDefaultLanguage(event.target.value)}>
         {roles.languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}
       </select></label>
       {roomOverrides.length > 0 && <fieldset className="language-room-overrides">
-        <legend>Chat-specific languages</legend>
+        <legend>{t('aiPanels.languages.overrides')}</legend>
         <ul>
           {roomOverrides.map(({ room, learning, explanation }) => {
             const roomName = room.name || room.id
@@ -138,22 +141,22 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
             return <li key={room.id}>
               <div className="language-room-summary">
                 <strong>{roomName}</strong>
-                <p>Learning: {learningName}{learning ? '' : ' (default)'}</p>
-                <p>Translations and explanations: {explanationName}{explanation ? '' : ' (default)'}</p>
+                <p>{t('aiPanels.languages.learningSummary', { language: learningName, default: learning ? '' : t('aiPanels.languages.defaultSuffix') })}</p>
+                <p>{t('aiPanels.languages.translationsSummary', { language: explanationName, default: explanation ? '' : t('aiPanels.languages.defaultSuffix') })}</p>
               </div>
-              <button type="button" className="settings-command" aria-label={`Reset languages for ${roomName}`} disabled={busy} onClick={() => void resetRoomLanguages(room.id, roomName)}>
+              <button type="button" className="settings-command" aria-label={t('aiPanels.languages.resetNamed', { room: roomName })} disabled={busy} onClick={() => void resetRoomLanguages(room.id, roomName)}>
                 <RotateCcw size={13} aria-hidden="true" />
-                <span>Use defaults</span>
+                <span>{t('aiPanels.languages.useDefaults')}</span>
               </button>
             </li>
           })}
         </ul>
       </fieldset>}
       <fieldset className="language-known-list" disabled={busy}>
-        <legend>Languages you know</legend>
+        <legend>{t('aiPanels.languages.known')}</legend>
         {roles.languages.map((language) => {
           const isDefault = language.code === roles.defaultLanguage
-          return <label key={language.code} title={isDefault ? 'The default language is always known.' : undefined}>
+          return <label key={language.code} title={isDefault ? t('aiPanels.languages.defaultAlwaysKnown') : undefined}>
             <input
               type="checkbox"
               checked={roles.known.includes(language.code)}
@@ -165,23 +168,23 @@ export function LanguageSettings({ roles, preferences, rooms, onPreferencesChang
         })}
       </fieldset>
       <fieldset className="language-custom-list" disabled={busy}>
-        <legend>Custom languages</legend>
-        <p className="settings-note">Add up to {MAX_CUSTOM_LANGUAGES} languages that are not built in. Use a basic code such as pt-BR and a name of up to {MAX_CUSTOM_LANGUAGE_NAME_LENGTH} characters.</p>
-        {roles.custom.length === 0 && <p className="settings-note">No custom languages yet.</p>}
+        <legend>{t('aiPanels.languages.custom')}</legend>
+        <p className="settings-note">{t('aiPanels.languages.customNote', { count: MAX_CUSTOM_LANGUAGES, max: MAX_CUSTOM_LANGUAGE_NAME_LENGTH })}</p>
+        {roles.custom.length === 0 && <p className="settings-note">{t('aiPanels.languages.none')}</p>}
         {roles.custom.length > 0 && <ul className="language-custom-items">
           {roles.custom.map((language) => <li key={language.code}>
             <span>{language.name} ({language.code})</span>
-            <button type="button" className="settings-command" aria-label={`Remove ${language.name}`} onClick={() => void removeCustomLanguage(language.code)}>
+            <button type="button" className="settings-command" aria-label={t('aiPanels.languages.removeNamed', { language: language.name })} onClick={() => void removeCustomLanguage(language.code)}>
               <X size={13} aria-hidden="true" />
             </button>
           </li>)}
         </ul>}
         <form className="language-custom-form" onSubmit={(event) => void addCustomLanguage(event)}>
-          <label><span>Code</span><input value={newCode} maxLength={20} placeholder="pt-BR" onChange={(event) => setNewCode(event.target.value)} /></label>
-          <label><span>Name</span><input value={newName} maxLength={MAX_CUSTOM_LANGUAGE_NAME_LENGTH} placeholder="Brazilian Portuguese" onChange={(event) => setNewName(event.target.value)} /></label>
+          <label><span>{t('aiPanels.languages.code')}</span><input value={newCode} maxLength={20} placeholder="pt-BR" onChange={(event) => setNewCode(event.target.value)} /></label>
+          <label><span>{t('aiPanels.languages.name')}</span><input value={newName} maxLength={MAX_CUSTOM_LANGUAGE_NAME_LENGTH} placeholder={t('aiPanels.languages.exampleName')} onChange={(event) => setNewName(event.target.value)} /></label>
           <button type="submit" className="settings-command" disabled={busy || roles.custom.length >= MAX_CUSTOM_LANGUAGES}>
             <Plus size={13} aria-hidden="true" />
-            <span>Add language</span>
+            <span>{t('aiPanels.languages.add')}</span>
           </button>
         </form>
       </fieldset>

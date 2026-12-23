@@ -17,6 +17,24 @@ export function primaryShiftShortcutLabel(key: string) {
   return modifier === '⌘' ? `⌘⇧${key}` : `${modifier}+Shift+${key}`
 }
 
+export function menuItems(menu: HTMLElement | null) {
+  return Array.from(menu?.querySelectorAll<HTMLButtonElement>('button[role^="menuitem"]:not(:disabled):not([aria-disabled="true"])') ?? [])
+}
+
+export function moveMenuFocus(event: KeyboardEvent<HTMLElement>) {
+  const { key } = event
+  if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return
+  event.preventDefault()
+  event.stopPropagation()
+  const enabled = menuItems(event.currentTarget)
+  const current = enabled.indexOf(document.activeElement as HTMLButtonElement)
+  const last = enabled.length - 1
+  const next = key === 'Home' ? 0 : key === 'End' ? last : key === 'ArrowDown'
+    ? (current === last ? 0 : current + 1)
+    : (current <= 0 ? last : current - 1)
+  enabled[next]?.focus()
+}
+
 export function ActionMenu({ label, icon, items, side = 'bottom', showLabel = false, disabled = false, count = 0 }: {
   label: string
   icon: ReactNode
@@ -55,8 +73,8 @@ export function ActionMenu({ label, icon, items, side = 'bottom', showLabel = fa
 
   useEffect(() => {
     if (!open) return
-    const enabled = menuRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
-    const initial = enabled?.[focusLastRef.current ? enabled.length - 1 : 0]
+    const enabled = menuItems(menuRef.current)
+    const initial = enabled[focusLastRef.current ? enabled.length - 1 : 0]
     const target = initial ?? menuRef.current
     target?.focus()
     const outside = (event: PointerEvent) => {
@@ -83,20 +101,13 @@ export function ActionMenu({ label, icon, items, side = 'bottom', showLabel = fa
       }
       return
     }
-    const enabled = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
-    const current = enabled.indexOf(document.activeElement as HTMLButtonElement)
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
       close()
     } else if (event.key === 'Tab') {
       close()
-    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && enabled.length > 0) {
-      event.preventDefault()
-      event.stopPropagation()
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 : (current + (event.key === 'ArrowDown' ? 1 : -1) + enabled.length) % enabled.length
-      enabled[next].focus()
-    }
+    } else moveMenuFocus(event)
   }
 
   return <div className="action-menu-control" data-side={side} ref={rootRef}>

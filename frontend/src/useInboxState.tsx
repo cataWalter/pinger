@@ -1,38 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { Events } from '@wailsio/runtime'
-import { AppService } from '../bindings/mychat/desktop'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { DEFAULT_ACCENT_NAME, accentPaletteFor } from './accent'
 import { SYSTEM_THEME_NAME, themeIdForPreference } from './themes'
-import { isLocalAIRoomID, localAIChatIDFromRoomID, localAIChatToRoom, localAIFavoritePreference, localAIIncludeInAllPreference, localAIChatIcon, localAIRoomID } from './localAIChats'
-import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, ROOM_SEARCH_CONTENT_RANK, roomSearchRank, type RoomSearchSummary } from './appShared'
+import { isLocalAIRoomID, localAIChatIDFromRoomID, localAIChatToRoom, localAIFavoritePreference, localAIPinnedPreference, localAIIncludeInAllPreference, localAIChatIcon, localAIRoomID } from './localAIChats'
+import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, roomSearchRank } from './appShared'
 import type { RoomContextMenuState } from './uiOverlayStore'
 import type { useTimelineHistory } from './useTimelineHistory'
-
-const CONTENT_SEARCH_DEBOUNCE_MS = 250
-const CONTENT_SEARCH_PAGE_SIZE = 100
-const CONTENT_SEARCH_MAX_PAGES = 20
-const NO_ROOM_IDS: ReadonlySet<string> = new Set()
-
-type ContentMatches = { accountID: string; query: string; roomIDs: ReadonlySet<string> }
-
-// Quoting keeps punctuation in the query from becoming FTS5 syntax.
-function messageSearchTerm(query: string) {
-  return query.split(/\s+/).filter(Boolean).map((word) => `"${word.replace(/"/g, '""')}"*`).join(' ')
-}
-
-async function roomIDsWithMessageMatches(query: string, isActive: () => boolean) {
-  const roomIDs = new Set<string>()
-  const term = messageSearchTerm(query)
-  let nextBatch = ''
-  for (let page = 0; page < CONTENT_SEARCH_MAX_PAGES && isActive(); page++) {
-    const found = await AppService.SearchMessages({ source: 'local', query: term, roomID: '', sender: '', minTimestamp: 0, maxTimestamp: 0, limit: CONTENT_SEARCH_PAGE_SIZE, nextBatch })
-    for (const result of found?.results ?? []) roomIDs.add(result.roomID)
-    nextBatch = found?.nextBatch ?? ''
-    if (!nextBatch) break
-  }
-  return roomIDs
-}
 
 export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
   const { activeAccountID, chatExport, editTarget, editTargetRef, imageSendRun, localAIChatId, localAIChatList, localAIChatOpen, mentionQuery, mentionStart, preferences, replyTarget, roomMembers, roomRefinements, roomScope, roomSelectionAnchorRef, rooms, search, selectedRoom, selectedRoomID, selectedRoomIDs, setAudioInputDevices, setChatExport, setImageSendRun, setSelectedAudioInputDeviceId, setSelectedRoomIDs, setSystemPrefersDark, systemPrefersDark } = app
@@ -86,7 +60,7 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
   }, [setAudioInputDevices])
   editTargetRef.current = editTarget
   const archivedPreferenceKey = useCallback((roomID: string, accountID = '') => `room.archived.${accountID || activeAccountID || 'primary'}.${roomID}`, [activeAccountID])
-  const localAIRooms = useMemo(() => localAIChatList.chats.map((chat) => localAIChatToRoom(chat, preferenceBoolean(preferences, localAIFavoritePreference(chat.id)))), [localAIChatList.chats, preferences])
+  const localAIRooms = useMemo(() => localAIChatList.chats.map((chat) => localAIChatToRoom(chat, preferenceBoolean(preferences, localAIFavoritePreference(chat.id)), preferenceBoolean(preferences, localAIPinnedPreference(chat.id)))), [localAIChatList.chats, preferences])
   // Private model chats belong to no Matrix account, so they join the All list only when included.
   const localAIRoomsForList = useMemo(() => roomScope === 'local-ai' ? localAIRooms : localAIRooms.filter((room) => {
     const chatID = localAIChatIDFromRoomID(room.id)
@@ -94,31 +68,12 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
   }), [localAIRooms, preferences, roomScope])
   const localAIIconByRoomID = useMemo(() => new Map(localAIChatList.chats.map((chat) => [localAIRoomID(chat.id), localAIChatIcon(chat)] as const)), [localAIChatList.chats])
   const listRooms = useMemo(() => [...rooms, ...localAIRoomsForList], [rooms, localAIRoomsForList])
-  // Rooms with a message matching the query are listed even when their name does not match.
-  const contentQuery = search.trim()
-  const [contentMatches, setContentMatches] = useState<ContentMatches>({ accountID: '', query: '', roomIDs: NO_ROOM_IDS })
-  useEffect(() => {
-    if (!contentQuery) return
-    let active = true
-    const timer = window.setTimeout(() => {
-      void roomIDsWithMessageMatches(contentQuery, () => active)
-        .catch(() => NO_ROOM_IDS)
-        .then((roomIDs) => {
-          if (active) setContentMatches({ accountID: activeAccountID, query: contentQuery, roomIDs })
-        })
-    }, CONTENT_SEARCH_DEBOUNCE_MS)
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [activeAccountID, contentQuery])
-  const contentRoomIDs = contentMatches.query === contentQuery && contentMatches.accountID === activeAccountID ? contentMatches.roomIDs : NO_ROOM_IDS
   const filteredRooms = useMemo(() => {
     const query = search.trim().toLowerCase()
     const today = Date.now()
     const pinFavorites = preferenceString(preferences, 'sidebar.pinned_style', 'Top of list') === 'Top of list'
     return listRooms.flatMap((room) => {
-      const rank = query ? roomSearchRank(room, query, contentRoomIDs) : 0
+      const rank = query ? roomSearchRank(room, query) : 0
       if (rank === null) return []
       const localAI = isLocalAIRoomID(room.id)
       const archived = !localAI && preferenceBoolean(preferences, archivedPreferenceKey(room.id, room.accountId))
@@ -128,35 +83,22 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
         && (!roomRefinements.favorite || room.favorite)
       return matchesArchive && matchesRefinements ? [{ room, rank }] : []
     }).sort((left, right) => {
-      // Name matches stay ahead of content matches; favorites and activity only order ties.
+      const pinnedOrder = Number(right.room.pinned) - Number(left.room.pinned)
+      if (pinnedOrder !== 0) return pinnedOrder
       if (left.rank !== right.rank) return left.rank - right.rank
       const favoriteOrder = pinFavorites
         ? Number(right.room.favorite) - Number(left.room.favorite)
         : 0
       return favoriteOrder || compareRoomActivity(left.room, right.room, today)
     }).map(({ room }) => room)
-  }, [listRooms, search, contentRoomIDs, preferences, roomScope, roomRefinements, archivedPreferenceKey])
-  const roomSearchSummary = useMemo<RoomSearchSummary>(() => {
-    const query = contentQuery.toLowerCase()
-    if (!query) return { active: false, nameMatches: 0, contentMatches: 0, pending: false }
-    const nameMatches = filteredRooms.filter((room) => {
-      const rank = roomSearchRank(room, query, contentRoomIDs)
-      return rank !== null && rank < ROOM_SEARCH_CONTENT_RANK
-    }).length
-    return {
-      active: true,
-      nameMatches,
-      contentMatches: filteredRooms.length - nameMatches,
-      pending: contentMatches.query !== contentQuery || contentMatches.accountID !== activeAccountID,
-    }
-  }, [activeAccountID, contentMatches, contentQuery, contentRoomIDs, filteredRooms])
+  }, [listRooms, search, preferences, roomScope, roomRefinements, archivedPreferenceKey])
   // The open private chat takes the highlight, because the Matrix selection is cleared while it is open.
   const activeListRoomID = localAIChatOpen ? (localAIChatId ? localAIRoomID(localAIChatId) : '') : selectedRoomID
   const needsReplyCount = useMemo(() => rooms.filter((room) => isNeedsReplyRoom(room) && !preferenceBoolean(preferences, archivedPreferenceKey(room.id, room.accountId))).length, [rooms, preferences, archivedPreferenceKey])
   const getRoomContextMenuState = useCallback((roomContextMenu: RoomContextMenuState) => {
     const contextMenuRooms = roomContextMenu
       ? (selectedRoomIDs.includes(roomContextMenu.roomID) ? selectedRoomIDs : [roomContextMenu.roomID])
-        .map((roomID) => rooms.find((room) => room.id === roomID))
+        .map((roomID) => listRooms.find((room) => room.id === roomID))
         .filter((room): room is Room => Boolean(room))
       : []
     const contextMenuNeedsReplyAddRooms = contextMenuRooms.filter((room) => isUnansweredRoom(room) && !isNeedsReplyRoom(room))
@@ -164,13 +106,14 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     const contextMenuIsBulk = contextMenuRooms.length > 1
     const contextMenuHasUnread = contextMenuRooms.some((room) => room.unread > 0 || room.markedUnread)
     const contextMenuNeedsArchive = contextMenuRooms.some((room) => !preferenceBoolean(preferences, archivedPreferenceKey(room.id, room.accountId)))
+    const contextMenuNeedsPin = contextMenuRooms.some((room) => !room.pinned)
     const contextMenuNeedsFavorite = contextMenuRooms.some((room) => !room.favorite)
     const contextMenuNeedsMute = contextMenuRooms.some((room) => !room.muted)
     const contextMenuChatID = roomContextMenu ? localAIChatIDFromRoomID(roomContextMenu.roomID) : null
     const contextMenuLocalAIRoom = contextMenuChatID === null ? null : localAIRooms.find((room) => room.id === roomContextMenu?.roomID) ?? null
     const contextMenuLocalAIInAll = contextMenuChatID !== null && preferenceBoolean(preferences, localAIIncludeInAllPreference(contextMenuChatID))
-    return { contextMenuRooms, contextMenuNeedsReplyAddRooms, contextMenuNeedsReplyAddCount, contextMenuIsBulk, contextMenuHasUnread, contextMenuNeedsArchive, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuChatID, contextMenuLocalAIRoom, contextMenuLocalAIInAll }
-  }, [archivedPreferenceKey, localAIRooms, preferences, rooms, selectedRoomIDs])
+    return { contextMenuRooms, contextMenuNeedsReplyAddRooms, contextMenuNeedsReplyAddCount, contextMenuIsBulk, contextMenuHasUnread, contextMenuNeedsArchive, contextMenuNeedsPin, contextMenuNeedsFavorite, contextMenuNeedsMute, contextMenuChatID, contextMenuLocalAIRoom, contextMenuLocalAIInAll }
+  }, [archivedPreferenceKey, listRooms, localAIRooms, preferences, selectedRoomIDs])
 
   useEffect(() => {
     setSelectedRoomIDs([])
@@ -196,5 +139,5 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     return () => mediaQuery.removeEventListener('change', updateSystemTheme)
   }, [setSystemPrefersDark])
 
-  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, listRooms, filteredRooms, roomSearchSummary, activeListRoomID, needsReplyCount, getRoomContextMenuState, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage }
+  return { ...app, imageRunRequestID, runningChatExportRoomID, chatExportForSelectedRoom, audioInputDevicePreference, archivedPreferenceKey, localAIRooms, localAIRoomsForList, localAIIconByRoomID, listRooms, filteredRooms, activeListRoomID, needsReplyCount, getRoomContextMenuState, mentionOptions, themePreference, themeChoice, accentPalette, bubbleColor, safeBubbleColor, composerContextMessage }
 }

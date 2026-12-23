@@ -5,11 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mychat/internal/testfs"
 )
 
 func openTestLocalAIChatStore(t *testing.T) (*localAIChatStore, string) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), localAIChatFileName)
+	path := filepath.Join(testfs.TempDir(t), localAIChatFileName)
 	store, err := openLocalAIChatStore(path)
 	if err != nil {
 		t.Fatalf("openLocalAIChatStore() error = %v", err)
