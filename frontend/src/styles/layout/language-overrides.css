@@ -83,6 +83,11 @@ button:disabled {
   background: var(--surface-selected);
 }
 
+.action-menu-trigger:focus-visible {
+  outline: 1.5px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
 .action-menu-count {
   position: absolute;
   top: -2px;
@@ -206,7 +211,6 @@ button:disabled {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   box-shadow: none;
   opacity: 1;
-  border-radius: var(--radius-md);
 }
 
 @media (min-width: 521px) and (max-width: 959px) {

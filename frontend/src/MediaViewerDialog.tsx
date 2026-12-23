@@ -360,7 +360,7 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
     <div className="media-viewer-scrim" role="presentation" onClick={onClose} onKeyDown={handleKeyDown}>
       <DialogSurface className="media-viewer" label={t('workspaceDialogTools.previewFilename', { filename })} onClose={onClose} onClick={(event) => event.stopPropagation()}>
         <header className="media-viewer-toolbar">
-          <strong>{filename}</strong>
+          <strong>{isVideo ? filename : t('workspace.dialogs.mediaImage')}</strong>
           <div>
             {!isVideo && <>
               <button className="icon-button" type="button" title={t('workspaceDialogTools.zoomOut')} aria-label={t('workspaceDialogTools.zoomOut')} disabled={view.zoom <= MIN_MEDIA_ZOOM} onClick={() => updateZoom((zoom) => stepMediaZoom(zoom, 'out'))}><ZoomOut size={15} /></button>

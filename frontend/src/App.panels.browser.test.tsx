@@ -76,7 +76,9 @@ describe('browser smoke: panels', () => {
     expect(document.activeElement).toBe(account)
 
     await page.viewport(760, 600)
-    await waitFor(() => expect(tabs.getAttribute('aria-orientation')).toBe('horizontal'))
+    // Render frames after the resize so WebKit delivers the media query change before the assertion polls.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    await waitFor(() => expect(tabs.getAttribute('aria-orientation')).toBe('horizontal'), { timeout: 5000 })
     expect(tabs.getBoundingClientRect().bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().top + 1)
     await user.keyboard('/')
     const search = within(settings).getByRole<HTMLInputElement>('searchbox', { name: 'Search settings' })

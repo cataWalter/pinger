@@ -31,7 +31,8 @@ async function openTutorDraft(width: number, height: number, preferences: Record
   const roomList = await screen.findByRole('navigation', { name: 'Rooms' })
   await user.click(await within(roomList).findByRole('button', { name: /Nora Bennett/ }))
   await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'Ciao, come stai? Spero che tu stia bene oggi.')
-  await user.click(within(screen.getByRole('group', { name: 'AI tools' })).getByRole('button', { name: 'Analyze draft with Language Tutor' }))
+  await user.click(screen.getByRole('button', { name: 'AI tools' }))
+  await user.click(within(await screen.findByRole('menu', { name: 'AI tools' })).getByRole('menuitem', { name: 'Analyze draft with Language Tutor' }))
   const dialog = await screen.findByRole('dialog', { name: 'Tutor this draft' })
   await waitFor(() => expect(within(dialog).getByText('Merhaba, nasılsın?')).toBeTruthy())
   await document.fonts.ready
@@ -78,9 +79,10 @@ describe('browser smoke: chat layout', () => {
       const draft = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement
       await user.type(draft, 'I will bring my camera.')
       const toolButtons = Array.from(container.querySelectorAll<HTMLElement>('.composer-tool-button'))
+      const aiTrigger = screen.getByRole('button', { name: 'AI tools' })
       if (oneLine) {
-        expect(new Set(toolButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1)
-        expect(new Set(toolButtons.map((button) => Math.round(button.getBoundingClientRect().bottom))).size).toBe(1)
+        expect(new Set([...toolButtons, aiTrigger].map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1)
+        expect(new Set([...toolButtons, aiTrigger].map((button) => Math.round(button.getBoundingClientRect().bottom))).size).toBe(1)
         const headerActions = screen.getByRole('group', { name: 'Room controls' })
         const headerButtons = within(headerActions).getAllByRole('button')
         expect(new Set(headerButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1)
@@ -90,6 +92,7 @@ describe('browser smoke: chat layout', () => {
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
       expect(screen.getByRole('button', { name: 'Formatting' })).toBeTruthy()
       expect(draft.value).toBe('I will bring my camera.')
+      expect(getComputedStyle(draft).outlineStyle).toBe('none')
       const composer = container.querySelector<HTMLElement>('.composer')!
       const composerBounds = composer.getBoundingClientRect()
       if (oneLine) {
@@ -104,13 +107,7 @@ describe('browser smoke: chat layout', () => {
       expect(composerBounds.right).toBeLessThanOrEqual(width + 1)
       expect(composerBounds.bottom).toBeLessThanOrEqual(height + 1)
       expect(composer.scrollWidth).toBeLessThanOrEqual(composer.clientWidth)
-      const aiButtons = within(screen.getByRole('group', { name: 'AI tools' })).getAllByRole('button')
-      for (const button of aiButtons) expect(button.querySelector<HTMLElement>('.composer-tool-caption')!.getBoundingClientRect().width).toBeGreaterThan(0)
-      if (oneLine) {
-        const attachCaption = screen.getByRole('button', { name: 'Attach file' }).querySelector('.composer-tool-caption')!
-        expect(attachCaption.getBoundingClientRect().width).toBe(0)
-      }
-      const controls = [...['Attach file', 'Emoji picker', 'Record voice note', 'Record video message', 'Send message'].map((name) => screen.getByRole('button', { name })), ...aiButtons]
+      const controls = [...['Attach file', 'Emoji picker', 'Record voice note', 'Record video message', 'Send message'].map((name) => screen.getByRole('button', { name })), aiTrigger]
       for (const control of controls) {
         const bounds = control.getBoundingClientRect()
         expect(bounds.width).toBeGreaterThanOrEqual(32)
@@ -118,20 +115,6 @@ describe('browser smoke: chat layout', () => {
         expect(bounds.left).toBeGreaterThanOrEqual(composerBounds.left)
         expect(bounds.right).toBeLessThanOrEqual(composerBounds.right)
         expect(bounds.top).toBeGreaterThanOrEqual(draft.getBoundingClientRect().bottom)
-      }
-      for (const button of aiButtons) {
-        const bounds = button.getBoundingClientRect()
-        const style = getComputedStyle(button)
-        const contentTop = bounds.top + parseFloat(style.paddingTop)
-        const contentBottom = bounds.bottom - parseFloat(style.paddingBottom)
-        for (const part of Array.from(button.children) as HTMLElement[]) {
-          if (getComputedStyle(part).display === 'none') continue
-          const partBounds = part.getBoundingClientRect()
-          expect(partBounds.top).toBeGreaterThanOrEqual(contentTop - 1)
-          expect(partBounds.bottom).toBeLessThanOrEqual(contentBottom + 1)
-          expect(partBounds.left).toBeGreaterThanOrEqual(bounds.left - 1)
-          expect(partBounds.right).toBeLessThanOrEqual(bounds.right + 1)
-        }
       }
       const bodies = Array.from(container.querySelectorAll<HTMLElement>('.timeline .message-body'))
       expect(bodies).toHaveLength(conversation.length)
@@ -235,16 +218,21 @@ describe('browser smoke: chat layout', () => {
     expect(service.AIComplete).not.toHaveBeenCalled()
     expect(composer.value).toBe('I arrived')
 
-    const aiTools = screen.getByRole('group', { name: 'AI tools' })
+    const aiTrigger = screen.getByRole('button', { name: 'AI tools' })
+    await user.click(aiTrigger)
+    const aiMenu = await screen.findByRole('menu', { name: 'AI tools' })
     await document.fonts.ready
     await settleSurfaces()
-    const bounds = aiTools.getBoundingClientRect()
-    expect(aiTools.querySelector('.composer-ai-shortcut-prefix')?.textContent).toMatch(/^(?:⌘⇧|Ctrl\+Shift)$/)
+    const triggerBounds = aiTrigger.getBoundingClientRect()
+    expect(triggerBounds.left).toBeGreaterThanOrEqual(0)
+    expect(triggerBounds.right).toBeLessThanOrEqual(width + 1)
+    expect(triggerBounds.height).toBeLessThanOrEqual(34)
+    const bounds = aiMenu.getBoundingClientRect()
     expect(bounds.left).toBeGreaterThanOrEqual(0)
     expect(bounds.right).toBeLessThanOrEqual(width + 1)
     expect(bounds.top).toBeGreaterThanOrEqual(0)
     expect(bounds.bottom).toBeLessThanOrEqual(height + 1)
-    const aiButtons = within(aiTools).getAllByRole('button')
+    const aiButtons = within(aiMenu).getAllByRole('menuitem')
     expect(aiButtons).toHaveLength(7)
     for (const button of aiButtons) {
       const buttonBounds = button.getBoundingClientRect()
@@ -252,26 +240,9 @@ describe('browser smoke: chat layout', () => {
       expect(buttonBounds.right).toBeLessThanOrEqual(bounds.right + 1)
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Control+Shift+')
       expect(button.getAttribute('aria-keyshortcuts')).toContain('Meta+Shift+')
-      expect(button.getAttribute('title')).toMatch(/\((?:⌘⇧|Ctrl\+Shift\+)[A-Z]\)$/)
-      expect(getComputedStyle(button.querySelector('.composer-tool-shortcut')!, '::after').content.replace(/"/g, '')).toMatch(/^[A-Z]$/)
-      const label = button.querySelector('.composer-tool-caption')!.getBoundingClientRect()
-      const icon = button.querySelector('svg')!.getBoundingClientRect()
-      if (width === 1100) {
-        expect(icon.right).toBeLessThan(label.left)
-        const captionGroup = button.querySelector('.composer-tool-caption-group')!.getBoundingClientRect()
-        const iconCenter = (icon.top + icon.bottom) / 2
-        const captionCenter = (captionGroup.top + captionGroup.bottom) / 2
-        const buttonCenter = (buttonBounds.top + buttonBounds.bottom) / 2
-        expect(Math.abs(iconCenter - captionCenter)).toBeLessThanOrEqual(1.5)
-        expect(Math.abs(iconCenter - buttonCenter)).toBeLessThanOrEqual(1.5)
-        expect(buttonBounds.height).toBeLessThanOrEqual(34)
-      } else {
-        expect(icon.bottom).toBeLessThan(label.top)
-        expect(buttonBounds.height).toBeLessThanOrEqual(42)
-      }
+      expect(button.querySelector('kbd')?.textContent).toMatch(/^(?:⌘⇧|Ctrl\+Shift\+)[A-Z]$/)
     }
-    // Single-row pill matches the 36px send button; compact widths stack into a 2-row grid without wrapping to a third row.
-    expect(bounds.height).toBeLessThanOrEqual(width === 1100 ? 38 : 92)
+    await user.keyboard('{Escape}')
   })
 
   it('moves room details and chat languages into the room menu on phone widths', async () => {

@@ -149,7 +149,7 @@ describe('browser smoke: history', () => {
     service.History.mockResolvedValueOnce({ ...history, before: -30, hasMore: false, messages: [image('older', template.timestamp - 60_000)] })
     renderApp()
     const timeline = await screen.findByRole('region', { name: 'Message timeline' })
-    fireEvent.click(await within(timeline).findByRole('button', { name: 'Open image newer.png' }))
+    fireEvent.click(await within(timeline).findByRole('button', { name: 'Open newer.png' }))
     fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Preview newer.png' }), { key: 'ArrowLeft' })
     expect(await screen.findByRole('dialog', { name: 'Preview older.png' }, { timeout: 5000 })).toBeTruthy()
     expect(service.History).toHaveBeenLastCalledWith('!browser-smoke:example.org', -20)

@@ -35,8 +35,9 @@ export function moveMenuFocus(event: KeyboardEvent<HTMLElement>) {
   enabled[next]?.focus()
 }
 
-export function ActionMenu({ label, icon, items, side = 'bottom', showLabel = false, disabled = false, count = 0 }: {
+export function ActionMenu({ label, triggerLabel, icon, items, side = 'bottom', showLabel = false, disabled = false, count = 0 }: {
   label: string
+  triggerLabel?: string
   icon: ReactNode
   items: ActionMenuEntry[]
   side?: 'top' | 'bottom'
@@ -120,7 +121,7 @@ export function ActionMenu({ label, icon, items, side = 'bottom', showLabel = fa
           setOpen(true)
         }
       }}>
-        {icon}{showLabel && <span>{label}</span>}{count > 0 && <span className="action-menu-count">{count}</span>}
+        {icon}{showLabel && <span>{triggerLabel ?? label}</span>}{count > 0 && <span className="action-menu-count">{count}</span>}
       </button>
     </IconTooltip>
     {open && <div id={id} className={`action-menu${items.some((item) => item.primaryShiftKey) ? ' has-shortcuts' : ''}`} role="menu" aria-label={label} ref={menuRef} tabIndex={-1} onKeyDown={navigate}>

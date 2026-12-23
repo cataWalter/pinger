@@ -106,27 +106,27 @@
   --composer-text-size: 0.875rem;
   position: relative;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
   margin: 0 20px 20px;
-  padding: 12px 14px 10px;
+  padding: 10px 12px 8px 14px;
   color: var(--ink);
-  background: color-mix(in srgb, var(--paper) 96%, var(--canvas-warm));
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--control-border, var(--line)) 86%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--surface-shade) 8%, transparent), var(--shadow-xs);
   transition: border-color var(--motion-standard) var(--ease-out), box-shadow var(--motion-standard) var(--ease-out), background-color var(--motion-standard) var(--ease-out);
 }
 
 .composer:focus-within {
-  border-color: color-mix(in srgb, var(--accent-bright) 55%, var(--line));
-  box-shadow: 0 0 0 2px var(--green-soft), var(--shadow-sm);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 4px 18px color-mix(in srgb, var(--surface-shade) 10%, transparent);
 }
 
 .app-shell.file-drop-target-active .composer {
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 4px var(--green-soft), var(--shadow-composer-drop);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent), var(--shadow-composer-drop);
 }
 
 .app-shell[data-font-size='small'] .composer {
@@ -137,11 +137,11 @@
   --composer-text-size: 1rem;
 }
 
-.composer textarea {
+.composer-input-wrap > textarea {
   font-size: var(--composer-text-size);
-  line-height: 1.55;
-  min-height: 28px;
-  padding-block: 2px;
+  line-height: 1.5;
+  min-height: 26px;
+  padding-block: 3px;
   letter-spacing: 0.005em;
   max-height: 160px;
   overflow-y: auto;
@@ -199,14 +199,15 @@
 }
 
 .composer-restore-draft {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 0 6px;
-  padding: 4px 8px;
+  margin: 0;
+  padding: 5px 9px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   color: var(--ink-soft);
-  font-size: 0.9em;
+  font-size: 0.75rem;
 }

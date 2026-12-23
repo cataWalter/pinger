@@ -258,7 +258,7 @@ describe('room history updates', () => {
     })
 
     const row = container.querySelector('[data-event-id="$audio"]')
-    expect(card?.querySelector('.audio-filename')?.textContent).toBe('Voice message.ogg')
+    expect(within(card as HTMLElement).queryByText('Voice message.ogg')).toBeNull()
     expect((within(card as HTMLElement).getByRole('button', { name: 'Transcribe with AI' }) as HTMLButtonElement).disabled).toBe(true)
     const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     fireEvent.click(card?.querySelector('.audio-play-button') as HTMLButtonElement)

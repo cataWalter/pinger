@@ -269,7 +269,7 @@ describe('browser smoke: performance', () => {
     expect(timeline.querySelector('.media-preview')).toBeNull()
     expect(getComputedStyle(timeline).backgroundImage).toBe('none')
 
-    fireEvent.click(await within(timeline).findByRole('button', { name: 'Open image photo.png' }, { timeout: 5000 }))
+    fireEvent.click(await within(timeline).findByRole('button', { name: 'Open photo.png' }, { timeout: 5000 }))
     const viewer = screen.getByRole('dialog', { name: 'Preview photo.png' })
     const encodedRoom = encodeURIComponent(rooms[0].id)
     expect(within(viewer).getByRole('img', { name: 'photo.png' }).getAttribute('src')).toBe(`/media/matrix/${encodedRoom}/%24image`)
@@ -309,7 +309,7 @@ describe('browser smoke: performance', () => {
     await waitFor(() => {
       expect(timeline.querySelectorAll('.message-row').length).toBeLessThan(normalMessageRows)
       expect(roomList.querySelectorAll('.room-button').length).toBeLessThan(30)
-      expect(within(timeline).getByRole('button', { name: 'Open image photo.png' })).toBeTruthy()
+      expect(within(timeline).getByRole('button', { name: 'Open photo.png' })).toBeTruthy()
       expect(container.querySelector('.local-ai-chat')).toBeNull()
       expect(within(settings).queryByRole('button', { name: /Restart Pinger/i })).toBeNull()
     }, { timeout: 5000 })

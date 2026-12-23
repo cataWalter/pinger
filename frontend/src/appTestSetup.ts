@@ -185,7 +185,20 @@ export function menuCommand(label: string) {
   const direct = screen.queryByRole('button', { name: label })
   if (direct) return direct
   const roomCommands = ['Media gallery', 'Export chat', 'Add to Favorites', 'Remove from Favorites', 'Mute room', 'Unmute room']
-  const menuName = roomCommands.includes(label) ? 'Room actions' : null
+  const aiCommands = [
+    'Analyze draft with Language Tutor',
+    'Suggest replies',
+    'Improve draft with AI',
+    'Continue conversation',
+    'Generate image from draft',
+    'Summarize with AI',
+    'Clear message translations',
+  ]
+  const menuName = roomCommands.includes(label)
+    ? 'Room actions'
+    : aiCommands.includes(label) || label.startsWith('Translate messages received since your last message')
+      ? 'AI tools'
+      : null
   if (!menuName) return screen.getByRole('button', { name: label })
   if (!screen.queryByRole('menu', { name: menuName })) fireEvent.click(screen.getByRole('button', { name: menuName }))
   return within(screen.getByRole('menu', { name: menuName })).getByRole(/Favorites|Mute room|Unmute room/.test(label) ? 'menuitemcheckbox' : 'menuitem', { name: label })

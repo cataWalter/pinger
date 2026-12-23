@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bold, Check, ChevronLeft, ChevronRight, CircleAlert, Code, FileText, Loader2, Paperclip, Pencil, Reply, RotateCcw, Send, Smile, Type, X, Heading1, Italic, Link, List, ListOrdered, Mic, Quote, Square, SquareCode, Strikethrough, Video } from 'lucide-react'
+import { Bold, Check, ChevronLeft, ChevronRight, CircleAlert, Code, FileText, Loader2, Paperclip, Pencil, Reply, RotateCcw, Send, Smile, Sparkles, Type, X, Heading1, Italic, Link, List, ListOrdered, Mic, Quote, Square, SquareCode, Strikethrough, Video } from 'lucide-react'
 import { LazyEmojiPicker } from './LazyEmojiPicker'
 import { parseCustomEmoticonReplacements, replaceEmoticonsAtCursor, type ComposerFormat } from './composerText'
 import { useComposeText } from './composerDraftStore'
@@ -8,7 +8,7 @@ import { themeModeForPreference } from './themes'
 import { SnippetPopover } from './SnippetPopover'
 import { SuggestedRepliesPicker } from './SuggestedRepliesPicker'
 import { formatAudioTime } from './VoiceMessagePlayer'
-import { initials, preferenceBoolean, preferenceString, IconTooltip, primaryModifierLabel, primaryShiftShortcutLabel } from './appShared'
+import { ActionMenu, initials, preferenceBoolean, preferenceString, IconTooltip } from './appShared'
 import { announce } from './announcer'
 import { formatBytes } from './format'
 import { useComposer } from './AppDomainContexts'
@@ -30,7 +30,6 @@ export const ConversationComposer = memo(function ConversationComposer() {
   const { t } = useTranslation()
   const { applyEmojiSuggestion, applyFormatting, applyMention, attachmentInputRef, busy, cancelSuggestedReplies, captureNoun, chatTutorLanguage, composeDraftStore, composeTextRef, composerAIItems, composerContextMessage, composerEmojiControlRef, composerInputRef, editTarget, emojiActiveIndex, emojiOptions, emojiPickerOpen, focusTimelineMessage, handleAttachmentInput, handleComposerKeyDown, handleComposerPaste, imageRunHere, imageRunStatus, improveRestore, insertPickedEmoji, mentionActiveIndex, mentionOptions, preferencesRef, moveStagedAttachmentItem, removeStagedAttachment, replyTarget, restoreImprovedDraft, retryStagedAttachment, roomChatGoal, roomDrafts, saveChatGoal, selectedRoom, selectedRoomID, sendableStagedAttachments, setComposeDraft, setComposeText, setEditTarget, setEmojiActiveIndex, setMentionActiveIndex, setMentionBindings, setMentionStart, setReplyTarget, snippetExpander, snippetMatch, snippetMenuVisible, snippetOptions, stagedRoomAttachments, startRecording, stopImageGeneration, stopRecording, submitMessage, suggestRepliesForRoom, suggestedReplies, summaryStatus, systemPrefersDark, themePreference, toggleComposerEmojiPicker, updateEmojiQuery, updateMentionQuery, useSuggestedReply, videoPreviewRef, videoRecordingActive, voiceCaptureStatus, voiceRecordingActive } = useComposer()
   const composeText = useComposeText(composeDraftStore)
-  const aiShortcutPrefix = primaryModifierLabel() === '⌘' ? '⌘⇧' : 'Ctrl+Shift'
   useLayoutEffect(() => {
     snippetExpander.flushCaret(composeText)
   }, [composeText, snippetExpander])
@@ -197,8 +196,7 @@ export const ConversationComposer = memo(function ConversationComposer() {
           <div className="composer-tool-group composer-tool-group-message" role="group" aria-label={t('composer.messageTools')}>
             <div className="composer-tool-cluster">
               <ComposerToolButton
-                caption={t('composer.formatCaption')}
-                icon={<Type size={15} />}
+                icon={<Type size={16} />}
                 aria-label={t('composer.formatting')}
                 aria-expanded={formattingOpen}
                 aria-pressed={formattingOpen}
@@ -211,9 +209,9 @@ export const ConversationComposer = memo(function ConversationComposer() {
               />
             </div>
             <div className="composer-tool-cluster" role="group" aria-label={t('composer.addContent')}>
-              <ComposerToolButton caption={t('composer.attachCaption')} icon={<Paperclip size={15} />} aria-label={t('composer.attachFile')} title={t('composer.attachFileTitle')} disabled={!selectedRoom || busy || voiceCaptureStatus !== null} onClick={() => attachmentInputRef.current?.click()} />
+              <ComposerToolButton icon={<Paperclip size={16} />} aria-label={t('composer.attachFile')} title={t('composer.attachFileTitle')} disabled={!selectedRoom || busy || voiceCaptureStatus !== null} onClick={() => attachmentInputRef.current?.click()} />
               <div className="composer-emoji-control" ref={composerEmojiControlRef}>
-                <ComposerToolButton caption={t('composer.emojiCaption')} icon={<Smile size={15} />} aria-label={t('composer.emojiPicker')} aria-haspopup="dialog" aria-expanded={emojiPickerOpen} title={t('composer.insertEmoji')} disabled={!selectedRoom || busy || voiceCaptureStatus !== null} onMouseDown={(event) => event.preventDefault()} onClick={toggleComposerEmojiPicker} />
+                <ComposerToolButton icon={<Smile size={16} />} aria-label={t('composer.emojiPicker')} aria-haspopup="dialog" aria-expanded={emojiPickerOpen} title={t('composer.insertEmoji')} disabled={!selectedRoom || busy || voiceCaptureStatus !== null} onMouseDown={(event) => event.preventDefault()} onClick={toggleComposerEmojiPicker} />
                 {emojiPickerOpen && <div className="composer-emoji-popover" role="dialog" aria-label={t('composer.chooseEmoji')}>
                   <LazyEmojiPicker
                     className="composer-emoji-picker-widget"
@@ -228,20 +226,24 @@ export const ConversationComposer = memo(function ConversationComposer() {
               </div>
             </div>
             <div className="composer-tool-cluster" role="group" aria-label={t('composer.delivery')}>
-              <ComposerToolButton caption={voiceRecordingActive ? t('composer.stopCaption') : t('composer.voiceCaption')} icon={voiceRecordingActive ? <Square size={15} /> : <Mic size={15} />} aria-label={voiceRecordingActive ? t('composer.stopVoiceNote') : t('composer.recordVoiceNote')} aria-pressed={voiceRecordingActive} className={voiceRecordingActive ? 'is-recording' : undefined} title={voiceRecordingActive ? t('composer.stopVoiceNote') : t('composer.recordVoiceNoteTitle')} disabled={!selectedRoom || busy || voiceCaptureStatus === 'processing' || videoRecordingActive} onClick={() => voiceRecordingActive ? stopRecording() : void startRecording('voice')} />
+              <ComposerToolButton icon={voiceRecordingActive ? <Square size={15} /> : <Mic size={16} />} aria-label={voiceRecordingActive ? t('composer.stopVoiceNote') : t('composer.recordVoiceNote')} aria-pressed={voiceRecordingActive} className={voiceRecordingActive ? 'is-recording' : undefined} title={voiceRecordingActive ? t('composer.stopVoiceNote') : t('composer.recordVoiceNoteTitle')} disabled={!selectedRoom || busy || voiceCaptureStatus === 'processing' || videoRecordingActive} onClick={() => voiceRecordingActive ? stopRecording() : void startRecording('voice')} />
               {videoRecordingActive
-                ? <ComposerToolButton caption={t('composer.stopCaption')} icon={<Square size={15} />} aria-label={t('composer.stopVideoMessage')} title={t('composer.stopVideoMessage')} className="is-recording" onClick={stopRecording} />
-                : <ComposerToolButton caption={t('composer.videoCaption')} icon={<Video size={15} />} aria-label={t('composer.recordVideoMessage')} title={t('composer.recordVideoMessageTitle')} disabled={!selectedRoom || busy || voiceCaptureStatus !== null} onClick={() => void startRecording('video')} />}
+                ? <ComposerToolButton icon={<Square size={15} />} aria-label={t('composer.stopVideoMessage')} title={t('composer.stopVideoMessage')} className="is-recording" onClick={stopRecording} />
+                : <ComposerToolButton icon={<Video size={16} />} aria-label={t('composer.recordVideoMessage')} title={t('composer.recordVideoMessageTitle')} disabled={!selectedRoom || busy || voiceCaptureStatus !== null} onClick={() => void startRecording('video')} />}
             </div>
           </div>
-          <div className="composer-tool-cluster composer-ai-cluster" role="group" aria-label={t('composer.aiTools')}>
-            <span className="composer-ai-shortcut-prefix" aria-hidden="true">{aiShortcutPrefix}</span>
-            {composerAIItems(composeText).map((item) => {
-              const title = item.title ?? item.label
-              const key = item.primaryShiftKey
-              return <ComposerToolButton key={item.label} caption={item.caption ?? item.label} shortcut={key} icon={item.icon} aria-label={item.label} aria-keyshortcuts={key ? `Control+Shift+${key} Meta+Shift+${key}` : undefined} title={key ? `${title} (${primaryShiftShortcutLabel(key)})` : title} disabled={item.disabled} onMouseDown={(event) => event.preventDefault()} onClick={() => item.onSelect()} />
-            })}
-            {imageRunHere && <ComposerToolButton caption={t('composer.stopCaption')} icon={<Square size={15} />} aria-label={t('composer.stopImageGeneration')} title={t('composer.stopImageGeneration')} className="is-recording" onClick={stopImageGeneration} />}
+          <div className="composer-ai-menu">
+            <ActionMenu
+              key={`${selectedRoom?.accountId ?? ''}:${selectedRoomID}`}
+              side="top"
+              showLabel
+              triggerLabel={t('sidebar.filterAI')}
+              label={t('composer.aiTools')}
+              icon={<Sparkles size={15} />}
+              disabled={!selectedRoom}
+              items={composerAIItems(composeText)}
+            />
+            {imageRunHere && <ComposerToolButton icon={<Square size={15} />} aria-label={t('composer.stopImageGeneration')} title={t('composer.stopImageGeneration')} className="is-recording" onClick={stopImageGeneration} />}
           </div>
         </div>
         {improveRestore && improveRestore.roomId === selectedRoomID && composeText === improveRestore.applied && (
@@ -274,13 +276,11 @@ export const ConversationComposer = memo(function ConversationComposer() {
   )
 })
 
-function ComposerToolButton({ caption, icon, shortcut, className, ...buttonProps }: ComponentPropsWithoutRef<'button'> & { caption: string; icon: ReactNode; shortcut?: string }) {
+function ComposerToolButton({ caption, icon, className, ...buttonProps }: ComponentPropsWithoutRef<'button'> & { caption?: string; icon: ReactNode }) {
   return (
     <button className={className ? `composer-tool-button ${className}` : 'composer-tool-button'} type="button" {...buttonProps}>
       {icon}
-      {shortcut
-        ? <span className="composer-tool-caption-group"><span className="composer-tool-caption">{caption}</span><span className="composer-tool-shortcut" data-shortcut={shortcut} aria-hidden="true" /></span>
-        : <span className="composer-tool-caption">{caption}</span>}
+      {caption && <span className="composer-tool-caption">{caption}</span>}
     </button>
   )
 }

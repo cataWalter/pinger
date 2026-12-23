@@ -43,18 +43,9 @@
 .audio-attachment-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
-}
-
-.audio-filename {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .audio-download {

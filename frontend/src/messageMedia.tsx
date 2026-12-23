@@ -261,8 +261,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     <div ref={attachmentRef} className={`message-attachment ${isAudio ? 'audio-attachment' : ''} ${isImage ? 'is-image' : ''} ${isVideo ? 'is-video' : ''}`}>
       {isAudio && <VoiceMessagePlayer key={message.id} label={filename} waveformKey={message.mediaUri} durationMs={message.mediaDurationMs} sizeBytes={message.mediaSize} source={source} autoPlay={autoPlayNext} lowSpec={loadImageOnDemand} onRequestSource={prepareMedia} onEnded={onAudioEnded} />}
       {isAudio && <div className="audio-attachment-footer">
-        <span className="audio-filename" title={filename}>{filename}</span>
-        <button className="icon-button audio-download" type="button" title={loading ? `Saving ${filename}` : `Download ${filename}`} aria-label={loading ? `Saving ${filename}` : `Download ${filename}`} disabled={loading} onClick={() => void downloadFile()}>{loading ? <span className="loading-mark" /> : <Download size={15} />}</button>
+        <button className="icon-button audio-download" type="button" title={loading ? 'Saving audio' : 'Download audio'} aria-label={loading ? `Saving ${filename}` : `Download ${filename}`} disabled={loading} onClick={() => void downloadFile()}>{loading ? <span className="loading-mark" /> : <Download size={15} />}</button>
       </div>}
       {isAudio && savedPath && <small className="audio-download-status" role="status">{renderSavedFile()}</small>}
       {isAudio && <div className="audio-transcription-controls">
@@ -286,13 +285,13 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
         <p>{transcription}</p>
         {transcriptCopyFeedback && <span className="audio-transcript-feedback" role="status">{transcriptCopyFeedback}</span>}
       </section>}
-      {manualImage && <button className="media-load" type="button" onClick={() => void openImage()}>
-        <ImageIcon size={15} aria-hidden="true" /> Open image {filename}
+      {manualImage && <button className="media-load" type="button" aria-label={`Open ${filename}`} onClick={() => void openImage()}>
+        <ImageIcon size={15} aria-hidden="true" /> Open image
       </button>}
       {!source && isImage && !manualImage && (
-        <button className="media-load media-placeholder-card" type="button" style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined} title={loading ? 'Loading media' : `Load ${filename}`} disabled={loading} onClick={() => void prepareMedia(true)}>
+        <button className="media-load media-placeholder-card" type="button" style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined} title={loading ? 'Loading media' : 'Load image'} disabled={loading} onClick={() => void prepareMedia(true)}>
           <span className="media-placeholder-icon" aria-hidden="true"><ImageIcon size={22} /></span>
-          <strong className="media-placeholder-title">{loading ? 'Loading image…' : `Preview ${filename}`}</strong>
+          <strong className="media-placeholder-title">{loading ? 'Loading image…' : 'Preview image'}</strong>
           {message.mediaSize > 0 && <span className="media-placeholder-meta">{formatBytes(message.mediaSize)}</span>}
         </button>
       )}
@@ -316,11 +315,11 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
       {source && isImage && !manualImage && <div className={`media-frame is-image${imageLoaded ? ' is-loaded' : ''}`} style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}>
         {previewRetrying && <div className="media-status-card" role="status"><span className="loading-mark" />Retrying image…</div>}
         {previewFailed && <button className="media-load media-retry-card" type="button" onClick={retryPreview}><RotateCcw size={15} />Retry image</button>}
-        {!previewRetrying && !previewFailed && <button className="media-preview-button" type="button" aria-label={`Open image ${filename}`} title={`Open image ${filename}`} onClick={() => void openImage()}>
+        {!previewRetrying && !previewFailed && <button className="media-preview-button" type="button" aria-label={`Open ${filename}`} title="Open image" onClick={() => void openImage()}>
           <img className="media-preview" src={previewSrc} alt={filename} onLoad={() => setImageLoaded(true)} onError={handlePreviewError} />
         </button>}
         <div className={`media-toolbar${savedPath ? ' has-status' : ''}`}>
-          <button className="media-download" type="button" title={`Download ${filename}`} aria-label={`Download ${filename}`} onClick={() => void downloadFile()}><Download size={13} />Save</button>
+          <button className="media-download" type="button" title="Download image" aria-label={`Download ${filename}`} onClick={() => void downloadFile()}><Download size={13} />Save</button>
           {savedPath && <small className="media-download-status" role="status">{renderSavedFile()}</small>}
         </div>
       </div>}

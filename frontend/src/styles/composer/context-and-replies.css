@@ -1,4 +1,4 @@
-.composer textarea {
+.composer-input-wrap > textarea {
   overflow-x: hidden;
   position: relative;
   z-index: 2;
@@ -234,9 +234,12 @@
 .composer-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  container-type: inline-size;
+  align-items: center;
   gap: 6px 8px;
   min-width: 0;
-  padding-top: 7px;
-  border-top: 1px solid var(--line-soft);
+  padding-top: 2px;
+}
+
+.composer-footer > .suggested-replies {
+  grid-column: 1 / -1;
 }
