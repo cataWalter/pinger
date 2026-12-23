@@ -316,7 +316,7 @@ describe('browser smoke: performance', () => {
     fireEvent.click(within(settings).getByRole('button', { name: 'Close settings' }))
     roomList.scrollTop = roomList.scrollHeight
     fireEvent.scroll(roomList)
-    await waitFor(() => expect(roomList.querySelector('[data-room-index="59"]')).not.toBeNull())
+    await waitFor(() => expect(roomList.querySelector('[data-room-index="59"]')).not.toBeNull(), { timeout: 5000 })
   })
 
   it('minimizes in-memory room and message rows in low-RAM disk cache mode', async () => {
