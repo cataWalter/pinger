@@ -101,8 +101,8 @@ func TestAITranscriptionLanguageAndPrompt(t *testing.T) {
 	if got := aiTranscriptionPrompt(""); got != "" {
 		t.Fatalf("prompt without language = %q, want empty", got)
 	}
-	if got := aiTranscriptionPrompt("Italian"); !strings.Contains(got, "The speech is in Italian.") {
-		t.Fatalf("prompt = %q, want the language name", got)
+	if got := aiTranscriptionPrompt("Italian"); !strings.Contains(got, "The speech is most probably in Italian, the language of this chat that the user is learning.") {
+		t.Fatalf("prompt = %q, want the probable language name", got)
 	}
 }
 

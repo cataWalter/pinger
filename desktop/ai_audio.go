@@ -200,13 +200,13 @@ func aiTranscriptionLanguageName(preferences map[string]any, code string) string
 	return sharedpreferences.LanguageLookupFromPreferences(preferences)[code]
 }
 
-// aiTranscriptionPrompt asks for a word-for-word transcript in the named language. The local endpoint ignores a language form
-// field, and a loose hint makes the model summarize the audio, so the instruction is strict. An empty name keeps the default request.
+// The local endpoint ignores a language form field, so the chat's language is named in the prompt as a probable hint.
+// An empty name keeps the default request.
 func aiTranscriptionPrompt(languageName string) string {
 	if languageName == "" {
 		return ""
 	}
-	return "Transcribe this audio word for word. The speech is in " + languageName + ". Output only the transcript."
+	return "Transcribe this audio word for word. The speech is most probably in " + languageName + ", the language of this chat that the user is learning. Output only the transcript."
 }
 
 // TestAIEndpoint checks the local AI endpoint is up and the model is loaded.
