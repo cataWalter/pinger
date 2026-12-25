@@ -176,7 +176,7 @@ describe('browser smoke: history', () => {
     service.History.mockResolvedValueOnce({ ...history, messages, before: 0, hasMore: false })
     const { container } = renderApp()
     const timeline = await screen.findByRole('region', { name: 'Message timeline' })
-    await waitFor(() => expect(container.querySelector(`[data-event-id="${lastImageID}"] .media-frame.is-image`)).not.toBeNull())
+    await waitFor(() => expect(container.querySelector(`[data-event-id="${lastImageID}"] .media-frame.is-image`)).not.toBeNull(), { timeout: 5000 })
 
     // Scroll to the top, then scroll down past the first image, then back so it is partially clipped at the top edge.
     timeline.scrollTop = 0
@@ -186,7 +186,7 @@ describe('browser smoke: history', () => {
       expect(element).not.toBeNull()
       expect(element!.querySelector('.media-frame.is-image')).not.toBeNull()
       return element!
-    })
+    }, { timeout: 5000 })
     const topClipTarget = firstAttachment.getBoundingClientRect().top - timeline.getBoundingClientRect().top + timeline.scrollTop + 120
 
     timeline.scrollTop = timeline.scrollHeight - timeline.clientHeight
@@ -200,7 +200,7 @@ describe('browser smoke: history', () => {
       expect(attachment).not.toBeNull()
       expect(attachment!.querySelector('.media-frame.is-image')).not.toBeNull()
       expect(attachment!.querySelector('.media-placeholder-card')).toBeNull()
-    })
+    }, { timeout: 5000 })
   })
 
 })

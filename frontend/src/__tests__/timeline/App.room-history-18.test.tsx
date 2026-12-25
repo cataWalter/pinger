@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import ChatMediaRenderer, { matrixMXCMediaURL } from '../../ChatMediaRenderer'
+import { observeMediaVisibility, refreshMediaVisibility } from '../../avatar'
 import { MessageMedia } from '../../messageMedia'
 import { ROOM_DRAFTS_STORAGE_KEY } from '../../roomDrafts'
 import { harness, room, message, menuCommand, snapshot } from '../../appTestSetup'
@@ -352,5 +353,42 @@ describe('room history updates', () => {
   it('maps avatar MXC URIs to the local media endpoint', () => {
     expect(matrixMXCMediaURL('mxc://example.org/avatar')).toBe('/media/mxc/example.org/avatar')
     expect(matrixMXCMediaURL('not-an-mxc-uri')).toBe('')
+  })
+
+  it('synchronously updates observed media visibility after programmatic timeline scroll', () => {
+    stubImageIntersectionObserver()
+    const timeline = document.createElement('div')
+    timeline.className = 'timeline'
+    const topTarget = document.createElement('div')
+    const bottomTarget = document.createElement('div')
+    timeline.append(topTarget, bottomTarget)
+    document.body.append(timeline)
+
+    let scrolledToBottom = false
+    const rect = (top: number, height: number): DOMRect => ({
+      x: 0, y: top, width: 320, height, top, left: 0, right: 320, bottom: top + height, toJSON: () => ({}),
+    })
+    vi.spyOn(timeline, 'getBoundingClientRect').mockImplementation(() => rect(0, 800))
+    vi.spyOn(topTarget, 'getBoundingClientRect').mockImplementation(() => rect(scrolledToBottom ? -3000 : 40, 200))
+    vi.spyOn(bottomTarget, 'getBoundingClientRect').mockImplementation(() => rect(scrolledToBottom ? 400 : 3200, 200))
+
+    const topChanges: boolean[] = []
+    const bottomChanges: boolean[] = []
+    const stopTop = observeMediaVisibility(topTarget, (near) => topChanges.push(near))
+    const stopBottom = observeMediaVisibility(bottomTarget, (near) => bottomChanges.push(near))
+    try {
+      expect(topChanges).toEqual([true])
+      expect(bottomChanges).toEqual([])
+
+      scrolledToBottom = true
+      refreshMediaVisibility(timeline)
+
+      expect(topChanges).toEqual([true, false])
+      expect(bottomChanges).toEqual([true])
+    } finally {
+      stopTop()
+      stopBottom()
+      timeline.remove()
+    }
   })
 })

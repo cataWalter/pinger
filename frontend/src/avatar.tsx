@@ -141,7 +141,7 @@ export function observeMediaVisibility(element: Element, callback: (isNearViewpo
         if (created.frame !== null) return
         created.frame = requestAnimationFrame(() => {
           created.frame = null
-          for (const target of created.targets.keys()) emitMediaVisibility(target, created)
+          for (const target of Array.from(created.targets.keys())) emitMediaVisibility(target, created)
         })
       },
       resizeObserver: null,
@@ -178,6 +178,12 @@ export function observeMediaVisibility(element: Element, callback: (isNearViewpo
       if (mediaRootObservers.get(root) === rootObserver) mediaRootObservers.delete(root)
     }
   }
+}
+
+export function refreshMediaVisibility(root: Element | null) {
+  const rootObserver = mediaRootObservers.get(root)
+  if (!rootObserver) return
+  for (const target of Array.from(rootObserver.targets.keys())) emitMediaVisibility(target, rootObserver)
 }
 
 export function trimAvatarCache(maxEntries: number) {

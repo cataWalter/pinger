@@ -6,6 +6,7 @@ import { applyEditedMessages, applyReactionDeltas, applyRedactedEvents, preserve
 import { adjustMentionBindings } from './mentions'
 import { type MatrixUpdate, describeError, isTextEntryTarget, mergeTimelineMessages, preferenceBoolean } from './appShared'
 import { observeScrollChildren } from './dom'
+import { refreshMediaVisibility } from './avatar'
 import { announce } from './announcer'
 import { i18n } from './i18n'
 import { getVolatileAIDraft } from './volatileAIDrafts'
@@ -61,7 +62,10 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     if (!timeline) return
     const previousHeight = timelineHeightBeforePrepend.current
     if (previousHeight !== null) {
-      if (!timelineListRef.current?.virtualized && !stickToBottomRef.current) timeline.scrollTop += timeline.scrollHeight - previousHeight
+      if (!timelineListRef.current?.virtualized && !stickToBottomRef.current) {
+        timeline.scrollTop += timeline.scrollHeight - previousHeight
+        refreshMediaVisibility(timeline)
+      }
       timelineHeightBeforePrepend.current = null
       if (!stickToBottomRef.current) return
     }

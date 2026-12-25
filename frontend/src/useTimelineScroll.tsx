@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { preferredScrollBehavior } from './appShared'
 import { firstUnreadMessageID, preferenceBoolean, timelineMessageID, isNeedsReplyRoom } from './appShared'
+import { refreshMediaVisibility } from './avatar'
 import { announce } from './announcer'
 import { i18n } from './i18n'
 import type { useInboxState } from './useInboxState'
@@ -130,6 +131,7 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
   const pinTimelineToBottom = useCallback((timeline: HTMLElement) => {
     timeline.scrollTop = timeline.scrollHeight
     pinnedScrollTopRef.current = timeline.scrollTop
+    refreshMediaVisibility(timeline)
   }, [pinnedScrollTopRef])
 
   function scrollTimelineToBottom(behavior: ScrollBehavior = 'auto') {
@@ -140,7 +142,10 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
     if (resolved === 'auto') timeline.scrollTop = timeline.scrollHeight
     else if (typeof timeline.scrollTo === 'function') timeline.scrollTo({ top: timeline.scrollHeight, behavior: resolved })
     else timeline.scrollTop = timeline.scrollHeight
-    if (resolved === 'auto') pinnedScrollTopRef.current = timeline.scrollTop
+    if (resolved === 'auto') {
+      pinnedScrollTopRef.current = timeline.scrollTop
+      refreshMediaVisibility(timeline)
+    }
     timelineListRef.current?.scrollToLatest?.(resolved)
   }
 
