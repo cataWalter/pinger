@@ -142,8 +142,9 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   const topRowRef = useRef<TimelineTopRow | null>(null)
   const previousFirstIndexRef = useRef(anchor.firstIndex)
   const settlingBottomRef = useRef(false)
+  const smoothScrollingBottomRef = useRef(false)
   const preVirtualRef = useRef<{ scope: string; height: number; avgHeight: number } | null>(null)
-  const mountSpecRef = useRef<{ key: string; index: IndexLocationWithAlign; defaultHeight: number }>({ key: '', index: { index: 'LAST', align: 'end' }, defaultHeight: 48 })
+  const mountSpecRef = useRef<{ key: string; index: IndexLocationWithAlign | undefined; defaultHeight: number }>({ key: '', index: undefined, defaultHeight: 48 })
   const [mountMinHeight, setMountMinHeight] = useState(0)
   const animateMessages = !lowSpec && preferenceBoolean(preferences, 'appearance.message_animations', true)
   const formatTimestamp = createTimelineTimeFormatter(preferences)
@@ -178,7 +179,10 @@ export const TimelineMessageList = memo(function TimelineMessageList({
 
   const mountKey = virtualized && scrollParent ? `${scope}:v` : ''
   if (mountKey && mountSpecRef.current.key !== mountKey) {
-    let index: IndexLocationWithAlign = { index: 'LAST', align: 'end' }
+    // When following the bottom, omit initialTopMostItemIndex so react-virtuoso does not arm its
+    // 150ms listRefresh retry timer (which can yank the user back to the bottom if they scroll up
+    // right after mount). VirtualTimelineList pins scrollTop synchronously before paint instead.
+    let index: IndexLocationWithAlign | undefined
     const follow = stickToBottomRef?.current !== false
     if (!follow) {
       const snapshot = topRowRef.current?.scope === scope ? topRowRef.current : (scrollParent ? captureTopRow(scrollParent, scope) : null)
@@ -191,10 +195,12 @@ export const TimelineMessageList = memo(function TimelineMessageList({
     mountSpecRef.current = { key: mountKey, index, defaultHeight: pre?.avgHeight ?? 48 }
     if (follow && pre?.height && mountMinHeight !== pre.height) setMountMinHeight(pre.height)
     settlingBottomRef.current = follow
+    smoothScrollingBottomRef.current = false
   } else if (!mountKey && mountSpecRef.current.key !== '') {
-    mountSpecRef.current = { key: '', index: { index: 'LAST', align: 'end' }, defaultHeight: 48 }
+    mountSpecRef.current = { key: '', index: undefined, defaultHeight: 48 }
     if (mountMinHeight !== 0) setMountMinHeight(0)
     settlingBottomRef.current = false
+    smoothScrollingBottomRef.current = false
   }
 
   useLayoutEffect(() => {
@@ -295,14 +301,18 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       isSettlingBottom: () => settlingBottomRef.current && Boolean(scrollParentRef?.current && scrollParentRef.current.clientHeight > 0),
       clearSettlingBottom: () => {
         settlingBottomRef.current = false
+        smoothScrollingBottomRef.current = false
       },
       scrollToLatest: (behavior = 'auto') => {
         if (!virtualized || !virtualRef.current || visibleMessagesRef.current.length === 0) return
+        const resolved = preferredScrollBehavior(behavior) === 'smooth' ? 'smooth' : 'auto'
         settlingBottomRef.current = true
-        virtualRef.current.scrollToIndex({ index: 'LAST', align: 'end', behavior: preferredScrollBehavior(behavior) === 'smooth' ? 'smooth' : 'auto' })
+        smoothScrollingBottomRef.current = resolved === 'smooth'
+        virtualRef.current.scrollToIndex({ index: 'LAST', align: 'end', behavior: resolved })
       },
       focusMessage: (eventID) => {
         settlingBottomRef.current = false
+        smoothScrollingBottomRef.current = false
         const index = visibleMessages.findIndex((message) => message.id === eventID || message.transactionId === eventID)
         if (index < 0 || !virtualRef.current) return false
         let initialRowOffset: number | null = null
@@ -508,6 +518,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
         }
         if (settlingBottomRef.current && scrollParent.scrollHeight - scrollParent.scrollTop - scrollParent.clientHeight <= 140 && (items.length > 1 || visibleMessagesRef.current.length <= 1 || scrollParent.scrollTop > 0)) {
           settlingBottomRef.current = false
+          smoothScrollingBottomRef.current = false
         }
       }
       const previous = renderedReportRef.current
@@ -517,7 +528,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       if (unloaded.length > 0) notifyUnloaded(unloaded)
     }
     const pinToBottom = () => {
-      if (!stickToBottomRef?.current || settlingBottomRef.current || !scrollParent) return
+      if (!stickToBottomRef?.current || smoothScrollingBottomRef.current || !scrollParent) return
       const gap = scrollParent.scrollHeight - scrollParent.scrollTop - scrollParent.clientHeight
       if (gap > 1) {
         scrollParent.scrollTop = scrollParent.scrollHeight
