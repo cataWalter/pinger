@@ -8,7 +8,7 @@ import { themeModeForPreference } from './themes'
 import { SnippetPopover } from './SnippetPopover'
 import { SuggestedRepliesPicker } from './SuggestedRepliesPicker'
 import { formatAudioTime } from './VoiceMessagePlayer'
-import { ActionMenu, initials, preferenceBoolean, preferenceString, IconTooltip } from './appShared'
+import { ActionMenu, Avatar, avatarStyle, preferenceBoolean, preferenceString, IconTooltip } from './appShared'
 import { announce } from './announcer'
 import { formatBytes } from './format'
 import { useComposer } from './AppDomainContexts'
@@ -28,7 +28,7 @@ const formattingTools: { action: ComposerFormat; labelKey: string; captionKey: s
 
 export const ConversationComposer = memo(function ConversationComposer() {
   const { t } = useTranslation()
-  const { applyEmojiSuggestion, applyFormatting, applyMention, attachmentInputRef, busy, cancelSuggestedReplies, captureNoun, chatTutorLanguage, composeDraftStore, composeTextRef, composerAIItems, composerContextMessage, composerEmojiControlRef, composerInputRef, editTarget, emojiActiveIndex, emojiOptions, emojiPickerOpen, focusTimelineMessage, handleAttachmentInput, handleComposerKeyDown, handleComposerPaste, imageRunHere, imageRunStatus, improveRestore, insertPickedEmoji, mentionActiveIndex, mentionOptions, preferencesRef, moveStagedAttachmentItem, removeStagedAttachment, replyTarget, restoreImprovedDraft, retryStagedAttachment, roomChatGoal, roomDrafts, saveChatGoal, selectedRoom, selectedRoomID, sendableStagedAttachments, setComposeDraft, setComposeText, setEditTarget, setEmojiActiveIndex, setMentionActiveIndex, setMentionBindings, setMentionStart, setReplyTarget, snippetExpander, snippetMatch, snippetMenuVisible, snippetOptions, stagedRoomAttachments, startRecording, stopImageGeneration, stopRecording, submitMessage, suggestRepliesForRoom, suggestedReplies, summaryStatus, systemPrefersDark, themePreference, toggleComposerEmojiPicker, updateEmojiQuery, updateMentionQuery, useSuggestedReply, videoPreviewRef, videoRecordingActive, voiceCaptureStatus, voiceRecordingActive } = useComposer()
+  const { activeAccountID, applyEmojiSuggestion, applyFormatting, applyMention, attachmentInputRef, busy, cancelSuggestedReplies, captureNoun, chatTutorLanguage, composeDraftStore, composeTextRef, composerAIItems, composerContextMessage, composerEmojiControlRef, composerInputRef, editTarget, emojiActiveIndex, emojiOptions, emojiPickerOpen, focusTimelineMessage, handleAttachmentInput, handleComposerKeyDown, handleComposerPaste, imageRunHere, imageRunStatus, improveRestore, insertPickedEmoji, mentionActiveIndex, mentionOptions, mentionStart, preferencesRef, moveStagedAttachmentItem, removeStagedAttachment, replyTarget, restoreImprovedDraft, retryStagedAttachment, roomChatGoal, roomDraftMentionsRef, roomDrafts, roomMembersLoading, saveChatGoal, selectedRoom, selectedRoomID, sendableStagedAttachments, setComposeDraft, setComposeText, setEditTarget, setEmojiActiveIndex, setEmojiMatch, setMentionActiveIndex, setMentionBindings, setMentionStart, setReplyTarget, snippetExpander, snippetMatch, snippetMenuVisible, snippetOptions, stagedRoomAttachments, startRecording, stopImageGeneration, stopRecording, submitMessage, suggestRepliesForRoom, suggestedReplies, summaryStatus, systemPrefersDark, themePreference, toggleComposerEmojiPicker, updateEmojiQuery, updateMentionQuery, useSuggestedReply, videoPreviewRef, videoRecordingActive, voiceCaptureStatus, voiceRecordingActive } = useComposer()
   const composeText = useComposeText(composeDraftStore)
   useLayoutEffect(() => {
     snippetExpander.flushCaret(composeText)
@@ -37,6 +37,23 @@ export const ConversationComposer = memo(function ConversationComposer() {
   const [recordingSeconds, setRecordingSeconds] = useState(0)
   const emojiMenuRef = useRef<HTMLDivElement>(null)
   const mentionMenuRef = useRef<HTMLDivElement>(null)
+  const activeMentionIndex = mentionOptions.length > 0 ? Math.min(mentionActiveIndex, mentionOptions.length - 1) : 0
+  const mentionMenuVisible = mentionStart >= 0 && (mentionOptions.length > 0 || roomMembersLoading)
+  const activeEmojiIndex = emojiOptions.length > 0 ? Math.min(emojiActiveIndex, emojiOptions.length - 1) : 0
+  const ariaControls = mentionMenuVisible
+    ? 'mention-suggestions'
+    : emojiOptions.length > 0
+      ? 'emoji-suggestions'
+      : snippetMenuVisible
+        ? 'snippet-suggestions'
+        : undefined
+  const ariaActiveDescendant = mentionOptions.length > 0
+    ? `mention-option-${activeMentionIndex}`
+    : emojiOptions.length > 0
+      ? `emoji-option-${activeEmojiIndex}`
+      : snippetMenuVisible
+        ? `snippet-option-${snippetExpander.activeIndex}`
+        : undefined
 
   useEffect(() => {
     if (voiceCaptureStatus !== 'recording') {
@@ -68,13 +85,17 @@ export const ConversationComposer = memo(function ConversationComposer() {
   return (
     <form className="composer" onSubmit={submitMessage}>
       <input ref={attachmentInputRef} className="visually-hidden" type="file" aria-hidden="true" tabIndex={-1} onChange={handleAttachmentInput} />
-      {emojiOptions.length > 0 && <div ref={emojiMenuRef} className="mention-menu emoji-menu" role="listbox" aria-label={t('composer.emojiSuggestions')}>
-        {emojiOptions.map(([name, emoji], index) => <button key={name} className={`mention-option ${index === emojiActiveIndex ? 'is-active' : ''}`} type="button" role="option" aria-selected={index === emojiActiveIndex} onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setEmojiActiveIndex(index)} onClick={() => applyEmojiSuggestion(emoji)}><span aria-hidden="true">{emoji}</span> :{name}:</button>)}
+      {emojiOptions.length > 0 && <div id="emoji-suggestions" ref={emojiMenuRef} className="mention-menu emoji-menu" role="listbox" aria-label={t('composer.emojiSuggestions')}>
+        {emojiOptions.map(([name, emoji], index) => <button key={name} id={`emoji-option-${index}`} className={`mention-option ${index === activeEmojiIndex ? 'is-active' : ''}`} type="button" role="option" aria-selected={index === activeEmojiIndex} onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setEmojiActiveIndex(index)} onClick={() => applyEmojiSuggestion(emoji)}><span aria-hidden="true">{emoji}</span> :{name}:</button>)}
       </div>}
-      {mentionOptions.length > 0 && <div ref={mentionMenuRef} className="mention-menu" role="listbox" aria-label={t('composer.mentionSomeone')}>
-        {mentionOptions.map((member, index) => <button key={member.id} className={`mention-option ${index === mentionActiveIndex ? 'is-active' : ''}`} type="button" role="option" aria-selected={index === mentionActiveIndex} onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setMentionActiveIndex(index)} onClick={() => applyMention(member)}>
-          <span className="room-member-avatar">{initials(member.displayName || member.id)}</span><span><strong>{member.displayName || member.id}</strong><small>{member.id}</small></span>
+      {mentionMenuVisible && <div id="mention-suggestions" ref={mentionMenuRef} className="mention-menu" role="listbox" aria-label={t('composer.mentionSomeone')}>
+        {mentionOptions.map((suggestion, index) => <button key={suggestion.id} id={`mention-option-${index}`} className={`mention-option ${index === activeMentionIndex ? 'is-active' : ''}`} type="button" role="option" aria-selected={index === activeMentionIndex} onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setMentionActiveIndex(index)} onClick={() => applyMention(suggestion)}>
+          {suggestion.isRoom
+            ? <span className="room-member-avatar is-room-mention" aria-hidden="true">@</span>
+            : <Avatar uri={suggestion.avatar} label={suggestion.displayName} className="room-member-avatar" style={avatarStyle(suggestion.displayName)} />}
+          <span><strong>{suggestion.displayName}</strong>{suggestion.subtitle && <small>{suggestion.subtitle}</small>}</span>
         </button>)}
+        {roomMembersLoading && !mentionOptions.some((option) => !option.isRoom) && <div className="mention-menu-status" role="status"><span className="loading-mark" />{t('composer.loadingMembers')}</div>}
       </div>}
       {composerContextMessage && <div className={`composer-context ${editTarget ? 'is-editing' : 'is-replying'}`}>
         <span className="composer-context-icon" aria-hidden="true">{editTarget ? <Pencil size={15} /> : <Reply size={15} />}</span>
@@ -85,11 +106,18 @@ export const ConversationComposer = memo(function ConversationComposer() {
         <button className="composer-context-link" type="button" title={t('composer.viewInTimeline')} onClick={() => focusTimelineMessage(composerContextMessage.id)}>{t('composer.viewMessage')}</button>
         <button type="button" className="icon-button" aria-label={t('composer.cancelReplyOrEdit')} title={t('common.cancel')} onClick={() => {
           const nextDraft = editTarget ? roomDrafts.get(selectedRoomID) ?? '' : ''
-          if (!editTarget) roomDrafts.delete(selectedRoomID)
+          const draftKey = `${activeAccountID}:${selectedRoomID}`
+          if (!editTarget) {
+            roomDrafts.delete(selectedRoomID)
+            roomDraftMentionsRef.current.delete(draftKey)
+          }
           setReplyTarget(null)
           setEditTarget(null)
           setComposeText(nextDraft)
-          setMentionBindings([])
+          const restoredBindings = editTarget && nextDraft
+            ? (roomDraftMentionsRef.current.get(draftKey) ?? []).filter((b) => nextDraft.slice(b.start, b.end) === b.token)
+            : []
+          setMentionBindings(restoredBindings)
           setMentionStart(-1)
         }}><X size={14} /></button>
       </div>}
@@ -141,27 +169,33 @@ export const ConversationComposer = memo(function ConversationComposer() {
               })
             }
             setComposeDraft(value)
-            setMentionBindings((current) => current.every(({ token }) => value.includes(token))
-              ? current
-              : current.filter(({ token }) => value.includes(token)))
             updateMentionQuery(value, converted.cursor)
             updateEmojiQuery(value, converted.cursor)
             snippetExpander.handleChange(value, converted.cursor)
           }}
           onKeyDown={handleComposerKeyDown}
           onClick={(event) => {
+            updateMentionQuery(event.currentTarget.value, event.currentTarget.selectionStart)
+            updateEmojiQuery(event.currentTarget.value, event.currentTarget.selectionStart)
             snippetExpander.handleClick(event.currentTarget.value, event.currentTarget.selectionStart)
           }}
           onKeyUp={(event) => {
             if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+              updateMentionQuery(event.currentTarget.value, event.currentTarget.selectionStart)
+              updateEmojiQuery(event.currentTarget.value, event.currentTarget.selectionStart)
               snippetExpander.handleKeyUp(event.currentTarget.value, event.currentTarget.selectionStart)
             }
+          }}
+          onBlur={() => {
+            setMentionStart(-1)
+            setEmojiMatch(null)
           }}
           onPaste={handleComposerPaste}
           placeholder={selectedRoom ? t('composer.messageRoomPlaceholder', { room: selectedRoom.name || selectedRoom.id }) : t('composer.selectRoomPlaceholder')}
           aria-label={t('composer.messageLabel')}
-          aria-controls={snippetMenuVisible ? 'snippet-suggestions' : undefined}
-          aria-activedescendant={snippetMenuVisible ? `snippet-option-${snippetExpander.activeIndex}` : undefined}
+          aria-controls={ariaControls}
+          aria-activedescendant={ariaActiveDescendant}
+          aria-expanded={ariaControls ? true : undefined}
           disabled={!selectedRoom || busy || voiceCaptureStatus !== null}
           rows={1}
         />
@@ -255,7 +289,7 @@ export const ConversationComposer = memo(function ConversationComposer() {
         {suggestedReplies && suggestedReplies.roomId === selectedRoomID && (
           <SuggestedRepliesPicker state={suggestedReplies} hasDraft={composeText.trim() !== ''} explanationLanguage={chatTutorLanguage} chatGoal={roomChatGoal} onSaveChatGoal={saveChatGoal} onUse={useSuggestedReply} onRegenerate={() => void suggestRepliesForRoom(suggestedReplies.roomId)} onClose={cancelSuggestedReplies} />
         )}
-        {(voiceCaptureStatus !== null || busy || imageRunHere || summaryStatus) && (
+        {(voiceCaptureStatus !== null || imageRunHere || summaryStatus || (busy && (stagedRoomAttachments.length > 0 || Boolean(editTarget)))) && (
           <span className={`composer-operation-status${voiceCaptureStatus === 'recording' ? ' is-recording' : ''}`} role="status">
             {voiceCaptureStatus === 'recording'
               ? <><span className="recording-live-dot" aria-hidden="true" />{t('composer.recordingMedia', { kind: captureNoun })} · {formatAudioTime(recordingSeconds)}</>

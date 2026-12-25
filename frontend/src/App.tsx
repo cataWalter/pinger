@@ -77,13 +77,30 @@ function AppBody() {
   }, [appZoom])
 
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth()
+  const themeMode = themeModeForPreference(preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME), systemPrefersDark)
+  const themeVariables = useMemo(() => themeCssVariables(themeChoice, accentPalette, safeBubbleColor), [accentPalette, safeBubbleColor, themeChoice])
   const shellStyle = useMemo(() => ({
     '--own-bubble': safeBubbleColor,
     '--app-scale': String(appZoom / 100),
     '--sidebar-width': sidebarWidth === null ? undefined : `${sidebarWidth}px`,
     ...accentCssVariables(accentPalette),
-    ...themeCssVariables(themeChoice, accentPalette, safeBubbleColor),
-  } as React.CSSProperties), [accentPalette, appZoom, safeBubbleColor, sidebarWidth, themeChoice])
+    ...themeVariables,
+  } as React.CSSProperties), [accentPalette, appZoom, safeBubbleColor, sidebarWidth, themeVariables])
+
+  useLayoutEffect(() => {
+    if (!snapshot?.loggedIn) return
+    const root = document.documentElement
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    const prev = meta?.content ?? null
+    root.style.setProperty('--canvas', themeVariables['--canvas'])
+    root.style.colorScheme = themeMode
+    if (meta) meta.content = themeVariables['--canvas']
+    return () => {
+      root.style.removeProperty('--canvas')
+      root.style.colorScheme = ''
+      if (meta && prev !== null) meta.content = prev
+    }
+  }, [snapshot?.loggedIn, themeMode, themeVariables])
 
   if (!snapshot) return <BootScreen error={error} />
 
@@ -152,7 +169,7 @@ function AppBody() {
         data-theme={themeChoice}
         data-ui="desktop"
         data-platform={/Mac|iPhone|iPad/.test(navigator.platform) ? 'macos' : 'other'}
-        data-theme-mode={themeModeForPreference(preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME), systemPrefersDark)}
+        data-theme-mode={themeMode}
         data-mobile-pane={mobilePane}
         data-content-blur={preferenceBoolean(preferences, 'privacy.incognito')}
         data-message-animations={!lowSpecMode && preferenceBoolean(preferences, 'appearance.message_animations', true)}

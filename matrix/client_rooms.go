@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"go.mau.fi/gomuks/pkg/hicli/database"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -167,12 +166,60 @@ func (c *Client) refreshSlidingSyncPriorityRooms() {
 	manager.SetPriorityRooms(roomIDs)
 }
 
+const memberFetchTimeout = 10 * time.Second
+
+func (c *Client) ensureRoomMembersFetched(ctx context.Context, roomID id.RoomID) {
+	if c.engine == nil || c.engine.DB == nil || c.engine.DB.Room == nil {
+		return
+	}
+	room, err := c.engine.DB.Room.Get(ctx, roomID)
+	if err != nil || room == nil || room.HasMemberList {
+		return
+	}
+	if c.engine.Client == nil || c.engine.Client.AccessToken == "" || c.engine.Account == nil || c.engine.EventHandler == nil {
+		return
+	}
+	key := roomID.String()
+	c.memberFetchMu.Lock()
+	if c.memberFetching == nil {
+		c.memberFetching = make(map[string]chan struct{})
+	}
+	if inFlight, ok := c.memberFetching[key]; ok {
+		c.memberFetchMu.Unlock()
+		select {
+		case <-inFlight:
+		case <-ctx.Done():
+		}
+		return
+	}
+	done := make(chan struct{})
+	c.memberFetching[key] = done
+	c.memberFetchMu.Unlock()
+	defer func() {
+		c.memberFetchMu.Lock()
+		delete(c.memberFetching, key)
+		c.memberFetchMu.Unlock()
+		close(done)
+	}()
+
+	fetchCtx := ctx
+	var cancel context.CancelFunc
+	if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > memberFetchTimeout {
+		fetchCtx, cancel = context.WithTimeout(ctx, memberFetchTimeout)
+		defer cancel()
+	}
+	if _, err := c.engine.GetRoomState(fetchCtx, roomID, true, true, false); err != nil {
+		log.Printf("fetch full room members for %s: %v", key, err)
+	}
+}
+
 func (c *Client) RoomMembers(ctx context.Context, roomID string) ([]Member, error) {
 	ctx, finish, err := c.beginOperation(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer finish()
+	c.ensureRoomMembersFetched(ctx, id.RoomID(roomID))
 	events, err := c.engine.DB.CurrentState.GetMembers(ctx, id.RoomID(roomID))
 	if err != nil {
 		return nil, fmt.Errorf("read Matrix room members: %w", err)
@@ -194,7 +241,11 @@ func (c *Client) RoomMembers(ctx context.Context, roomID string) ([]Member, erro
 		if displayName == "" {
 			displayName = *evt.StateKey
 		}
-		members = append(members, Member{ID: *evt.StateKey, DisplayName: displayName})
+		members = append(members, Member{
+			ID:          *evt.StateKey,
+			DisplayName: displayName,
+			Avatar:      string(profile.AvatarURL),
+		})
 	}
 	sort.Slice(members, func(i, j int) bool {
 		return strings.ToLower(members[i].DisplayName) < strings.ToLower(members[j].DisplayName)
@@ -218,26 +269,6 @@ func (c *Client) LeaveRoom(ctx context.Context, roomID string) error {
 	c.mu.Unlock()
 	c.publishTimeline([]string{roomID}, "")
 	return nil
-}
-
-func isDirectRoom(room *database.Room) bool {
-	if room == nil {
-		return false
-	}
-	if room.DMUserID != nil {
-		return true
-	}
-	if room.Topic != nil && strings.Contains(strings.ToLower(*room.Topic), "private chat") {
-		return true
-	}
-	if room.LazyLoadSummary == nil || room.LazyLoadSummary.JoinedMemberCount == nil {
-		return false
-	}
-	memberCount := *room.LazyLoadSummary.JoinedMemberCount
-	if room.LazyLoadSummary.InvitedMemberCount != nil {
-		memberCount += *room.LazyLoadSummary.InvitedMemberCount
-	}
-	return memberCount == 2
 }
 
 // roomUnanswered reports whether the latest message is not from the user, ignoring answered marks.

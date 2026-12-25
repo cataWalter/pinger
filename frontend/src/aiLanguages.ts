@@ -195,3 +195,12 @@ export function roomLearningLanguageChoice(preferences: Readonly<Record<string, 
 export function resolveChatLearningLanguage(preferences: Readonly<Record<string, unknown>>, roomID: string): string {
   return roomLearningLanguageChoice(preferences, roomID) || resolveLanguageRoles(preferences).learning
 }
+
+// roomTranscriptionLanguage returns the language to hint when transcribing audio in a chat.
+// Explicit per-room learning choices take precedence, then an automatically detected chat language,
+// and finally the global learning language fallback.
+export function roomTranscriptionLanguage(preferences: Readonly<Record<string, unknown>>, roomID: string): string {
+  return roomLearningLanguageChoice(preferences, roomID)
+    || roomDetectedChatLanguage(preferences, roomID)
+    || resolveChatLearningLanguage(preferences, roomID)
+}

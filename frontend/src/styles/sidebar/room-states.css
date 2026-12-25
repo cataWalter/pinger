@@ -7,7 +7,7 @@
   color: var(--sidebar-muted);
   background: color-mix(in srgb, var(--sidebar-panel) 82%, var(--sidebar-bg));
   border: 1px solid var(--sidebar-border);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   cursor: pointer;
   transition: background-color var(--motion-standard), color var(--motion-standard), border-color var(--motion-standard);
 }
@@ -32,7 +32,7 @@
   min-height: 54px;
   color: var(--sidebar-ink);
   background: transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   box-shadow: none;
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: 10px;
@@ -40,7 +40,7 @@
 }
 
 .room-avatar {
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
   box-shadow: var(--shadow-xs);
   width: 34px;
   height: 34px;
@@ -81,7 +81,7 @@
 .unread-count {
   min-width: 2rem;
   padding: 2px 5px;
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   text-align: center;
   font-size: 0.5625rem;
   font-variant-numeric: tabular-nums;
@@ -92,7 +92,6 @@
 }
 
 .room-name {
-  letter-spacing: 0;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -104,7 +103,7 @@
 .room-preview {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   line-height: 1.4;
   font-size: 0.75rem;
   opacity: 1;
@@ -115,6 +114,7 @@
 }
 
 .needs-reply-dot {
+  display: inline-flex;
   flex: none;
   color: var(--sidebar-attention);
 }
@@ -136,13 +136,13 @@
   padding: 1px 2px;
   background: var(--sidebar-panel);
   border: 1px solid var(--sidebar-border);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
 }
 
 .room-filter-slot {
   display: inline-flex;
   flex: 0 0 auto;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   cursor: grab;
 }
 
@@ -158,7 +158,7 @@
 .room-filters button.room-refinement-chip {
   height: 28px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: transparent;
 }
 
@@ -179,7 +179,7 @@
   color: var(--sidebar-muted);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   box-shadow: none;
   font-size: 0.625rem;
   font-weight: 600;
@@ -199,7 +199,7 @@
   padding: 0 5px;
   color: var(--sidebar-ink);
   background: var(--sidebar-active);
-  box-shadow: var(--shadow-pill);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .room-filters button.is-active .filter-symbol {

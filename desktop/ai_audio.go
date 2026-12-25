@@ -3,6 +3,7 @@ package desktop
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"os"
@@ -15,6 +16,9 @@ import (
 	sharedpreferences "mychat/preferences"
 )
 
+const aiMinAudioBytesDurationNumerator = 3
+const aiMinAudioBytesDurationDenominator = 2
+
 // aiIsMP3 reports whether audio starts with an ID3 tag or an MPEG Layer III frame sync.
 // ADTS AAC frames share the 0xFF sync byte, so the layer bits must be non-zero.
 func aiIsMP3(audio []byte) bool {
@@ -24,12 +28,15 @@ func aiIsMP3(audio []byte) bool {
 	return len(audio) >= 2 && audio[0] == 0xFF && audio[1]&0xE0 == 0xE0 && (audio[1]>>1)&0x03 != 0
 }
 
-// aiPrepareTranscriptionAudio converts audio the local endpoint cannot decode into 16 kHz mono WAV.
-// llama-server decodes only WAV and MP3, so Matrix voice messages in Ogg, M4A, or WebM are converted with ffmpeg.
+// aiPrepareTranscriptionAudio converts audio the local endpoint cannot decode into 16 kHz mono WAV,
+// and pads very short PCM WAV clips (< 1.5 s) with symmetric silence so multimodal audio encoders do not misread them.
 // Empty or oversized audio is returned unchanged so aiAudioTranscription reports its usual errors.
 func aiPrepareTranscriptionAudio(ctx context.Context, audio []byte, filename, contentType string) ([]byte, string, string, error) {
-	if len(audio) == 0 || len(audio) > aiMaxAudioBytes || aiIsWAV(audio) || aiIsMP3(audio) {
+	if len(audio) == 0 || len(audio) > aiMaxAudioBytes || aiIsMP3(audio) {
 		return audio, filename, contentType, nil
+	}
+	if aiIsWAV(audio) {
+		return aiPadShortPCMWAV(audio), filename, contentType, nil
 	}
 	converted, err := aiConvertAudioToWAV(ctx, audio)
 	if err != nil {
@@ -40,7 +47,70 @@ func aiPrepareTranscriptionAudio(ctx context.Context, audio []byte, filename, co
 		base = "audio"
 	}
 	filename = strings.TrimSuffix(base, path.Ext(base)) + ".wav"
-	return converted, filename, "audio/wav", nil
+	return aiPadShortPCMWAV(converted), filename, "audio/wav", nil
+}
+
+// aiPadShortPCMWAV symmetrically pads signed PCM WAV clips shorter than 1.5 seconds with digital silence.
+// Non-PCM, malformed, or longer clips are returned unchanged.
+func aiPadShortPCMWAV(audio []byte) []byte {
+	if !aiIsWAV(audio) || len(audio) < 44 {
+		return audio
+	}
+	var audioFormat, channels, blockAlign, bitsPerSample uint16
+	var sampleRate, byteRate uint32
+	var pcmData []byte
+	for offset := 12; offset+8 <= len(audio); {
+		chunkID := string(audio[offset : offset+4])
+		chunkSize := int(binary.LittleEndian.Uint32(audio[offset+4 : offset+8]))
+		dataStart := offset + 8
+		dataEnd := dataStart + chunkSize
+		if chunkSize < 0 || dataEnd > len(audio) {
+			return audio
+		}
+		if chunkID == "fmt " && chunkSize >= 16 {
+			audioFormat = binary.LittleEndian.Uint16(audio[dataStart : dataStart+2])
+			channels = binary.LittleEndian.Uint16(audio[dataStart+2 : dataStart+4])
+			sampleRate = binary.LittleEndian.Uint32(audio[dataStart+4 : dataStart+8])
+			byteRate = binary.LittleEndian.Uint32(audio[dataStart+8 : dataStart+12])
+			blockAlign = binary.LittleEndian.Uint16(audio[dataStart+12 : dataStart+14])
+			bitsPerSample = binary.LittleEndian.Uint16(audio[dataStart+14 : dataStart+16])
+		} else if chunkID == "data" {
+			pcmData = audio[dataStart:dataEnd]
+		}
+		offset = dataEnd + (chunkSize & 1)
+	}
+	if audioFormat != 1 || channels == 0 || sampleRate == 0 || byteRate == 0 || blockAlign == 0 || (bitsPerSample != 16 && bitsPerSample != 24 && bitsPerSample != 32) || len(pcmData) == 0 {
+		return audio
+	}
+	targetBytes := int(byteRate) * aiMinAudioBytesDurationNumerator / aiMinAudioBytesDurationDenominator
+	if len(pcmData) >= targetBytes {
+		return audio
+	}
+	align := int(blockAlign)
+	needed := targetBytes - len(pcmData)
+	prePad := ((needed / 2) / align) * align
+	postPad := (((needed - prePad) + align - 1) / align) * align
+	dataSize := prePad + len(pcmData) + postPad
+	if dataSize < 0 || dataSize > aiMaxAudioBytes-44 {
+		return audio
+	}
+	dataSizeU32 := uint32(dataSize)
+	out := make([]byte, 44+dataSize)
+	copy(out[0:4], "RIFF")
+	binary.LittleEndian.PutUint32(out[4:8], 36+dataSizeU32)
+	copy(out[8:12], "WAVE")
+	copy(out[12:16], "fmt ")
+	binary.LittleEndian.PutUint32(out[16:20], 16)
+	binary.LittleEndian.PutUint16(out[20:22], audioFormat)
+	binary.LittleEndian.PutUint16(out[22:24], channels)
+	binary.LittleEndian.PutUint32(out[24:28], sampleRate)
+	binary.LittleEndian.PutUint32(out[28:32], byteRate)
+	binary.LittleEndian.PutUint16(out[32:34], blockAlign)
+	binary.LittleEndian.PutUint16(out[34:36], bitsPerSample)
+	copy(out[36:40], "data")
+	binary.LittleEndian.PutUint32(out[40:44], dataSizeU32)
+	copy(out[44+prePad:44+prePad+len(pcmData)], pcmData)
+	return out
 }
 
 func aiFFmpegPath() (string, error) {
@@ -187,8 +257,10 @@ func (s *AppService) AITranscribeMedia(mxcURI, filename, contentType, language s
 	if err != nil {
 		return "", err
 	}
-	prompt := aiTranscriptionPrompt(aiTranscriptionLanguageName(preferences, language))
-	return aiAudioTranscription(s.aiContext(), route.client, route.endpoint, transcriptionModel, prompt, filename, contentType, audio)
+	languageName := aiTranscriptionLanguageName(preferences, language)
+	languageCode := aiTranscriptionLanguageCode(preferences, language)
+	prompt := aiTranscriptionPrompt(languageName)
+	return aiAudioTranscription(s.aiContext(), route.client, route.endpoint, transcriptionModel, prompt, languageCode, filename, contentType, audio)
 }
 
 // aiTranscriptionLanguageName returns the name of a chat language from the built-in or custom catalog, or an empty string.
@@ -200,13 +272,26 @@ func aiTranscriptionLanguageName(preferences map[string]any, code string) string
 	return sharedpreferences.LanguageLookupFromPreferences(preferences)[code]
 }
 
-// The local endpoint ignores a language form field, so the chat's language is named in the prompt as a probable hint.
-// An empty name keeps the default request.
+// aiTranscriptionLanguageCode returns the ISO 639-1 base language code for a supported built-in or custom language, or an empty string.
+func aiTranscriptionLanguageCode(preferences map[string]any, code string) string {
+	code = strings.TrimSpace(code)
+	if code == "" || aiTranscriptionLanguageName(preferences, code) == "" {
+		return ""
+	}
+	base, _, _ := strings.Cut(strings.ToLower(code), "-")
+	if len(base) != 2 {
+		return ""
+	}
+	return base
+}
+
+// aiTranscriptionPrompt asks for a word-for-word transcript and hints the chat language.
+// Keep the wording concise because llama-server appends "(language: <code>)" when language is set.
 func aiTranscriptionPrompt(languageName string) string {
 	if languageName == "" {
 		return ""
 	}
-	return "Transcribe this audio word for word. The speech is most probably in " + languageName + ", the language of this chat that the user is learning. Output only the transcript."
+	return "Transcribe this audio word for word. Most likely language: " + languageName + ". Output only the transcript."
 }
 
 // TestAIEndpoint checks the local AI endpoint is up and the model is loaded.

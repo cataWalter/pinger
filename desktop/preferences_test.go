@@ -96,7 +96,7 @@ func TestPreferenceStoreAcceptsAccentPalette(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, palette := range []string{"Forest", "Ocean", "Rose", "Gold"} {
+	for _, palette := range []string{"", "Forest", "Ocean", "Rose", "Gold", "Neon"} {
 		if err = store.Set("appearance.accent_color", palette); err != nil {
 			t.Errorf("Set(appearance.accent_color, %q) error = %v", palette, err)
 		}
@@ -108,7 +108,7 @@ func TestPreferenceStoreAcceptsChatWallpaper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, wallpaper := range []string{"None", "Meadow", "Tide", "Rose"} {
+	for _, wallpaper := range []string{"None", "Meadow", "Tide", "Rose", "Aurora", "Dusk"} {
 		if err = store.Set("appearance.chat_wallpaper", wallpaper); err != nil {
 			t.Errorf("Set(appearance.chat_wallpaper, %q) error = %v", wallpaper, err)
 		}

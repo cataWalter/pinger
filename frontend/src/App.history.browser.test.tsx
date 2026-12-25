@@ -99,7 +99,7 @@ describe('browser smoke: history', () => {
     const template = history.messages[0]
     service.History.mockResolvedValueOnce({
       ...history, before: -1000, hasMore: true, messages: Array.from({ length: 1000 }, (_, index) => ({
-        ...template, id: `$anchor-${index}`, body: `Anchor message ${index}`, timestamp: template.timestamp + index * 1000,
+        ...template, id: `$anchor-${index}`, body: `Anchor message ${index}`, timestamp: template.timestamp + index * 1000, timelineCursor: 0,
       }))
     })
     let resolveOlder!: (page: typeof history) => void

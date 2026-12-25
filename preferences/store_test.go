@@ -187,6 +187,25 @@ func TestValidateAppearanceThemePreference(t *testing.T) {
 	}
 }
 
+func TestValidateAppearanceAccentAndWallpaperPreferences(t *testing.T) {
+	for _, accent := range []string{"", "Forest", "Ocean", "Rose", "Gold", "Neon", "#7e5fd4"} {
+		if err := Validate("appearance.accent_color", accent); err != nil {
+			t.Errorf("Validate(appearance.accent_color, %q) error = %v", accent, err)
+		}
+	}
+	if err := Validate("appearance.accent_color", "Purple"); err == nil {
+		t.Fatal("Validate() accepted an unsupported accent color")
+	}
+	for _, wallpaper := range []string{"None", "Meadow", "Tide", "Rose", "Aurora", "Dusk"} {
+		if err := Validate("appearance.chat_wallpaper", wallpaper); err != nil {
+			t.Errorf("Validate(appearance.chat_wallpaper, %q) error = %v", wallpaper, err)
+		}
+	}
+	if err := Validate("appearance.chat_wallpaper", "Mountains"); err == nil {
+		t.Fatal("Validate() accepted an unsupported wallpaper")
+	}
+}
+
 func TestValidateAITranscriptionModelPreference(t *testing.T) {
 	if err := Validate("ai.transcription_model", "whisper-1"); err != nil {
 		t.Fatalf("Validate(ai.transcription_model) error = %v", err)

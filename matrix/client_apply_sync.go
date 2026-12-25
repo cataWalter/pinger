@@ -85,6 +85,7 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 	roomAvatars := c.directRoomAvatars(syncEvent)
 	changed := make([]string, 0, len(syncEvent.Rooms)+len(syncEvent.LeftRooms)+len(syncEvent.InvitedRooms))
 	self := id.UserID(c.currentUserID())
+	classificationMeta, classificationState := c.loadRoomClassificationData(syncEvent, self)
 	reactionUnreadCounts := c.queryUnreadReactionCounts(syncEvent, self)
 
 	// Snapshot existing room and notification state under a short read lock so all DB queries run unlocked.
@@ -154,14 +155,17 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 			if avatar, ok := roomAvatars[key]; ok && (meta.Avatar == nil || room.Avatar == "") {
 				room.Avatar = avatar
 			}
-			room.Direct = isDirectRoom(meta)
+			room.Direct = isDirectRoomWithState(meta, self, classificationState[roomID])
 			room.Unread = unreadMessageCount(unreadCounts)
 			room.MarkedUnread = meta.MarkedUnread != nil && *meta.MarkedUnread
 			room.Mentions = unreadCounts.UnreadHighlights
-			room.Bridge = bridgeLabel(meta)
+			room.Bridge = bridgeLabelWithState(meta, classificationState[roomID])
 			if !meta.SortingTimestamp.Time.IsZero() {
 				room.LastSeen = meta.SortingTimestamp.Time
 			}
+		} else if meta := classificationMeta[roomID]; meta != nil {
+			room.Direct = isDirectRoomWithState(meta, self, classificationState[roomID])
+			room.Bridge = bridgeLabelWithState(meta, classificationState[roomID])
 		}
 		if notify && (syncRoom.Reset || len(syncRoom.Receipts) > 0 || (len(syncRoom.Timeline) > 0 && !timelineCanSkipReload(syncRoom))) {
 			reloadTimelineRooms = append(reloadTimelineRooms, key)

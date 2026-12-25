@@ -76,6 +76,8 @@ type Client struct {
 	sendMu          sync.Mutex
 	startMu         sync.Mutex
 	directChatMu    sync.Mutex
+	memberFetchMu   sync.Mutex
+	memberFetching  map[string]chan struct{}
 	slidingSyncMu   sync.RWMutex
 	slidingSync     *SlidingSyncManager
 	verification    verificationState

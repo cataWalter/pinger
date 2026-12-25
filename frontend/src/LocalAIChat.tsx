@@ -79,7 +79,7 @@ export default function LocalAIChat({ chatId, chatTitle, agentId, agents, hidden
   const imagePromptSeqs = localAIImagePromptSeqs(messages)
   const canSend = !busy && (draft.trim() !== '' || attachments.length > 0)
   const trimmed = messages.length > LOCAL_AI_HISTORY_TURN_LIMIT
-  const { transcriptRef, showJump, setShowJump, handleTranscriptScroll, jumpToLatest } = useLocalAIScroll({ shouldFollowRef, messages, runView })
+  const { transcriptRef, showJump, setShowJump, handleTranscriptScroll, jumpToLatest } = useLocalAIScroll({ chatId, hidden, shouldFollowRef, messages, runView })
   const { agentDraft, setAgentDraft, agentError, savingAgent, toggleAgentForm, closeAgentForm, saveNewAgent, changeAgent } = useLocalAIAgents({
     agents,
     chatIdRef,

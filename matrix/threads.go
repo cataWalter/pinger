@@ -92,6 +92,11 @@ func (c *Client) ThreadMessages(ctx context.Context, roomID, rootID string) ([]M
 
 // SendThreadReply posts text in a thread. Clients without threads see it as a reply to the latest thread message.
 func (c *Client) SendThreadReply(ctx context.Context, roomID, text, rootID string) error {
+	return c.SendThreadReplyWithMentions(ctx, roomID, text, rootID, nil)
+}
+
+// SendThreadReplyWithMentions posts text with Matrix mentions in a thread.
+func (c *Client) SendThreadReplyWithMentions(ctx context.Context, roomID, text, rootID string, userIDs []string) error {
 	if !strings.HasPrefix(rootID, "$") {
 		return errThreadRoot
 	}
@@ -102,7 +107,7 @@ func (c *Client) SendThreadReply(ctx context.Context, roomID, text, rootID strin
 	if err != nil {
 		return err
 	}
-	return c.sendMessage(ctx, roomID, text, (&event.RelatesTo{}).SetThread(id.EventID(rootID), fallback), nil)
+	return c.sendMessage(ctx, roomID, text, (&event.RelatesTo{}).SetThread(id.EventID(rootID), fallback), mentionsForTargets(userIDs))
 }
 
 func (c *Client) latestThreadEvent(ctx context.Context, roomID, rootID string) (id.EventID, error) {

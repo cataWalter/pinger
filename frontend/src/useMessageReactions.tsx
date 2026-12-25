@@ -3,6 +3,7 @@ import { AppService } from '../bindings/mychat/desktop'
 import { type MenuState, type Message } from '../bindings/mychat/desktop/models.js'
 import { describeSendError } from './messages'
 import { emojiQueryAt, suggestEmoji } from './composerText'
+import { mentionQueryAt } from './mentions'
 import { isLocalAIRoomID, localAIIncludeInAllPreference } from './localAIChats'
 import { describeError, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, isUnreadRoom } from './appShared'
 import { localAIEndpointConfigured } from './aiProvider'
@@ -10,7 +11,7 @@ import { i18n } from './i18n'
 import type { useComposerActions } from './useComposerActions'
 
 export function useMessageReactions(app: ReturnType<typeof useComposerActions>) {
-  const { archivedPreferenceKey, busy, composeDraftStore, editTarget, emojiMatch, localAIChatId, localAIChatOpen, needsReplyCount, pendingReactionsRef, preferences, preferencesRef, reactionErrorRef, redactTarget, roomRefinements, roomScope, selectedRoom, selectedRoomID, setBusy, setEmojiActiveIndex, setEmojiMatch, setError, setHistoryRevision, setMentionActiveIndex, setMentionEnd, setMentionQuery, setMentionStart, setReactingMessageID, setRedactTarget, setRoomInfoOpen, setRoomRefinements, setRoomScope, setSnapshot, showRoom, stageAttachmentFiles, startingDirectChatRef } = app
+  const { archivedPreferenceKey, busy, composeDraftStore, editTarget, emojiMatch, localAIChatId, localAIChatOpen, mentionStart, needsReplyCount, pendingReactionsRef, preferences, preferencesRef, reactionErrorRef, redactTarget, retryRoomMembers, roomMembers, roomMembersError, roomMembersLoading, roomRefinements, roomScope, selectedRoom, selectedRoomID, setBusy, setEmojiActiveIndex, setEmojiMatch, setError, setHistoryRevision, setMentionActiveIndex, setMentionEnd, setMentionQuery, setMentionStart, setReactingMessageID, setRedactTarget, setRoomInfoOpen, setRoomRefinements, setRoomScope, setSnapshot, showRoom, stageAttachmentFiles, startingDirectChatRef } = app
 
   function handleComposerPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const imageItem = Array.from(event.clipboardData.items).find((item) => item.type.startsWith('image/'))
@@ -121,16 +122,20 @@ export function useMessageReactions(app: ReturnType<typeof useComposerActions>) 
     : []
 
   function updateMentionQuery(value: string, cursor: number) {
-    const match = /(^|\s)@([^\s@]*)$/.exec(value.slice(0, cursor))
-    if (!match) {
+    const query = mentionQueryAt(value, cursor)
+    if (!query) {
       setMentionStart(-1)
       setMentionQuery('')
       return
     }
-    setMentionStart(cursor - match[0].length + match[1].length)
-    setMentionEnd(cursor)
-    setMentionQuery(match[2])
+    const opening = mentionStart < 0
+    setMentionStart(query.start)
+    setMentionEnd(query.end)
+    setMentionQuery(query.query)
     setMentionActiveIndex(0)
+    if (opening && selectedRoomID && !roomMembersLoading && (roomMembersError || roomMembers.length === 0)) {
+      retryRoomMembers()
+    }
   }
 
   function updateEmojiQuery(value: string, cursor: number) {

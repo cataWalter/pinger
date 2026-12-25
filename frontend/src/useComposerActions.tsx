@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { AppService } from '../bindings/mychat/desktop'
 import { parseCustomEmoticonReplacements, replaceEmoticons } from './composerText'
 import { createOptimisticMessage, describeError, preferenceBoolean, preferenceString, requestLocalAsset, type CaptureKind, type StagedAttachment, type StagedDroppedFile, mediaApprovalItemFromFile, maxVideoMessageMilliseconds, maxAttachmentBytes, preferredVideoMimeType, encodePcmWav, startPcmVoiceCapture, type PcmVoiceCapture } from './appShared'
-import { describeSendError } from './messages'
+import { describeSendError, preserveMessageKey } from './messages'
+import { adjustMentionBindings, prepareMentionSend, type PreparedMentionSend } from './mentions'
 import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
 import { announce } from './announcer'
 import { moveStagedAttachment, updateStagedAttachment } from './stagedAttachments'
@@ -11,7 +12,7 @@ import type { useMessageDispatch } from './useMessageDispatch'
 
 export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
   const { t } = useTranslation()
-  const { activeAccountID, busy, composeDraftStore, dispatchMessage, editTarget, markRoomSentLocally, mentionBindings, preferences, replyTarget, roomDrafts, scrollTimelineToBottom, selectedAudioInputDeviceId, selectedRoomID, selectedRoomRef, sendAttachmentFiles, sendableStagedAttachments, setAudioInputDevices, setBusy, setCaptureKind, setComposeText, setEditTarget, setError, setHistoryRevision, setMediaApproval, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setStagedAttachments, setVoiceCaptureStatus, setVolatileAIDrafts, snapshot, stickToBottomRef, uploadAttachmentFile, volatileAIDrafts, voiceCaptureStatus, voiceChunksRef, voicePcmRef, voiceRecorderRef, voiceRoomIDRef, voiceStreamRef, voiceTimeoutRef } = app
+  const { activeAccountID, busy, composeDraftStore, dispatchMessage, editTarget, markRoomSentLocally, mentionBindings, messagesRef, preferences, replyTarget, roomDraftMentionsRef, roomDrafts, roomMembers, scrollTimelineToBottom, selectedAudioInputDeviceId, selectedRoom, selectedRoomID, selectedRoomRef, sendAttachmentFiles, sendableStagedAttachments, setAudioInputDevices, setBusy, setCaptureKind, setComposeText, setEditTarget, setError, setHistoryRevision, setMediaApproval, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setStagedAttachments, setVoiceCaptureStatus, setVolatileAIDrafts, snapshot, stickToBottomRef, uploadAttachmentFile, volatileAIDrafts, voiceCaptureStatus, voiceChunksRef, voicePcmRef, voiceRecorderRef, voiceRoomIDRef, voiceStreamRef, voiceTimeoutRef } = app
 
   function stageAttachmentFiles(files: (File | StagedDroppedFile)[]) {
     const roomID = selectedRoomID
@@ -104,13 +105,14 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
   }
 
   // sendComposerDraft uploads staged attachments, then sends the text message or edit.
-  async function sendComposerDraft(roomID: string, text: string, mentionUserIDs: string[], attachments: StagedAttachment[]) {
+  async function sendComposerDraft(roomID: string, prepared: PreparedMentionSend, attachments: StagedAttachment[]) {
     setBusy(true)
     setError('')
     let optimisticID = ''
     const sentAttachments: StagedAttachment[] = []
     const sentReplyTarget = replyTarget
     const sentEditTarget = editTarget
+    const text = prepared.bodyText
     try {
       for (const item of attachments) {
         await sendStagedAttachment(roomID, item)
@@ -123,44 +125,58 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
         return
       }
       if (sentEditTarget) {
-        await AppService.EditMessage(roomID, text, sentEditTarget.id)
+        if (prepared.mentionUserIDs.length > 0 && typeof AppService.EditMessageWithMentions === 'function') {
+          await AppService.EditMessageWithMentions(roomID, prepared.wireText, sentEditTarget.id, prepared.mentionUserIDs)
+        } else {
+          await AppService.EditMessage(roomID, prepared.wireText, sentEditTarget.id)
+        }
         setHistoryRevision((revision) => revision + 1)
       } else {
+        const lastTimestamp = selectedRoomRef.current === roomID
+          ? (messagesRef.current[messagesRef.current.length - 1]?.timestamp ?? 0)
+          : 0
         const optimistic = createOptimisticMessage({
           sender: snapshot?.profile.userId ?? '',
           senderName: snapshot?.profile.displayName ?? '',
-          body: text,
+          body: prepared.bodyText,
+          formattedBody: prepared.formattedBody,
           replyTo: sentReplyTarget,
+          minTimestamp: lastTimestamp > 0 ? lastTimestamp + 1 : 0,
         })
         optimisticID = optimistic.transactionId
+        stickToBottomRef.current = true
         if (selectedRoomRef.current === roomID) {
           setMessages((current) => [...current, optimistic])
+        } else {
+          scrollTimelineToBottom()
         }
-        stickToBottomRef.current = true
-        scrollTimelineToBottom()
-        await dispatchMessage({ roomID, text, replyTo: sentReplyTarget, mentionUserIDs })
-        markRoomSentLocally(roomID, text)
+        await dispatchMessage({ roomID, text: prepared.wireText, replyTo: sentReplyTarget, mentionUserIDs: prepared.mentionUserIDs })
+        markRoomSentLocally(roomID, prepared.bodyText)
       }
       const nextDraft = sentEditTarget ? roomDrafts.get(roomID) ?? '' : ''
+      const draftKey = `${activeAccountID}:${roomID}`
       if (!sentEditTarget) {
         roomDrafts.delete(roomID)
+        roomDraftMentionsRef.current.delete(draftKey)
         if (getVolatileAIDraft(volatileAIDrafts, activeAccountID, roomID)) {
           setVolatileAIDrafts((current) => deleteVolatileAIDraft(current, activeAccountID, roomID))
         }
       }
       if (selectedRoomRef.current === roomID) {
         setComposeText(nextDraft)
-        setMentionBindings([])
+        const restoredBindings = sentEditTarget && nextDraft
+          ? (roomDraftMentionsRef.current.get(draftKey) ?? []).filter((b) => nextDraft.slice(b.start, b.end) === b.token)
+          : []
+        setMentionBindings(restoredBindings)
         setMentionStart(-1)
       }
       setReplyTarget((current) => current === sentReplyTarget ? null : current)
       setEditTarget((current) => current === sentEditTarget ? null : current)
-      stickToBottomRef.current = true
-      scrollTimelineToBottom()
+      if (!sentEditTarget) stickToBottomRef.current = true
     } catch (sendError) {
       const errorText = describeSendError(sendError)
       if (optimisticID) {
-        setMessages((current) => current.map((msg) => msg.transactionId === optimisticID ? { ...msg, sending: false, sendError: errorText } : msg))
+        setMessages((current) => current.map((msg) => msg.transactionId === optimisticID ? preserveMessageKey(msg, { ...msg, sending: false, sendError: errorText }) : msg))
       }
       setError(errorText)
     } finally {
@@ -176,8 +192,12 @@ export function useComposerActions(app: ReturnType<typeof useMessageDispatch>) {
     const customReplacements = parseCustomEmoticonReplacements(preferenceString(preferences, 'emoji.emoticon_replacements', ''))
     const text = (preferenceBoolean(preferences, 'emoji.replace_emoticons', true) ? replaceEmoticons(draftText, customReplacements) : draftText).trim()
     if (!roomID || (!text && sendableStagedAttachments.length === 0) || busy) return
-    const mentionUserIDs = [...new Set(mentionBindings.filter(({ token }) => text.includes(token)).map(({ userID }) => userID))]
-    await sendComposerDraft(roomID, text, mentionUserIDs, sendableStagedAttachments)
+    const adjustedBindings = adjustMentionBindings(draftText, text, mentionBindings)
+    const prepared = prepareMentionSend(text, adjustedBindings, {
+      members: roomMembers,
+      allowRoomMention: Boolean(selectedRoom && !selectedRoom.direct),
+    })
+    await sendComposerDraft(roomID, prepared, sendableStagedAttachments)
   }
 
   function handleAttachmentInput(event: React.ChangeEvent<HTMLInputElement>) {

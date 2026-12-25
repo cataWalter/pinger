@@ -61,7 +61,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   max-width: 820px;
-  animation: none;
 }
 
 .message-meta time {
@@ -77,7 +76,7 @@
 }
 
 .message-actions {
-  border: 1px solid var(--line-soft);
+  border: var(--bd-line);
   padding: 3px;
   width: max-content;
   max-width: 100%;
@@ -85,23 +84,21 @@
   gap: 2px;
   margin-top: 4px;
   background: var(--paper);
-  border-color: var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   box-shadow: var(--shadow-sm);
 }
 
-.reaction-chip {
-  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+.reaction-chip, .media-download, .media-load {
+  transition: var(--tx-ui);
 }
 
 .media-download, .media-load {
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   font-weight: 600;
-  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
 }
 
 .markdown-message pre {
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
 }
 
 .message-row.is-grouped .message-body-wrap {
@@ -134,8 +131,6 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding-top: 22px;
-  padding-bottom: 18px;
   gap: 8px;
   padding: 24px 20px;
 }
@@ -144,8 +139,7 @@
   display: flex;
   align-items: baseline;
   gap: 9px;
-  margin: 0 0 5px;
-  margin-bottom: 4px;
+  margin: 0 0 4px;
 }
 
 .message-meta time, .edited-mark {
@@ -158,13 +152,13 @@
 }
 
 .message-row.is-own .message-body {
-  box-shadow: none;
+  box-shadow: var(--bubble-highlight, none);
 }
 
 .message-row:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--muted) 55%, transparent);
   outline-offset: 3px;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .message-row.is-own.is-grouped .message-body {
@@ -187,7 +181,7 @@
 .day-divider span {
   padding: 5px 12px;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   white-space: nowrap;
   color: var(--ink-soft);
   background: var(--canvas-warm);
@@ -251,7 +245,7 @@
   width: 28px;
   height: 28px;
   color: var(--muted);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .message-action:hover:not(:disabled) {
@@ -263,5 +257,5 @@
   color: var(--ink-soft);
   background: var(--paper);
   border-color: var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }

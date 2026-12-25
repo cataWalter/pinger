@@ -46,7 +46,7 @@ func (c *Client) markJoined(roomID string, placeholder Room) {
 			placeholder.Name = firstNonEmpty(placeholder.Name, invite.Name)
 			placeholder.Topic = firstNonEmpty(placeholder.Topic, invite.Topic)
 			placeholder.Avatar = invite.Avatar
-			placeholder.Direct = invite.Direct
+			placeholder.Direct = placeholder.Direct || invite.Direct
 		}
 		placeholder.Name = firstNonEmpty(placeholder.Name, roomID)
 		placeholder.LastSeen = time.Now()

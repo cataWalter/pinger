@@ -28,9 +28,9 @@ button {
 .boot-mark, .brand-glyph {
   display: grid;
   place-items: center;
-  color: var(--brand-ink);
+  color: #eafff3;
   background: linear-gradient(135deg, var(--forest-bright) 0%, var(--forest) 55%, var(--forest-deep) 100%);
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
   box-shadow: var(--shadow-sm), var(--highlight-inset);
 }
 
@@ -195,7 +195,7 @@ button {
   gap: 10px;
   padding: 8px 16px;
   background: var(--surface-subtle, var(--canvas-warm));
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bd-line);
   color: var(--ink-soft);
   font-size: 0.8125rem;
 }
@@ -218,8 +218,8 @@ button {
   gap: 12px;
   padding: 20px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   color: var(--ink);
 }
 

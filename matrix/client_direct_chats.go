@@ -100,14 +100,17 @@ func (c *Client) directRoomAvatars(syncEvent *jsoncmd.SyncComplete) map[string]s
 	keys := make([]database.RoomStateGUID, 0, len(syncEvent.Rooms))
 	roomIDs := make(map[string]struct{}, len(syncEvent.Rooms))
 	for roomID, syncRoom := range syncEvent.Rooms {
-		if syncRoom == nil || syncRoom.Meta == nil || syncRoom.Meta.DMUserID == nil ||
-			(syncRoom.Meta.Avatar != nil && syncRoom.Meta.Avatar.String() != "") {
+		if syncRoom == nil || syncRoom.Meta == nil {
+			continue
+		}
+		dmUserID := roomDMUserID(syncRoom.Meta)
+		if dmUserID == "" || (syncRoom.Meta.Avatar != nil && syncRoom.Meta.Avatar.String() != "") {
 			continue
 		}
 		keys = append(keys, database.RoomStateGUID{
 			RoomID:   roomID,
 			Type:     event.StateMember,
-			StateKey: syncRoom.Meta.DMUserID.String(),
+			StateKey: dmUserID.String(),
 		})
 		roomIDs[roomID.String()] = struct{}{}
 	}

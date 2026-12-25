@@ -1,6 +1,6 @@
-import { Fragment, lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { forwardRef, Fragment, lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Virtuoso, type ListItem, type VirtuosoHandle } from 'react-virtuoso'
+import { Virtuoso, type ContextProp, type IndexLocationWithAlign, type ListItem, type ListProps, type VirtuosoHandle } from 'react-virtuoso'
 import { ArrowUpRight, CheckCheck, MessagesSquare } from 'lucide-react'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { firstPreviewableURL, LinkPreviewCard } from './LinkPreview'
@@ -8,13 +8,13 @@ import { type ThreadSummary } from './threads'
 import { type PreferenceValues, type ChatTranslationState, type TimelineMessageActions, type TimelineListHandle } from './appTypes'
 import { DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD, LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD, VIRTUAL_TIMELINE_THRESHOLD } from './appConstants'
 import { Avatar } from './avatar'
-import { displayMessageBody, hiddenMediaFileNameLabel, imageFileNameBodyPattern, timelineMessageID, isOwnMessage, appendedTimelineMessageIDs, timelineFirstItemIndex } from './messages'
+import { displayMessageBody, hiddenMediaFileNameLabel, imageFileNameBodyPattern, messageRenderKey, timelineMessageID, isOwnMessage, appendedTimelineMessageIDs, timelineFirstItemIndex } from './messages'
 import { isSameDay, formatDayLabel, formatTime, createTimelineTimeFormatter } from './format'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, preferenceBoolean, preferenceString, linkPreviewsEnabled } from './preferences'
 import { preferredScrollBehavior } from './dom'
 import { MessageMedia } from './messageMedia'
 import MatrixFormattedBody from './MatrixFormattedBody'
-import { roomDetectedChatLanguage } from './aiLanguages'
+import { roomTranscriptionLanguage } from './aiLanguages'
 import { MessageReactionPicker } from './MessageReactionPicker'
 import { type ThemeMode } from './themes'
 
@@ -38,8 +38,28 @@ function captureTopRow(scrollParent: HTMLElement, scope: string): TimelineTopRow
   return { scope, eventID: row.dataset.eventId, offset: row.getBoundingClientRect().top - parentTop }
 }
 
+type VirtualTimelineContext = {
+  header?: ReactNode
+  pinToBottom?: () => void
+}
+
+const VirtualTimelineList = forwardRef<HTMLDivElement, ListProps<HTMLDivElement> & ContextProp<VirtualTimelineContext>>(
+  function VirtualTimelineList({ context, ...props }, ref) {
+    useLayoutEffect(() => {
+      context?.pinToBottom?.()
+    })
+    return <div ref={ref} {...props} />
+  },
+)
+
 export const virtualTimelineComponents = {
-  Header: ({ context }: { context?: { header?: ReactNode } }) => <div style={{ display: 'flex', flexDirection: 'column' }}>{context?.header}</div>,
+  Header: ({ context }: { context?: VirtualTimelineContext }) => <div style={{ display: 'flex', flexDirection: 'column' }}>{context?.header}</div>,
+  List: VirtualTimelineList,
+  Footer: () => <div style={{ height: 24 }} aria-hidden="true" />,
+}
+
+function measureTimelineItem(element: HTMLElement, field: 'offsetHeight' | 'offsetWidth') {
+  return element[field]
 }
 
 export const TimelineMessageList = memo(function TimelineMessageList({
@@ -62,6 +82,8 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   actionsRef,
   scrollParentRef,
   listHandleRef,
+  stickToBottomRef,
+  pinnedScrollTopRef,
   unreadMarkerID = '',
   unreadDividerRef,
   threadSummaries,
@@ -87,6 +109,8 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   actionsRef: { current: TimelineMessageActions }
   scrollParentRef?: RefObject<HTMLDivElement | null>
   listHandleRef?: RefObject<TimelineListHandle | null>
+  stickToBottomRef?: { current: boolean }
+  pinnedScrollTopRef?: { current: number | null }
   unreadMarkerID?: string
   unreadDividerRef?: (element: HTMLDivElement | null) => void
   threadSummaries?: Map<string, ThreadSummary>
@@ -107,7 +131,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   const visibleMessagesRef = useRef(visibleMessages)
   visibleMessagesRef.current = visibleMessages
   const firstRowRef = useRef<HTMLElement>(null)
-  const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null)
+  const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(() => scrollParentRef?.current ?? null)
   const virtualRef = useRef<VirtuosoHandle>(null)
   const renderedReportRef = useRef<{ scope: string; messageIDs: Set<string> } | null>(null)
   const latestReportRef = useRef({ scope, onAnalysesUnloaded })
@@ -117,13 +141,26 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   const previousRef = useRef<{ scope: string; messages: Message[] } | null>(null)
   const topRowRef = useRef<TimelineTopRow | null>(null)
   const previousFirstIndexRef = useRef(anchor.firstIndex)
+  const settlingBottomRef = useRef(false)
+  const preVirtualRef = useRef<{ scope: string; height: number; avgHeight: number } | null>(null)
+  const mountSpecRef = useRef<{ key: string; index: IndexLocationWithAlign; defaultHeight: number }>({ key: '', index: { index: 'LAST', align: 'end' }, defaultHeight: 48 })
+  const [mountMinHeight, setMountMinHeight] = useState(0)
   const animateMessages = !lowSpec && preferenceBoolean(preferences, 'appearance.message_animations', true)
   const formatTimestamp = createTimelineTimeFormatter(preferences)
 
   const anchorMatches = anchor.scope === scope && anchor.source === messages && anchor.hideDeleted === hideDeleted
+  const computedFirstIndex = anchor.scope === scope
+    ? timelineFirstItemIndex(anchor.visible, visibleMessages, anchor.firstIndex)
+    : 1000000
+  // react-virtuoso's shiftWith (triggered when firstItemIndex increases on top-trim) updates
+  // its sizes stream without updating its internal scan accumulator, causing the next item
+  // measurement to resurrect stale pre-trim sizes as phantom bottom padding. Keep firstItemIndex
+  // stable while following the bottom so Virtuoso trims through totalCount instead.
   const currentFirstIndex = anchorMatches
     ? anchor.firstIndex
-    : (anchor.scope === scope ? timelineFirstItemIndex(anchor.visible, visibleMessages, anchor.firstIndex) : 1000000)
+    : (stickToBottomRef?.current && anchor.scope === scope && computedFirstIndex > anchor.firstIndex
+      ? anchor.firstIndex
+      : computedFirstIndex)
 
   // Compute the latest index synchronously in state via React's supported
   // "adjusting state when props change" pattern, or in an effect when only
@@ -139,8 +176,45 @@ export const TimelineMessageList = memo(function TimelineMessageList({
     })
   }
 
+  const mountKey = virtualized && scrollParent ? `${scope}:v` : ''
+  if (mountKey && mountSpecRef.current.key !== mountKey) {
+    let index: IndexLocationWithAlign = { index: 'LAST', align: 'end' }
+    const follow = stickToBottomRef?.current !== false
+    if (!follow) {
+      const snapshot = topRowRef.current?.scope === scope ? topRowRef.current : (scrollParent ? captureTopRow(scrollParent, scope) : null)
+      const matched = snapshot ? visibleMessages.findIndex((message) => timelineMessageID(message) === snapshot.eventID) : -1
+      index = matched >= 0
+        ? { index: matched, align: 'start', offset: Math.round(-snapshot!.offset) }
+        : { index: 0, align: 'start' }
+    }
+    const pre = preVirtualRef.current?.scope === scope ? preVirtualRef.current : null
+    mountSpecRef.current = { key: mountKey, index, defaultHeight: pre?.avgHeight ?? 48 }
+    if (follow && pre?.height && mountMinHeight !== pre.height) setMountMinHeight(pre.height)
+    settlingBottomRef.current = follow
+  } else if (!mountKey && mountSpecRef.current.key !== '') {
+    mountSpecRef.current = { key: '', index: { index: 'LAST', align: 'end' }, defaultHeight: 48 }
+    if (mountMinHeight !== 0) setMountMinHeight(0)
+    settlingBottomRef.current = false
+  }
+
+  useLayoutEffect(() => {
+    if (!virtualized && scrollParentRef?.current && visibleMessages.length > 0) {
+      const height = scrollParentRef.current.scrollHeight
+      preVirtualRef.current = { scope, height, avgHeight: Math.max(48, Math.round(height / visibleMessages.length)) }
+    } else if (visibleMessages.length === 0) {
+      preVirtualRef.current = null
+    }
+  }, [scope, scrollParentRef, virtualized, visibleMessages.length])
+
+  useLayoutEffect(() => {
+    if (!virtualized) return
+    const next = scrollParentRef?.current ?? null
+    setScrollParent((current) => (current === next ? current : next))
+  }, [scrollParentRef, selectedRoomID, virtualized])
+
   useEffect(() => {
-    setScrollParent(scrollParentRef?.current ?? null)
+    const next = scrollParentRef?.current ?? null
+    setScrollParent((current) => (current === next ? current : next))
   }, [scrollParentRef, selectedRoomID])
 
   useEffect(() => {
@@ -151,6 +225,14 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       topRowRef.current = captureTopRow(scrollParent, scope)
     }
     const onScroll = () => {
+      if (!virtualized || scrollParent.scrollTop <= 240) {
+        if (frame !== null) {
+          cancelAnimationFrame(frame)
+          frame = null
+        }
+        topRowRef.current = captureTopRow(scrollParent, scope)
+        return
+      }
       if (frame === null) frame = requestAnimationFrame(capture)
     }
     scrollParent.addEventListener('scroll', onScroll, { passive: true })
@@ -158,13 +240,26 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       scrollParent.removeEventListener('scroll', onScroll)
       if (frame !== null) cancelAnimationFrame(frame)
     }
-  }, [scope, scrollParent])
+  }, [scope, scrollParent, virtualized])
 
   useLayoutEffect(() => {
     const previous = previousFirstIndexRef.current
     previousFirstIndexRef.current = anchor.firstIndex
     const snapshot = topRowRef.current
-    if (!virtualized || !scrollParent || anchor.firstIndex >= previous || !snapshot || snapshot.scope !== scope) return
+    if (!virtualized || !scrollParent) return
+    if (stickToBottomRef?.current) {
+      if (anchor.firstIndex !== previous && visibleMessagesRef.current.length > 0) {
+        settlingBottomRef.current = true
+        if (anchor.firstIndex > previous) {
+          scrollParent.scrollTop = scrollParent.scrollHeight
+          if (pinnedScrollTopRef) pinnedScrollTopRef.current = scrollParent.scrollTop
+        } else if (virtualRef.current) {
+          virtualRef.current.scrollToIndex({ index: 'LAST', align: 'end', behavior: 'auto' })
+        }
+      }
+      return
+    }
+    if (anchor.firstIndex >= previous || !snapshot || snapshot.scope !== scope) return
     let frames = 0
     let settledFrames = 0
     let scrolledToIndex = false
@@ -191,13 +286,23 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       if (settledFrames < 2 && frames < 12) requestAnimationFrame(settle)
     }
     requestAnimationFrame(settle)
-  }, [anchor.firstIndex, scope, scrollParent, virtualized])
+  }, [anchor.firstIndex, pinnedScrollTopRef, scope, scrollParent, stickToBottomRef, virtualized, visibleMessages])
 
   useLayoutEffect(() => {
     if (!listHandleRef) return
     listHandleRef.current = {
       virtualized,
+      isSettlingBottom: () => settlingBottomRef.current && Boolean(scrollParentRef?.current && scrollParentRef.current.clientHeight > 0),
+      clearSettlingBottom: () => {
+        settlingBottomRef.current = false
+      },
+      scrollToLatest: (behavior = 'auto') => {
+        if (!virtualized || !virtualRef.current || visibleMessagesRef.current.length === 0) return
+        settlingBottomRef.current = true
+        virtualRef.current.scrollToIndex({ index: 'LAST', align: 'end', behavior: preferredScrollBehavior(behavior) === 'smooth' ? 'smooth' : 'auto' })
+      },
       focusMessage: (eventID) => {
+        settlingBottomRef.current = false
         const index = visibleMessages.findIndex((message) => message.id === eventID || message.transactionId === eventID)
         if (index < 0 || !virtualRef.current) return false
         let initialRowOffset: number | null = null
@@ -236,10 +341,13 @@ export const TimelineMessageList = memo(function TimelineMessageList({
     }
     return () => {
       listHandleRef.current = null
-      if (focusFrameRef.current !== null) cancelAnimationFrame(focusFrameRef.current)
-      focusFrameRef.current = null
     }
   }, [listHandleRef, virtualized, visibleMessages, anchor.firstIndex, scrollParentRef])
+
+  useEffect(() => () => {
+    if (focusFrameRef.current !== null) cancelAnimationFrame(focusFrameRef.current)
+    focusFrameRef.current = null
+  }, [scope])
 
   useEffect(() => {
     const previous = previousRef.current
@@ -295,7 +403,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
     const previewURL = linkPreviewsEnabled(preferences, message) ? firstPreviewableURL(displayBody) : ''
     const thread = message.id ? threadSummaries?.get(message.id) : undefined
     return (
-      <Fragment key={message.id || message.transactionId}>
+      <Fragment key={messageRenderKey(message)}>
         {showDayDivider && message.timestamp > 0 && <div className="day-divider" aria-label={formatDayLabel(message.timestamp)}><span>{formatDayLabel(message.timestamp)}</span></div>}
         {unreadMarkerID && messageID === unreadMarkerID && <div ref={unreadDividerRef} className="unread-divider" role="separator" aria-label={t('workspaceStatus.newMessages')}><span>{t('workspaceStatus.newMessages')}</span></div>}
         <article ref={index === 0 ? firstRowRef : undefined} className={`message-row ${ownMessage ? 'is-own' : ''} ${grouped ? 'is-grouped' : 'is-first'} ${lastInGroup ? 'is-last' : ''} ${ownMessage && lastInGroup ? 'is-tail' : ''} ${showTranslation ? 'has-translation' : ''} ${isContextTarget ? 'is-context-target' : ''} ${groupChat && !ownMessage ? 'is-group-incoming' : ''}`} data-event-id={messageID} tabIndex={messageID ? -1 : undefined} onAnimationEnd={(event) => { if (event.target === event.currentTarget) delete event.currentTarget.dataset.liveMessage }} onContextMenu={(event) => {
@@ -336,7 +444,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
                 loadImageOnDemand={lowSpec}
                 autoPlayNext={autoPlayNextMessageId === message.id}
                 aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())}
-                chatLanguage={roomDetectedChatLanguage(preferences, selectedRoomID)}
+                chatLanguage={roomTranscriptionLanguage(preferences, selectedRoomID)}
                 canUseDraft={canUseTranscriptAsDraft}
                 onUseDraft={(text) => actionsRef.current.onUseTranscript(text)}
                 onAudioEnded={() => actionsRef.current.onAudioEnded(message.id)}
@@ -386,26 +494,55 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       for (const item of items) {
         if ('data' in item && item.data) messageIDs.add(timelineMessageID(item.data))
       }
+      if (mountMinHeight > 0 && (items.length > 1 || visibleMessagesRef.current.length <= 1)) {
+        setMountMinHeight(0)
+      }
+      const lastMessage = visibleMessagesRef.current[visibleMessagesRef.current.length - 1]
+      if (stickToBottomRef?.current && lastMessage && messageIDs.has(timelineMessageID(lastMessage)) && scrollParent) {
+        const gap = scrollParent.scrollHeight - scrollParent.scrollTop - scrollParent.clientHeight
+        if (gap > 1) {
+          scrollParent.scrollTop = scrollParent.scrollHeight
+          if (pinnedScrollTopRef) pinnedScrollTopRef.current = scrollParent.scrollTop
+        } else if (pinnedScrollTopRef && scrollParent.scrollTop > 0) {
+          pinnedScrollTopRef.current = scrollParent.scrollTop
+        }
+        if (settlingBottomRef.current && scrollParent.scrollHeight - scrollParent.scrollTop - scrollParent.clientHeight <= 140 && (items.length > 1 || visibleMessagesRef.current.length <= 1 || scrollParent.scrollTop > 0)) {
+          settlingBottomRef.current = false
+        }
+      }
       const previous = renderedReportRef.current
       renderedReportRef.current = { scope: currentScope, messageIDs }
       if (!previous || previous.scope !== currentScope || !notifyUnloaded) return
       const unloaded = Array.from(previous.messageIDs).filter((messageID) => !messageIDs.has(messageID))
       if (unloaded.length > 0) notifyUnloaded(unloaded)
     }
-    return <Virtuoso<Message, { header?: ReactNode }>
+    const pinToBottom = () => {
+      if (!stickToBottomRef?.current || settlingBottomRef.current || !scrollParent) return
+      const gap = scrollParent.scrollHeight - scrollParent.scrollTop - scrollParent.clientHeight
+      if (gap > 1) {
+        scrollParent.scrollTop = scrollParent.scrollHeight
+        if (pinnedScrollTopRef) pinnedScrollTopRef.current = scrollParent.scrollTop
+      } else if (pinnedScrollTopRef && scrollParent.scrollTop > 0) {
+        pinnedScrollTopRef.current = scrollParent.scrollTop
+      }
+    }
+    return <Virtuoso<Message, VirtualTimelineContext>
       ref={virtualRef}
       className="virtual-timeline"
+      style={mountMinHeight > 0 ? { minHeight: mountMinHeight } : undefined}
       components={virtualTimelineComponents}
-      context={{ header }}
+      context={{ header, pinToBottom }}
       customScrollParent={scrollParent}
       data={visibleMessages}
       firstItemIndex={currentFirstIndex}
-      computeItemKey={(_index, message) => timelineMessageID(message)}
+      computeItemKey={(_index, message) => messageRenderKey(message)}
       itemsRendered={reportRenderedMessages}
-      itemSize={(element, field) => element[field]}
-      defaultItemHeight={48}
+      itemSize={measureTimelineItem}
+      defaultItemHeight={mountSpecRef.current.defaultHeight}
       increaseViewportBy={diskCache ? 20 : lowSpec ? 40 : 240}
-      initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
+      initialTopMostItemIndex={mountSpecRef.current.index}
+      followOutput={false}
+      atBottomThreshold={140}
       itemContent={(index, message) => <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>{renderMessage(index - anchor.firstIndex, message)}</div>}
     />
   }

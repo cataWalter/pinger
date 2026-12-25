@@ -3,8 +3,8 @@
   padding: 0 8px;
   color: inherit;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font: inherit;
   font-size: 0.6875rem;
 }
@@ -58,7 +58,7 @@
   color: inherit;
   background: transparent;
   border: 1px solid var(--control-border);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font: inherit;
   font-size: 0.6875rem;
 }
@@ -80,31 +80,68 @@
   border: 0;
   font-size: 0.75rem;
   color: var(--muted);
+  cursor: pointer;
+}
+
+.theme-preview:hover {
+  color: var(--ink);
 }
 
 .theme-preview.is-selected {
   color: var(--accent-text);
+  font-weight: 600;
 }
 
 .theme-preview-art {
   display: flex;
-  height: 48px;
+  height: 62px;
   width: 100%;
   border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   overflow: hidden;
-  background: var(--preview-canvas);
+  background: var(--p-bg);
+  box-shadow: var(--shadow-xs);
+  transition: transform .12s, box-shadow .12s, border-color .12s;
+}
+
+.theme-preview:hover .theme-preview-art {
+  transform: translateY(-1px);
+  border-color: var(--p-ac);
+  box-shadow: var(--shadow-sm);
 }
 
 .theme-preview.is-selected .theme-preview-art {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  box-shadow: var(--shadow-sm);
 }
 
 .theme-preview-sidebar {
-  width: 27%;
-  background: var(--preview-sidebar);
-  border-right: 1px solid var(--preview-border);
+  position: relative;
+  width: 28%;
+  background: var(--p-sb);
+  border-right: 1px solid color-mix(in srgb, var(--p-bd) 70%, transparent);
+}
+
+.theme-preview-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 7px 5px auto;
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--p-ac) 32%, transparent);
+  box-shadow: inset 2px 0 0 var(--p-ac), 0 12px 0 color-mix(in srgb, var(--p-si) 16%, transparent), 0 24px 0 color-mix(in srgb, var(--p-si) 12%, transparent);
+}
+
+.theme-preview-sidebar::after {
+  content: '';
+  position: absolute;
+  top: 9.5px;
+  right: 7px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--p-sg);
 }
 
 .theme-preview-conversation {
@@ -112,24 +149,65 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
-  padding: 9px;
+  gap: 4px;
+  min-width: 0;
+  padding: 15px 7px 5px;
+  background: linear-gradient(to bottom, var(--p-sf) 0 11px, var(--p-bd) 11px 12px, transparent 12px);
 }
 
 .theme-preview-conversation::before, .theme-preview-conversation::after {
   content: '';
-  height: 9px;
-  width: 64%;
-  background: var(--preview-surface);
-  border: 1px solid var(--preview-border);
-  border-radius: var(--radius-xs);
+  height: 10px;
+  border-radius: 4px;
+}
+
+.theme-preview-conversation::before {
+  width: 66%;
+  background: linear-gradient(to right, transparent 4px, color-mix(in srgb, var(--p-bd) 80%, var(--p-ac)) 4px 66%, transparent 66%) center / 100% 2px no-repeat, var(--p-sf);
+  border: 1px solid var(--p-bd);
 }
 
 .theme-preview-conversation::after {
   align-self: flex-end;
-  width: 52%;
-  background: var(--preview-bubble);
-  border-color: var(--preview-bubble);
+  width: 54%;
+  background: var(--p-bb);
+}
+
+.theme-preview-composer {
+  order: 2;
+  position: relative;
+  width: 100%;
+  height: 9px;
+  margin-top: auto;
+  background: var(--p-sf);
+  border: 1px solid var(--p-bd);
+  border-radius: 999px;
+}
+
+.theme-preview-composer::after {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  right: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--p-ac);
+}
+
+.theme-preview-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+}
+
+.theme-preview-mode {
+  color: var(--faint);
+  font-size: 0.625rem;
+  font-weight: 500;
+  text-transform: capitalize;
 }
 
 @media (min-width: 521px) and (max-width: 959px) {
@@ -151,7 +229,7 @@
   margin-top: 16px;
 }
 
-.settings-group-title {
+.settings-group-title, .recent-export-options legend {
   margin: 4px 0;
   font-size: 0.6875rem;
   font-weight: 600;
@@ -171,12 +249,7 @@
 
 .recent-export-options legend {
   padding: 0;
-  margin-bottom: 3px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.7;
+  margin: 0 0 3px;
 }
 
 .settings-scrim {
@@ -198,8 +271,8 @@
   overflow: hidden;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   box-shadow: var(--shadow-lg);
   animation: dialog-enter var(--motion-surface) var(--ease-out) both;
 }
@@ -231,7 +304,7 @@
   color: var(--muted);
   background: var(--canvas-warm);
   border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .settings-search.shortcut-search {

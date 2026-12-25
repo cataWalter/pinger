@@ -44,7 +44,7 @@
   padding: 0 4px;
   color: var(--on-signal);
   background: var(--signal);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   font-size: 0.625rem;
   font-weight: 700;
   line-height: 1;
@@ -141,7 +141,7 @@
   color: var(--sidebar-ink);
   background: var(--sidebar-panel);
   border: 1px solid var(--sidebar-border);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .invite-row[aria-busy="true"] {
@@ -162,7 +162,7 @@
   color: var(--on-signal);
   background: var(--signal);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   cursor: pointer;
 }
 

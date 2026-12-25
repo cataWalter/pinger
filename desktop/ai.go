@@ -166,7 +166,7 @@ func aiChatCompletionWithThinking(ctx context.Context, client *http.Client, endp
 	return strings.TrimSpace(choices[0].Message.Content), nil
 }
 
-func aiAudioTranscription(ctx context.Context, client *http.Client, endpoint, model, prompt, filename, contentType string, audio []byte) (string, error) {
+func aiAudioTranscription(ctx context.Context, client *http.Client, endpoint, model, prompt, language, filename, contentType string, audio []byte) (string, error) {
 	if err := validateAIEndpoint(endpoint); err != nil {
 		return "", err
 	}
@@ -200,10 +200,18 @@ func aiAudioTranscription(ctx context.Context, client *http.Client, endpoint, mo
 			return "", fmt.Errorf("encode transcription model: %w", err)
 		}
 	}
+	if language != "" {
+		if err := writer.WriteField("language", language); err != nil {
+			return "", fmt.Errorf("encode transcription language: %w", err)
+		}
+	}
 	if prompt != "" {
 		if err := writer.WriteField("prompt", prompt); err != nil {
 			return "", fmt.Errorf("encode transcription prompt: %w", err)
 		}
+	}
+	if err := writer.WriteField("temperature", "0.1"); err != nil {
+		return "", fmt.Errorf("encode transcription temperature: %w", err)
 	}
 	if err := writer.WriteField("response_format", "json"); err != nil {
 		return "", fmt.Errorf("encode transcription format: %w", err)

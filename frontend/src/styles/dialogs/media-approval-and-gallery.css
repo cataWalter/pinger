@@ -5,8 +5,8 @@
   min-width: 0;
   padding: 6px 8px;
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   font-size: 0.6875rem;
 }
 
@@ -27,7 +27,7 @@
   display: block;
   width: 100%;
   max-height: 220px;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .media-approval-list img {
@@ -35,7 +35,7 @@
   width: 40px;
   height: 40px;
   object-fit: cover;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .media-approval-list svg {
@@ -74,7 +74,7 @@
   align-items: center;
   min-height: 48px;
   padding: 7px 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bd-line);
 }
 
 .media-gallery-filters {
@@ -92,7 +92,7 @@
   color: var(--ink-soft);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font-size: 0.6875rem;
   cursor: pointer;
 }
@@ -118,7 +118,7 @@
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--control-border, var(--line));
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font-size: 0.6875rem;
 }
 
@@ -153,8 +153,8 @@
   padding: 4px 7px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font-size: 0.6875rem;
   cursor: pointer;
 }
@@ -273,10 +273,18 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  font-size: 0.5625rem;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  font-weight: 600;
   color: var(--accent-text);
   background: var(--signal-soft);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
+}
+
+.room-member-avatar.is-room-mention {
+  font-size: 0.875rem;
+  color: var(--accent-text);
+  background: var(--green-soft);
 }
 
 .room-member-row strong {
@@ -293,5 +301,5 @@
 
 .room-agent-settings {
   padding: 4px 0 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bd-line);
 }

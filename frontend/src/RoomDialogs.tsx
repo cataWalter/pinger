@@ -5,7 +5,7 @@ import type { Message, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { MediaViewerDialog } from './MediaViewerDialog'
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
-import { roomDetectedChatLanguage } from './aiLanguages'
+import { roomTranscriptionLanguage } from './aiLanguages'
 import { LOW_SPEC_PREFERENCE } from './preferences'
 import { ErrorNotice } from './ErrorNotice'
 import {
@@ -144,7 +144,7 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
                     <span title={message.senderName || message.sender}>{message.senderName || message.sender || t('workspace.dialogs.unknownSender')}</span>
                     {message.timestamp > 0 && <time dateTime={new Date(message.timestamp).toISOString()}>{formatMediaGalleryDateTime(message.timestamp, preferences)}</time>}
                   </div>
-                  <MessageMedia roomID={roomID} message={message} loadImageOnDemand={lowSpec} aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())} chatLanguage={roomDetectedChatLanguage(preferences, roomID)} canUseDraft={false} onUseDraft={() => { }} onOpenViewer={(opened, startTime = 0) => setViewer({ key: mediaGalleryMessageKey(opened), startTime })} />
+                  <MessageMedia roomID={roomID} message={message} loadImageOnDemand={lowSpec} aiEnabled={Boolean(preferenceString(preferences, 'ai.endpoint', '').trim())} chatLanguage={roomTranscriptionLanguage(preferences, roomID)} canUseDraft={false} onUseDraft={() => { }} onOpenViewer={(opened, startTime = 0) => setViewer({ key: mediaGalleryMessageKey(opened), startTime })} />
                 </article>
               ))}
             </div>}

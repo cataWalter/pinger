@@ -15,11 +15,15 @@
   --faint: #88958e;
   --line: #d7e1da;
   --line-soft: #e7eee8;
+  --bd-line: 1px solid var(--line);
   --paper: #fcfdfb;
+  --header-bg: var(--paper);
   --canvas: #eef3ef;
   --canvas-warm: #f5f8f5;
   --accent: #236b52;
   --accent-bright: #318464;
+  --accent-text: var(--accent);
+  --accent-hover: var(--accent-bright);
   --signal: #e5a26f;
   --signal-soft: #faeade;
   --on-signal: #26320c;
@@ -31,44 +35,31 @@
   --mint-soft: var(--signal-soft);
   --green: var(--accent);
   --green-soft: rgba(35, 107, 82, 0.12);
-  --coral: var(--danger);
   --warning: #a83e2c;
   --surface-shade: #000000;
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-pill: 999px;
-  --shadow-xs: 0 1px 2px rgba(17, 25, 35, 0.06);
-  --shadow-sm: 0 1px 2px rgba(17, 25, 35, 0.07), 0 2px 8px rgba(17, 25, 35, 0.06);
-  --shadow-md: 0 4px 16px rgba(17, 25, 35, 0.1), 0 1px 3px rgba(17, 25, 35, 0.08);
-  --shadow-lg: 0 12px 40px rgba(17, 25, 35, 0.16), 0 2px 8px rgba(17, 25, 35, 0.1);
-  --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.24);
-  --shadow-popover: 0 8px 24px rgba(13, 35, 22, 0.16);
-  --shadow-modal: 0 24px 70px rgba(9, 27, 17, 0.25);
-  --shadow-photo-viewer: 0 24px 70px rgba(0, 0, 0, 0.4);
-  --shadow-drop: 0 8px 28px rgba(20, 58, 50, 0.12);
-  --shadow-composer-drop: 0 12px 32px -14px rgba(17, 25, 35, 0.32);
-  --shadow-floating: 0 4px 14px rgba(0, 0, 0, 0.12);
-  --shadow-notice: 0 8px 26px rgba(16, 45, 39, 0.2);
-  --shadow-subtle: 0 6px 18px rgba(20, 40, 30, 0.06);
-  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.18);
-  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-ink: 17 25 35;
+  --sh-1: 0.06;
+  --sh-2: 0.1;
+  --sh-3: 0.18;
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-ink) / var(--sh-1));
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-ink) / var(--sh-1)), 0 2px 8px rgb(var(--shadow-ink) / var(--sh-1));
+  --shadow-md: 0 4px 16px rgb(var(--shadow-ink) / var(--sh-2)), 0 1px 3px rgb(var(--shadow-ink) / var(--sh-1));
+  --shadow-lg: 0 12px 40px rgb(var(--shadow-ink) / var(--sh-3)), 0 2px 8px rgb(var(--shadow-ink) / var(--sh-2));
+  --shadow-menu: 0 10px 28px rgb(var(--shadow-ink) / var(--sh-3));
+  --shadow-popover: 0 8px 24px rgb(var(--shadow-ink) / var(--sh-3));
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.65);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-fast: 120ms;
   --motion-standard: 160ms;
   --motion-surface: 200ms;
-  --motion-deliberate: 280ms;
-  --motion-slow: 420ms;
+  --tx-ui: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
   --opacity-disabled: 0.55;
   --z-menu: 1000;
-  --z-menu-top: 1001;
   --z-notice: 31;
   --focus-ring: #28718f;
   --on-accent: #ffffff;
   --on-bubble: #ffffff;
-  --brand-ink: #eafff3;
+  --bubble-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   --scrollbar-thumb: #aeb6bd;
   --scrollbar-hover: #88949f;
   /* Overlays dim the canvas behind a dialog; every theme overrides these so the
@@ -76,7 +67,6 @@
   --scrim: rgba(11, 24, 18, 0.42);
   --scrim-soft: rgba(11, 24, 18, 0.24);
   --scrim-strong: rgba(9, 27, 17, 0.62);
-  --scrim-drawer: rgba(17, 25, 35, 0.12);
   --selection: rgba(53, 119, 94, 0.22);
   /* Sidebars carry their own surface color, so their scrollbars cannot reuse the
      main-window thumb token without disappearing against it. */
@@ -84,69 +74,38 @@
   --sidebar-scrollbar-hover: rgba(223, 237, 228, 0.32);
   --sidebar-muted: #81998c;
   --sidebar-accent: #7fd1a6;
-  --sidebar-track: rgba(255, 255, 255, 0.12);
-  --multiselect-bg: rgba(226, 190, 117, 0.13);
-  --multiselect-border: rgba(226, 190, 117, 0.38);
   --avatar-room-ink: #f7f8f4;
   --avatar-room-bg: #56745a;
-  --swatch-wheel: conic-gradient(#2f7653, #28718f, #a74761, #98702d, #2f7653);
+  --avatar-sat: 34%;
+  --avatar-sat-end: 32%;
+  --avatar-bg-start: 88%;
+  --avatar-bg-end: 80%;
+  --avatar-ink-sat: 38%;
+  --avatar-ink-l: 24%;
   --auth-grid: rgba(229, 162, 111, 0.055);
-  --auth-mark: rgba(229, 162, 111, 0.84);
-  --auth-mark-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
-  --auth-footnote-ink: rgba(184, 227, 207, 0.66);
-  --auth-vignette: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.32));
   --notice-ink: #f3f7f4;
   --notice-action-ink: #d9f0e2;
-  /* Code blocks and syntax highlighting tokens. */
-  --code-bg: #0d1117;
-  --code-toolbar-bg: #151b23;
-  --code-border: #303b45;
-  --code-ink: #e6edf3;
-  --code-muted: #97a5b3;
-  --code-button-ink: #c3d0dc;
-  --code-button-border: #3a4652;
-  --code-button-hover: rgba(255, 255, 255, 0.14);
-  --hljs-comment: #8b949e;
-  --hljs-keyword: #ff7b72;
-  --hljs-string: #a5d6ff;
-  --hljs-number: #79c0ff;
-  --hljs-title: #d2a8ff;
-  --hljs-built-in: #ffa657;
-  --hljs-attr: #7ee787;
   /* Media stage, video poster, and lightbox overlay tokens. */
   --media-stage-bg: #0b0f0d;
   --media-surface: #101713;
-  --media-backdrop: rgba(6, 11, 9, 0.88);
-  --media-toolbar-bg: rgba(20, 29, 24, 0.88);
   --media-ink: #f4f7f5;
   --media-ink-strong: #ffffff;
   --media-ink-muted: #d9e4dd;
-  --media-ink-soft: #bfd1c5;
   --media-border: rgba(255, 255, 255, 0.14);
   --media-border-subtle: rgba(255, 255, 255, 0.1);
-  --media-border-strong: rgba(255, 255, 255, 0.28);
-  --media-border-hover: rgba(255, 255, 255, 0.42);
-  --media-glass-subtle: rgba(255, 255, 255, 0.04);
-  --media-glass: rgba(255, 255, 255, 0.08);
-  --media-glass-hover: rgba(255, 255, 255, 0.18);
-  --media-control-bg: rgba(12, 18, 15, 0.72);
-  --media-control-strong: rgba(12, 18, 15, 0.9);
-  --media-play-bg: rgba(15, 22, 19, 0.62);
-  --media-play-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
-  --media-chip-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
-  --media-close-bg: rgba(0, 0, 0, 0.55);
-  --media-close-hover: rgba(0, 0, 0, 0.8);
-  --media-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --media-poster-bg: radial-gradient(circle at 30% 25%, #24362d 0%, #101613 68%, #090d0b 100%);
-  --media-poster-hover-bg: radial-gradient(circle at 30% 25%, #2b4236 0%, #121a16 68%, #090d0b 100%);
-  --media-poster-scrim: linear-gradient(180deg, rgba(8, 12, 10, 0.15) 0%, rgba(8, 12, 10, 0.28) 55%, rgba(8, 12, 10, 0.78) 100%);
   /* Composer tool icon accents. */
   --tool-format: #2f6fbf;
   --tool-ai: #7c4fd0;
-  /* Wallpaper gradients. */
-  --wallpaper-meadow: radial-gradient(ellipse at 12% 18%, rgba(87, 151, 105, 0.1), transparent 48%), radial-gradient(ellipse at 86% 83%, rgba(168, 157, 91, 0.08), transparent 52%);
-  --wallpaper-tide: radial-gradient(ellipse at 15% 75%, rgba(52, 131, 151, 0.11), transparent 52%), radial-gradient(ellipse at 90% 12%, rgba(111, 157, 160, 0.09), transparent 48%);
-  --wallpaper-rose: radial-gradient(ellipse at 14% 16%, rgba(176, 82, 111, 0.1), transparent 48%), radial-gradient(ellipse at 88% 82%, rgba(179, 132, 86, 0.09), transparent 50%);
+  --wp-alpha: 0.16;
+  --wp-swatch-alpha: 0.28;
+}
+
+.app-shell {
+  --ink-soft: var(--muted);
+  --faint: var(--muted);
+  --warning: var(--danger);
+  --mint: var(--accent-text);
+  --mint-soft: var(--surface-selected);
 }
 
 .app-shell[data-theme-mode='light'] {
@@ -155,8 +114,22 @@
 
 .app-shell[data-theme-mode='dark'] {
   color-scheme: dark;
+  --shadow-ink: 0 0 0;
+  --sh-1: 0.36;
+  --sh-2: 0.48;
+  --sh-3: 0.64;
+  --bubble-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --avatar-sat: 36%;
+  --avatar-sat-end: 34%;
+  --avatar-bg-start: 28%;
+  --avatar-bg-end: 21%;
+  --avatar-ink-sat: 58%;
+  --avatar-ink-l: 86%;
   --tool-format: #6ea8ef;
   --tool-ai: #a98af0;
+  --wp-alpha: 0.18;
+  --wp-swatch-alpha: 0.38;
 }
 
 * {
@@ -171,7 +144,7 @@
 *::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
   border: 3px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   background-clip: content-box;
 }
 

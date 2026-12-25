@@ -18,7 +18,7 @@
 .is-search-hit {
   background-color: color-mix(in srgb, var(--accent) 16%, transparent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .setting-range {
@@ -47,8 +47,8 @@
   height: 34px;
   padding: 3px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   cursor: pointer;
 }
 
@@ -82,8 +82,8 @@
   padding: 0 8px;
   color: var(--ink);
   background: var(--canvas-warm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font-size: 0.75rem;
 }
 
@@ -104,10 +104,6 @@
     grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 30px;
     gap: 5px;
   }
-}
-
-.app-shell.file-drop-target-active .drop-overlay {
-  display: grid;
 }
 
 .drop-overlay span {
@@ -138,7 +134,7 @@
   color: var(--ink);
   background: color-mix(in srgb, var(--danger) 8%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--line));
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font-size: 0.625rem;
 }
 
@@ -151,8 +147,8 @@
   padding: 0 9px;
   color: var(--ink-soft);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font-size: 0.625rem;
   cursor: pointer;
 }
@@ -163,7 +159,7 @@
 }
 
 .brand-glyph {
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--forest) 78%, var(--surface-shade)) 0%, var(--forest) 55%, var(--forest-deep) 100%);
   box-shadow: var(--shadow-xs), var(--highlight-inset);
 }
@@ -175,7 +171,7 @@
   width: min(100%, 520px);
   margin: 0 auto;
   padding: 48px clamp(30px, 7vw, 76px);
-  animation: panel-enter var(--motion-slow) var(--ease-out) both;
+  animation: panel-enter 420ms var(--ease-out) both;
 }
 
 .auth-heading h1 {
@@ -207,7 +203,7 @@
   padding: 0 14px;
   background: var(--canvas-warm);
   border: 1.5px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   transition: border-color var(--motion-standard) var(--ease-out), box-shadow var(--motion-standard) var(--ease-out), background var(--motion-standard);
 }
 

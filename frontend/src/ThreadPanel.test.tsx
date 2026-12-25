@@ -8,6 +8,7 @@ import { mainTimelineMessages, summarizeThreads } from './threads'
 const service = vi.hoisted(() => ({
   ThreadMessages: vi.fn(),
   SendThreadReply: vi.fn(),
+  SendThreadReplyWithMentions: vi.fn(),
 }))
 
 vi.mock('../bindings/mychat/desktop', () => ({ AppService: service }))
@@ -102,5 +103,61 @@ describe('ThreadPanel', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Could not load thread: database locked')
     await user.click(screen.getByRole('button', { name: 'Close thread' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('renders mention pills, closes only the mention popup on Escape, and sends thread replies with mentions', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const mentionReply = {
+      ...firstReply,
+      body: 'Hey @Alice look here',
+      formattedBody: 'Hey <a href="https://matrix.to/#/@alice:example.org">@Alice</a> look here',
+    }
+    service.ThreadMessages.mockResolvedValueOnce([root, mentionReply]).mockResolvedValueOnce([root, mentionReply])
+    service.SendThreadReplyWithMentions.mockResolvedValueOnce(undefined)
+
+    render(
+      <ThreadPanel
+        roomID="!room:example.org"
+        rootID="$root"
+        rootMessage={root}
+        revision={0}
+        currentUserID="@me:example.org"
+        preferences={{}}
+        members={[
+          { id: '@alice:example.org', displayName: 'Alice', avatar: '' },
+          { id: '@bob:example.org', displayName: 'Bob', avatar: '' },
+        ]}
+        onClose={onClose}
+      />,
+    )
+
+    const renderedPill = await screen.findByRole('link', { name: '@Alice' })
+    expect(renderedPill.className).toContain('matrix-pill')
+    expect(renderedPill.getAttribute('href')).toBe('https://matrix.to/#/@alice:example.org')
+
+    const composer = screen.getByRole('textbox', { name: 'Reply in thread' })
+    await user.type(composer, 'Check @bo')
+    expect(await screen.findByRole('listbox', { name: 'Mention someone' })).toBeTruthy()
+
+    // Escape closes the mention menu without closing the thread drawer.
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox', { name: 'Mention someone' })).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.clear(composer)
+    await user.type(composer, 'Ping @bo')
+    await screen.findByRole('option', { name: /Bob/ })
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect((composer as HTMLTextAreaElement).value).toBe('Ping @Bob '))
+    await user.type(composer, 'now{Enter}')
+
+    await waitFor(() => expect(service.SendThreadReplyWithMentions).toHaveBeenCalledWith(
+      '!room:example.org',
+      'Ping [@Bob](https://matrix.to/#/@bob:example.org) now',
+      '$root',
+      ['@bob:example.org'],
+    ))
+    expect(service.SendThreadReply).not.toHaveBeenCalled()
   })
 })

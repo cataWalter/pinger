@@ -50,7 +50,7 @@ func (s *AppService) RoomMembers(roomID string) ([]Member, error) {
 	}
 	mapped := make([]Member, 0, len(members))
 	for _, member := range members {
-		mapped = append(mapped, Member{ID: member.ID, DisplayName: member.DisplayName})
+		mapped = append(mapped, Member{ID: member.ID, DisplayName: member.DisplayName, Avatar: member.Avatar})
 	}
 	return mapped, nil
 }

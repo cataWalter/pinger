@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { AppService } from '../../bindings/mychat/desktop'
 import type { Message } from '../../bindings/mychat/desktop/models.js'
 import { describeError, mergeTimelineMessages, type TimelineListHandle } from '../appShared'
@@ -29,6 +29,7 @@ type RoomHistoryOptions = {
   timelineRef: MutableRef<HTMLDivElement | null>
   timelineListRef: MutableRef<TimelineListHandle | null>
   timelineHeightBeforePrepend: MutableRef<number | null>
+  pinnedScrollTopRef?: MutableRef<number | null>
   roomSwitchRef: MutableRef<boolean>
   stickToBottomRef: MutableRef<boolean>
 }
@@ -47,6 +48,7 @@ export function useRoomHistory({
   timelineRef,
   timelineListRef,
   timelineHeightBeforePrepend,
+  pinnedScrollTopRef,
   roomSwitchRef,
   stickToBottomRef,
 }: RoomHistoryOptions) {
@@ -63,10 +65,27 @@ export function useRoomHistory({
   hasOlderRef.current = hasOlder
   // Scroll events can arrive before loadingOlder re-renders, so this closes the duplicate-fetch window.
   const loadingOlderRef = useRef(false)
+  const trimmedMinCursorRef = useRef(0)
+  const trimThreshold = diskCache
+    ? DISK_CACHE_TIMELINE_TRIM_THRESHOLD
+    : lowSpec
+      ? LOW_SPEC_TIMELINE_TRIM_THRESHOLD
+      : TIMELINE_TRIM_THRESHOLD
+  const keepCount = diskCache
+    ? DISK_CACHE_TIMELINE_KEEP_COUNT
+    : lowSpec
+      ? LOW_SPEC_TIMELINE_KEEP_COUNT
+      : TIMELINE_KEEP_COUNT
+  const trimThresholdRef = useRef(trimThreshold)
+  trimThresholdRef.current = trimThreshold
+  const keepCountRef = useRef(keepCount)
+  keepCountRef.current = keepCount
 
   useEffect(() => {
     if (!selectedRoomID) {
       historyRoomIDRef.current = ''
+      trimmedMinCursorRef.current = 0
+      if (pinnedScrollTopRef) pinnedScrollTopRef.current = null
       setMessages([])
       setOlderCursor(0)
       setHasOlder(false)
@@ -78,11 +97,13 @@ export function useRoomHistory({
     const searchJump = pendingSearchJumpRef.current?.roomID === selectedRoomID ? pendingSearchJumpRef.current : null
     if (pendingSearchJumpRef.current && !searchJump) pendingSearchJumpRef.current = null
     historyRoomIDRef.current = ''
+    trimmedMinCursorRef.current = 0
     setLoadingHistory(true)
     setOlderCursor(0)
     setHasOlder(false)
     setLoadingOlder(false)
     timelineHeightBeforePrepend.current = null
+    if (pinnedScrollTopRef) pinnedScrollTopRef.current = null
     roomSwitchRef.current = true
     stickToBottomRef.current = true
     void (async () => {
@@ -113,6 +134,19 @@ export function useRoomHistory({
         }
         if (searchJump?.context?.length) loadedMessages = mergeTimelineMessages(loadedMessages, searchJump.context)
         historyRoomIDRef.current = selectedRoomID
+        const matchedSearch = Boolean(searchJump && loadedMessages.some((message) => message.id === searchJump.eventID))
+        if (matchedSearch) {
+          stickToBottomRef.current = false
+        } else if (loadedMessages.length > trimThresholdRef.current) {
+          const kept = loadedMessages.slice(-keepCountRef.current)
+          const boundary = kept[0]?.timelineCursor ?? 0
+          if (boundary > 0) {
+            loadedMessages = kept
+            nextBefore = boundary
+            hasMore = true
+            trimmedMinCursorRef.current = boundary
+          }
+        }
         setMessages(loadedMessages)
         setOlderCursor(nextBefore)
         setHasOlder(hasMore)
@@ -132,7 +166,7 @@ export function useRoomHistory({
     })()
 
     return () => { active = false }
-  }, [activeAccountID, historyPageRevision, pendingSearchJumpRef, roomSwitchRef, selectedRoomID, setError, setMessages, stickToBottomRef, timelineHeightBeforePrepend, workspaceGenerationRef])
+  }, [activeAccountID, historyPageRevision, pendingSearchJumpRef, pinnedScrollTopRef, roomSwitchRef, selectedRoomID, setError, setMessages, stickToBottomRef, timelineHeightBeforePrepend, workspaceGenerationRef])
 
   useEffect(() => {
     const revisionChanged = historyRevision !== lastObservedHistoryRevisionRef.current
@@ -149,7 +183,16 @@ export function useRoomHistory({
     AppService.History(roomID, 0)
       .then((page) => {
         if (!active || selectedRoomRef.current !== roomID || workspaceGenerationRef.current !== generation) return
-        setMessages((current) => mergeTimelineMessages(current, page.messages ?? []))
+        setMessages((current) => {
+          const minCursor = trimmedMinCursorRef.current
+          const minTime = minCursor > 0 ? (current[0]?.timestamp ?? 0) : 0
+          const refreshed = minCursor > 0
+            ? (page.messages ?? []).filter((message) => (
+              message.timelineCursor > 0 ? message.timelineCursor >= minCursor : message.timestamp >= minTime
+            ))
+            : (page.messages ?? [])
+          return mergeTimelineMessages(current, refreshed)
+        })
         if (!hasOlderRef.current) setOlderCursor(page.before)
         if (page.hasMore) setHasOlder(true)
       })
@@ -173,7 +216,13 @@ export function useRoomHistory({
       setMessages((current) => {
         const currentKeys = new Set(current.map((message) => message.id || message.transactionId))
         const olderMessages = (page.messages ?? []).filter((message) => !currentKeys.has(message.id || message.transactionId))
-        if (olderMessages.length === 0) timelineHeightBeforePrepend.current = null
+        if (olderMessages.length === 0) {
+          timelineHeightBeforePrepend.current = null
+          if (!page.hasMore) trimmedMinCursorRef.current = 0
+          return current
+        }
+        const oldestCursor = olderMessages[0]?.timelineCursor ?? 0
+        trimmedMinCursorRef.current = page.hasMore && oldestCursor > 0 ? oldestCursor : 0
         return [...olderMessages, ...current]
       })
       setOlderCursor(page.before)
@@ -203,30 +252,22 @@ export function useRoomHistory({
     const timeline = timelineRef.current
     if (!selectedRoomID || loadingHistory || loadingOlder || !hasOlder) return
     if (!timeline || timeline.clientHeight <= 0 || timeline.scrollHeight > timeline.clientHeight) return
+    if (timelineListRef.current?.virtualized || timeline.querySelector('.virtual-timeline')) return
     void loadOlderMessagesRef.current()
-  }, [hasOlder, loadingHistory, loadingOlder, messages, selectedRoomID, timelineRef])
+  }, [hasOlder, loadingHistory, loadingOlder, messages, selectedRoomID, timelineListRef, timelineRef])
 
   // Dropped messages are reloaded through olderCursor, so trimming only the oldest rows is lossless.
-  useEffect(() => {
-    const trimThreshold = diskCache
-      ? DISK_CACHE_TIMELINE_TRIM_THRESHOLD
-      : lowSpec
-        ? LOW_SPEC_TIMELINE_TRIM_THRESHOLD
-        : TIMELINE_TRIM_THRESHOLD
-    const keepCount = diskCache
-      ? DISK_CACHE_TIMELINE_KEEP_COUNT
-      : lowSpec
-        ? LOW_SPEC_TIMELINE_KEEP_COUNT
-        : TIMELINE_KEEP_COUNT
+  useLayoutEffect(() => {
     if (!selectedRoomID || loadingHistory || loadingOlder || loadingOlderRef.current || pendingSearchJumpRef.current) return
     if (!stickToBottomRef.current || messages.length <= trimThreshold) return
     const kept = messages.slice(-keepCount)
     const boundary = kept[0]?.timelineCursor ?? 0
     if (boundary <= 0) return
+    trimmedMinCursorRef.current = boundary
     setMessages(kept)
     setOlderCursor(boundary)
     setHasOlder(true)
-  }, [diskCache, loadingHistory, loadingOlder, loadingOlderRef, lowSpec, messages, pendingSearchJumpRef, selectedRoomID, setMessages, stickToBottomRef])
+  }, [keepCount, loadingHistory, loadingOlder, loadingOlderRef, messages, pendingSearchJumpRef, selectedRoomID, setMessages, stickToBottomRef, trimThreshold])
 
   return {
     loadingHistory,

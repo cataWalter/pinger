@@ -80,6 +80,12 @@ export const service = (() => {
     SetBooleanPreference: vi.fn<(key: string, value: boolean) => Promise<void>>(() => Promise.resolve()),
     RestartApp: vi.fn<() => Promise<void>>(() => Promise.resolve()),
     URLPreview: vi.fn<(url: string) => Promise<null>>(() => Promise.resolve(null)),
+    SendMessage: vi.fn<(roomID: string, text: string) => Promise<void>>(() => Promise.resolve()),
+    SendReply: vi.fn<(roomID: string, text: string, replyTo: string) => Promise<void>>(() => Promise.resolve()),
+    SendReplyWithMentions: vi.fn<(roomID: string, text: string, replyTo: string, userIDs: string[]) => Promise<void>>(() => Promise.resolve()),
+    EditMessageWithMentions: vi.fn<(roomID: string, text: string, eventID: string, userIDs: string[]) => Promise<void>>(() => Promise.resolve()),
+    SendThreadReplyWithMentions: vi.fn<(roomID: string, text: string, rootID: string, userIDs: string[]) => Promise<void>>(() => Promise.resolve()),
+    SearchMessages: vi.fn(() => Promise.resolve({ results: [], nextBatch: '' })),
     UpdateVisibleRange: vi.fn(() => Promise.resolve()),
   }
   return new Proxy(methods, {

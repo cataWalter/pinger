@@ -14,7 +14,7 @@ import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
 import type { useAuthFormState } from './useAuthFormState'
 
 export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
-  const { activeAccountID, aiStreamHandlersRef, composeDraftStore, composeTextRef, currentDisplayNameRef, currentUserIDRef, imageSendRun, localAIChatId, localAIChatList, localAINewChatAgentId, messages, messagesRef, nativeNotificationsRef, openThread, pendingSearchJumpRef, preferencesRef, roomMembers, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setError, setLocalAIChatId, setLocalAINewChatKind, setLocalAIRenameDraft, setMessages, snapshot, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, typingUsers, unreadMarker, workspaceGenerationRef } = app
+  const { activeAccountID, aiStreamHandlersRef, composeDraftStore, composeTextRef, currentDisplayNameRef, currentUserIDRef, imageSendRun, localAIChatId, localAIChatList, localAINewChatAgentId, messages, messagesRef, nativeNotificationsRef, openThread, pendingSearchJumpRef, pinnedScrollTopRef, preferencesRef, roomMembers, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setError, setLocalAIChatId, setLocalAINewChatKind, setLocalAIRenameDraft, setMessages, snapshot, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, typingUsers, unreadMarker, workspaceGenerationRef } = app
   const preferences = useMemo(() => snapshot?.preferences ?? {}, [snapshot?.preferences])
   const diskCacheMode = preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)
   const {
@@ -48,6 +48,7 @@ export function useTimelineHistory(app: ReturnType<typeof useAuthFormState>) {
     timelineRef,
     timelineListRef,
     timelineHeightBeforePrepend,
+    pinnedScrollTopRef,
     roomSwitchRef,
     stickToBottomRef,
   })

@@ -149,6 +149,7 @@ export type TimelineState = Pick<
 
 export type ComposerState = Pick<
   AppState,
+  | 'activeAccountID'
   | 'applyEmojiSuggestion'
   | 'applyFormatting'
   | 'applyMention'
@@ -177,6 +178,7 @@ export type ComposerState = Pick<
   | 'insertPickedEmoji'
   | 'mentionActiveIndex'
   | 'mentionOptions'
+  | 'mentionStart'
   | 'preferencesRef'
   | 'removeStagedAttachment'
   | 'retryStagedAttachment'
@@ -184,7 +186,9 @@ export type ComposerState = Pick<
   | 'replyTarget'
   | 'restoreImprovedDraft'
   | 'roomChatGoal'
+  | 'roomDraftMentionsRef'
   | 'roomDrafts'
+  | 'roomMembersLoading'
   | 'saveChatGoal'
   | 'selectedRoom'
   | 'selectedRoomID'
@@ -193,6 +197,7 @@ export type ComposerState = Pick<
   | 'setComposeText'
   | 'setEditTarget'
   | 'setEmojiActiveIndex'
+  | 'setEmojiMatch'
   | 'setMentionActiveIndex'
   | 'setMentionBindings'
   | 'setMentionStart'

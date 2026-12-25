@@ -66,7 +66,23 @@ func (response SlidingSyncResponse) ToSyncResponse() *mautrix.RespSync {
 				Timeline: mautrix.SyncTimeline{SyncEventsList: mautrix.SyncEventsList{Events: room.Timeline.Events}, Limited: room.Timeline.Limited, PrevBatch: room.Timeline.PrevBatch},
 			}
 		default:
+			summary := mautrix.LazyLoadSummary{
+				JoinedMemberCount:  room.JoinedCount,
+				InvitedMemberCount: room.InvitedCount,
+			}
+			if len(room.Heroes) > 0 {
+				heroes := make([]id.UserID, 0, len(room.Heroes))
+				for _, hero := range room.Heroes {
+					if hero.UserID != "" {
+						heroes = append(heroes, hero.UserID)
+					}
+				}
+				if len(heroes) > 0 {
+					summary.Heroes = heroes
+				}
+			}
 			syncResponse.Rooms.Join[roomID] = &mautrix.SyncJoinedRoom{
+				Summary:             summary,
 				State:               mautrix.SyncEventsList{Events: room.RequiredState},
 				Timeline:            mautrix.SyncTimeline{SyncEventsList: mautrix.SyncEventsList{Events: room.Timeline.Events}, Limited: room.Timeline.Limited, PrevBatch: room.Timeline.PrevBatch},
 				AccountData:         mautrix.SyncEventsList{Events: room.AccountData},
@@ -124,6 +140,10 @@ func defaultSlidingSyncRequiredState() [][2]string {
 		{"m.room.avatar", ""},
 		{"m.room.topic", ""},
 		{"m.room.encryption", ""},
+		{"m.room.create", ""},
+		{"io.element.functional_members", ""},
+		{"m.bridge", "*"},
+		{"uk.half-shot.bridge", "*"},
 		{"m.room.member", "$LAZY"},
 	}
 }

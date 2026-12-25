@@ -76,8 +76,8 @@
   padding: 3px 6px;
   color: var(--muted);
   background: var(--canvas-warm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font: inherit;
   font-size: 0.5625rem;
   white-space: nowrap;
@@ -174,7 +174,7 @@
   width: max-content;
   max-width: 100%;
   margin-top: 8px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.625rem;
   text-decoration: none;
 }
@@ -184,7 +184,7 @@
 }
 
 .setting-row, .device-row, .storage-summary>div {
-  border-radius: var(--radius-md);
+  border-radius: 8px;
 }
 
 .setting-row, .setting-toggle {
@@ -198,11 +198,10 @@
 
 .setting-row select, .shortcut-input, .security-field input {
   border: 1.5px solid var(--line);
-  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+  transition: var(--tx-ui);
   color: var(--ink);
   background: var(--canvas-warm);
-  border-color: var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .setting-row select:focus, .shortcut-input:focus, .security-field input:focus {

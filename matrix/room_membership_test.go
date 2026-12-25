@@ -1,6 +1,11 @@
 package matrix
 
 import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,6 +14,7 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
 	"go.mau.fi/util/jsontime"
+	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
@@ -157,5 +163,73 @@ func TestRoomOperationsRejectInvalidInputBeforeNetwork(t *testing.T) {
 	}
 	if err := client.InviteUsers(t.Context(), "!room:example.org", []string{" "}); err == nil || !strings.Contains(err.Error(), "Matrix ID") {
 		t.Fatalf("InviteUsers() error = %v, want a missing invitee error", err)
+	}
+}
+
+func TestAcceptInviteRecordsDirectChatInMDirect(t *testing.T) {
+	self := id.UserID("@me:example.org")
+	peer := id.UserID("@bob:example.org")
+	roomID := id.RoomID("!dm-invite:example.org")
+	var savedDirect event.DirectChatsEventContent
+	var joinCalled bool
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "/join/"):
+			joinCalled = true
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"room_id":"!dm-invite:example.org"}`)
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/account_data/m.direct"):
+			if err := json.NewDecoder(r.Body).Decode(&savedDirect); err != nil {
+				t.Errorf("decode m.direct payload: %v", err)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{}`)
+		default:
+			t.Errorf("unexpected HTTP request: %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	client, err := New(filepath.Join(testfs.TempDir(t), "profile", "matrix.db"))
+	if err != nil {
+		t.Fatalf("create client: %v", err)
+	}
+	defer client.Close()
+
+	mxClient, err := mautrix.NewClient(server.URL, self, "test-token")
+	if err != nil {
+		t.Fatalf("create mautrix client: %v", err)
+	}
+	client.engine.Client = mxClient
+	client.engine.Account = &database.Account{UserID: self}
+
+	invite := &database.InvitedRoom{
+		ID:        roomID,
+		CreatedAt: jsontime.UnixMilliNow(),
+		InviteState: []*event.Event{
+			strippedState(event.StateJoinRules, "", peer, map[string]any{"join_rule": "invite"}),
+			strippedState(event.StateMember, string(peer), peer, map[string]any{"membership": "join"}),
+			strippedState(event.StateMember, string(self), peer, map[string]any{"membership": "invite", "is_direct": true}),
+		},
+	}
+	if err = client.engine.DB.InvitedRoom.Upsert(context.Background(), invite); err != nil {
+		t.Fatalf("store invite: %v", err)
+	}
+
+	joinedID, err := client.AcceptInvite(t.Context(), roomID.String())
+	if err != nil {
+		t.Fatalf("AcceptInvite() error = %v", err)
+	}
+	if !joinCalled || joinedID != roomID.String() {
+		t.Fatalf("joinCalled=%v joinedID=%q, want true and %q", joinCalled, joinedID, roomID)
+	}
+	if rooms := savedDirect[peer]; len(rooms) != 1 || rooms[0] != roomID {
+		t.Fatalf("saved m.direct = %#v, want %s -> [%s]", savedDirect, peer, roomID)
+	}
+	rooms := client.Rooms()
+	if len(rooms) != 1 || !rooms[0].Direct {
+		t.Fatalf("cached joined room = %+v, want Direct=true", rooms)
 	}
 }

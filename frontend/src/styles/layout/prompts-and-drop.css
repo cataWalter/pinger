@@ -21,7 +21,7 @@
   padding: 1px 7px;
   color: var(--accent);
   background: var(--green-soft);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   font-size: 0.625rem;
   font-weight: 600;
   white-space: nowrap;
@@ -45,8 +45,8 @@
   padding: 8px 10px;
   color: inherit;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font: inherit;
   font-size: 0.75rem;
   line-height: 1.5;
@@ -95,7 +95,7 @@
   font-size: 0.6875rem;
   white-space: pre-wrap;
   background: var(--surface-hover);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .suggested-reply-option {
@@ -115,8 +115,8 @@
   line-height: 1.4;
   text-align: left;
   background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   font-family: inherit;
   cursor: pointer;
   transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease;
@@ -145,7 +145,7 @@
   font-weight: 650;
   white-space: nowrap;
   background: var(--surface-selected);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
 }
 
 .suggested-reply-content {
@@ -174,13 +174,13 @@
   font-size: 0.6875rem;
   white-space: nowrap;
   border-bottom-width: 2px;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .suggested-reply-skeleton-line {
   display: block;
   height: 14px;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   background: linear-gradient(90deg, var(--line) 25%, var(--green-soft) 50%, var(--line) 75%);
   background-size: 200% 100%;
   animation: suggested-reply-shimmer 1.2s linear infinite;

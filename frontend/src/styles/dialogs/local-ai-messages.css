@@ -37,8 +37,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
 }
 
 .local-ai-message-actions {
@@ -89,8 +89,8 @@
   padding: 8px 10px;
   color: inherit;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   font: inherit;
   resize: vertical;
 }
@@ -107,8 +107,8 @@
   padding: 0 12px;
   color: inherit;
   background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;
@@ -132,8 +132,8 @@
   padding: 4px 8px;
   color: inherit;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border: var(--bd-line);
+  border-radius: 999px;
   font-size: 0.6875rem;
 }
 
@@ -161,8 +161,8 @@
   margin: 12px auto 0;
   padding: 14px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: var(--bd-line);
+  border-radius: 10px;
 }
 
 .local-ai-attachment-thumb {
@@ -170,7 +170,7 @@
   width: 22px;
   height: 22px;
   object-fit: cover;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .local-ai-attachment-list li.is-image {
@@ -186,7 +186,7 @@
   max-width: min(100%, 360px);
   max-height: 280px;
   object-fit: contain;
-  border: 1px solid var(--line);
+  border: var(--bd-line);
   border-radius: 10px;
 }
 
@@ -204,8 +204,8 @@
   width: min(100%, 320px);
   aspect-ratio: 1;
   object-fit: contain;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: var(--bd-line);
+  border-radius: 10px;
 }
 
 .local-ai-stop {
@@ -232,9 +232,9 @@
   padding: 6px 12px;
   color: inherit;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-floating);
+  border: var(--bd-line);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;

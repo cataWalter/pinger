@@ -2,19 +2,19 @@
   min-height: 28px;
   padding: 4px 10px;
   color: var(--media-ink-strong);
-  background: var(--media-control-bg);
+  background: rgba(12, 18, 15, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   font-size: 0.625rem;
-  box-shadow: var(--media-chip-shadow);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
 .media-frame .media-toolbar .media-download:hover {
   color: var(--media-ink-strong);
-  background: var(--media-control-strong);
-  border-color: var(--media-border-hover);
+  background: rgba(12, 18, 15, 0.9);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .media-frame .media-toolbar .media-download-status {
@@ -22,7 +22,7 @@
   color: #f1f6f3;
   background: rgba(12, 18, 15, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   font-size: 0.5625rem;
   backdrop-filter: blur(10px);
 }
@@ -36,8 +36,8 @@
   padding: 9px 10px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
 }
 
 .audio-attachment-footer {
@@ -55,7 +55,7 @@
 }
 
 .audio-download-status {
-  color: var(--forest);
+  color: var(--accent-text);
   font-size: 0.5625rem;
   overflow-wrap: anywhere;
 }
@@ -77,8 +77,8 @@
   padding: 0 8px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font: inherit;
   font-size: 0.625rem;
   font-weight: 600;
@@ -107,7 +107,7 @@
   display: grid;
   gap: 6px;
   padding-top: 7px;
-  border-top: 1px solid var(--line);
+  border-top: var(--bd-line);
 }
 
 .audio-transcript-header, .audio-transcript-actions {
@@ -156,7 +156,7 @@
   height: 38px;
   place-items: center;
   padding: 0;
-  color: var(--paper);
+  color: var(--on-accent);
   background: var(--accent);
   border: 0;
   border-radius: 50%;
@@ -217,7 +217,7 @@
 .reaction-chip, .reaction-picker button {
   min-height: 25px;
   padding: 2px 7px;
-  border: 1px solid var(--line);
+  border: var(--bd-line);
   font-size: 0.6875rem;
   cursor: pointer;
 }
@@ -256,7 +256,7 @@
   min-height: 28px;
   padding: 0 8px;
   border: 1px solid color-mix(in srgb, var(--accent-bright) 18%, transparent);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font-size: 0.625rem;
   cursor: pointer;
 }

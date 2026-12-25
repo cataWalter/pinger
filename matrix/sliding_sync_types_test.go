@@ -1,7 +1,9 @@
 package matrix
 
 import (
+	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 
 	"maunium.net/go/mautrix/event"
@@ -107,5 +109,54 @@ func TestSlidingSyncResponseConvertsForMautrixSyncer(t *testing.T) {
 	}
 	if len(joinedRoom.Ephemeral.Events) != 2 || joinedRoom.Ephemeral.Events[0] != typingEvent || joinedRoom.Ephemeral.Events[1] != receiptEvent {
 		t.Fatalf("typing and receipt events were not preserved as ephemeral sync events: %#v", joinedRoom.Ephemeral.Events)
+	}
+}
+
+func TestSlidingSyncResponsePreservesSummaryCountsAndHeroes(t *testing.T) {
+	raw := `{
+		"pos": "p-1",
+		"rooms": {
+			"!dm:example.org": {
+				"initial": true,
+				"is_dm": true,
+				"joined_count": 3,
+				"invited_count": 0,
+				"heroes": [
+					{"user_id": "@alice:example.org", "name": "Alice"},
+					"@telegrambot:example.org"
+				]
+			}
+		}
+	}`
+	var response SlidingSyncResponse
+	if err := json.Unmarshal([]byte(raw), &response); err != nil {
+		t.Fatalf("unmarshal sliding sync response: %v", err)
+	}
+	syncResponse := response.ToSyncResponse()
+	joined := syncResponse.Rooms.Join["!dm:example.org"]
+	if joined == nil {
+		t.Fatal("missing joined room in converted response")
+	}
+	if joined.Summary.JoinedMemberCount == nil || *joined.Summary.JoinedMemberCount != 3 {
+		t.Fatalf("JoinedMemberCount = %v, want 3", joined.Summary.JoinedMemberCount)
+	}
+	if joined.Summary.InvitedMemberCount == nil || *joined.Summary.InvitedMemberCount != 0 {
+		t.Fatalf("InvitedMemberCount = %v, want 0", joined.Summary.InvitedMemberCount)
+	}
+	wantHeroes := []id.UserID{"@alice:example.org", "@telegrambot:example.org"}
+	if !slices.Equal(joined.Summary.Heroes, wantHeroes) {
+		t.Fatalf("Heroes = %#v, want %#v", joined.Summary.Heroes, wantHeroes)
+	}
+
+	required := defaultSlidingSyncRequiredState()
+	for _, want := range [][2]string{
+		{"m.room.create", ""},
+		{"io.element.functional_members", ""},
+		{"m.bridge", "*"},
+		{"uk.half-shot.bridge", "*"},
+	} {
+		if !slices.Contains(required, want) {
+			t.Fatalf("defaultSlidingSyncRequiredState() missing %v: %#v", want, required)
+		}
 	}
 }

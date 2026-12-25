@@ -219,6 +219,14 @@ func (s *AppService) SendReply(roomID, text, replyTo string) error {
 	return client.SendReply(s.ctx, roomID, text, replyTo)
 }
 
+func (s *AppService) SendReplyWithMentions(roomID, text, replyTo string, userIDs []string) error {
+	client, err := s.requireClient()
+	if err != nil {
+		return err
+	}
+	return client.SendReplyWithMentions(s.ctx, roomID, text, replyTo, userIDs)
+}
+
 // ThreadMessages returns a thread's root and replies, oldest first.
 func (s *AppService) ThreadMessages(roomID, rootID string) ([]Message, error) {
 	client := s.currentClient()
@@ -240,12 +248,28 @@ func (s *AppService) SendThreadReply(roomID, text, rootID string) error {
 	return client.SendThreadReply(s.ctx, roomID, text, rootID)
 }
 
+func (s *AppService) SendThreadReplyWithMentions(roomID, text, rootID string, userIDs []string) error {
+	client := s.currentClient()
+	if client == nil {
+		return errNoActiveAccount
+	}
+	return client.SendThreadReplyWithMentions(s.ctx, roomID, text, rootID, userIDs)
+}
+
 func (s *AppService) EditMessage(roomID, text, eventID string) error {
 	client, err := s.requireClient()
 	if err != nil {
 		return err
 	}
 	return client.EditMessage(s.ctx, roomID, text, eventID)
+}
+
+func (s *AppService) EditMessageWithMentions(roomID, text, eventID string, userIDs []string) error {
+	client, err := s.requireClient()
+	if err != nil {
+		return err
+	}
+	return client.EditMessageWithMentions(s.ctx, roomID, text, eventID, userIDs)
 }
 
 func (s *AppService) React(roomID, eventID, emoji string) error {

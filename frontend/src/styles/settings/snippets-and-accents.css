@@ -73,7 +73,7 @@
   padding: 2px 5px;
   color: var(--muted);
   background: var(--canvas-warm);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font-size: 0.5625rem;
 }
 
@@ -113,8 +113,8 @@
   gap: 9px;
   padding: 12px;
   background: var(--canvas-warm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
 }
 
 .snippet-manager-editor h3 {
@@ -145,8 +145,8 @@
   padding: 6px 8px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font: inherit;
   font-size: 0.625rem;
 }
@@ -214,8 +214,8 @@
   padding: 0 8px;
   color: var(--ink);
   background: var(--canvas-warm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font-size: 0.625rem;
 }
 
@@ -234,7 +234,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 0 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bd-line);
 }
 
 .account-summary strong {

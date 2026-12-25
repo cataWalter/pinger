@@ -52,8 +52,8 @@ export function avatarStyle(label: string) {
   const hue = avatarHue(label || '?')
   return {
     '--avatar-hue': String(hue),
-    background: `linear-gradient(135deg, hsl(${hue} 32% 88%) 0%, hsl(${(hue + 24) % 360} 30% 80%) 100%)`,
-    color: `hsl(${hue} 32% 26%)`,
+    background: `linear-gradient(135deg, hsl(${hue} var(--avatar-sat, 34%) var(--avatar-bg-start, 88%)) 0%, hsl(${(hue + 24) % 360} var(--avatar-sat-end, 32%) var(--avatar-bg-end, 80%)) 100%)`,
+    color: `hsl(${hue} var(--avatar-ink-sat, 38%) var(--avatar-ink-l, 24%))`,
   } as React.CSSProperties
 }
 

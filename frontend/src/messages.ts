@@ -86,13 +86,13 @@ export function applyEditedMessages(current: Message[], edits: Message[]) {
     const edit = editsByID.get(message.id)
     if (!edit) return message
     changed = true
-    return {
+    return preserveMessageKey(message, {
       ...message,
       body: edit.body,
       formattedBody: edit.formattedBody,
       edited: edit.edited,
       editHistory: edit.editHistory,
-    }
+    })
   })
   return changed ? next : current
 }
@@ -104,7 +104,7 @@ export function applyRedactedEvents(current: Message[], eventIDs: string[]) {
   const next = current.map((message) => {
     if (!targets.has(message.id) || message.redacted) return message
     changed = true
-    return {
+    return preserveMessageKey(message, {
       ...message,
       redacted: true,
       body: '',
@@ -119,7 +119,7 @@ export function applyRedactedEvents(current: Message[], eventIDs: string[]) {
       urlPreviews: [],
       encrypted: false,
       decryptionError: '',
-    }
+    })
   })
   return changed ? next : current
 }
@@ -132,11 +132,11 @@ export function applyReactionDeltas(current: Message[], deltas: Array<{ eventId:
     const delta = byID.get(message.id)
     if (!delta) return message
     changed = true
-    return {
+    return preserveMessageKey(message, {
       ...message,
       reactions: delta.reactions ?? {},
       reacted: delta.reacted ?? {},
-    }
+    })
   })
   return changed ? next : current
 }
@@ -163,7 +163,7 @@ export function mergeTimelineMessages(current: Message[], incoming: Message[]) {
     const existingIndex = (message.id ? indexes.get(message.id) : undefined)
       ?? (message.transactionId ? indexes.get(message.transactionId) : undefined)
     if (existingIndex !== undefined) {
-      const updated = { ...merged[existingIndex], ...message }
+      const updated = preserveMessageKey(merged[existingIndex], { ...merged[existingIndex], ...message })
       merged[existingIndex] = updated
       indexMessage(updated, existingIndex)
       continue
@@ -188,7 +188,7 @@ export function mergeTimelineMessages(current: Message[], incoming: Message[]) {
       }
       if (matchedPos >= 0) {
         const pendingIndex = pendingIndexes[matchedPos]
-        const updated = { ...merged[pendingIndex], ...message }
+        const updated = preserveMessageKey(merged[pendingIndex], { ...merged[pendingIndex], ...message })
         merged[pendingIndex] = updated
         indexMessage(updated, pendingIndex)
         if (!isPendingRow(updated)) pendingIndexes.splice(matchedPos, 1)
@@ -208,12 +208,16 @@ export function createOptimisticMessage({
   sender,
   senderName,
   body,
+  formattedBody = '',
   replyTo,
+  minTimestamp = 0,
 }: {
   sender: string
   senderName: string
   body: string
+  formattedBody?: string
   replyTo: Message | null
+  minTimestamp?: number
 }): Message {
   const transactionId = `~optimistic-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`
   return {
@@ -223,12 +227,12 @@ export function createOptimisticMessage({
     senderName: senderName || sender,
     avatar: '',
     body,
-    formattedBody: '',
+    formattedBody,
     replyToEventId: replyTo?.id ?? '',
     replyToSender: replyTo ? (replyTo.senderName || replyTo.sender) : '',
     replyToPreview: replyTo?.body ?? '',
     threadRootId: '',
-    timestamp: Date.now(),
+    timestamp: Math.max(Date.now(), minTimestamp),
     seenAt: 0,
     timelineCursor: 0,
     sending: true,
@@ -251,8 +255,20 @@ export function createOptimisticMessage({
   }
 }
 
+const renderKeys = new WeakMap<Message, string>()
+
 export function timelineMessageID(message: Message) {
   return message.id || message.transactionId
+}
+
+export function messageRenderKey(message: Message) {
+  return renderKeys.get(message) ?? timelineMessageID(message)
+}
+
+export function preserveMessageKey<T extends Message>(previous: Message, next: T): T {
+  const key = messageRenderKey(previous)
+  if (key) renderKeys.set(next, key)
+  return next
 }
 
 export function isOwnMessage(message: Message, currentUserID: string) {
@@ -288,16 +304,21 @@ export function incomingSinceOwnMessage(timeline: Message[], currentUserID: stri
 export function appendedTimelineMessageIDs(previous: Message[], next: Message[]): Set<string> {
   if (previous.length === 0) return new Set()
   const tail = previous[previous.length - 1]
-  const tailIndex = next.findIndex((message) => timelineMessageID(message) === timelineMessageID(tail) || Boolean(tail.transactionId && message.transactionId === tail.transactionId))
+  const tailKey = messageRenderKey(tail)
+  const tailIndex = next.findIndex((message) =>
+    messageRenderKey(message) === tailKey
+    || timelineMessageID(message) === timelineMessageID(tail)
+    || Boolean(tail.transactionId && message.transactionId === tail.transactionId))
   if (tailIndex < 0) return new Set()
-  const known = new Set(previous.flatMap((message) => [message.id, message.transactionId].filter(Boolean)))
-  return new Set(next.slice(tailIndex + 1).filter((message) => !known.has(message.id) && !known.has(message.transactionId)).map(timelineMessageID))
+  const known = new Set(previous.flatMap((message) => [messageRenderKey(message), message.id, message.transactionId].filter(Boolean)))
+  return new Set(next.slice(tailIndex + 1).filter((message) => !known.has(messageRenderKey(message)) && !known.has(message.id) && !known.has(message.transactionId)).map(timelineMessageID))
 }
 
 export function timelineFirstItemIndex(previous: Message[], next: Message[], firstIndex: number) {
   if (previous.length === 0 || next.length === 0) return firstIndex
   const matches = (candidate: Message, reference: Message) => Boolean(
-    (candidate.id && candidate.id === reference.id)
+    messageRenderKey(candidate) === messageRenderKey(reference)
+    || (candidate.id && candidate.id === reference.id)
     || (candidate.transactionId && candidate.transactionId === reference.transactionId),
   )
   const prepended = next.findIndex((message) => matches(message, previous[0]))

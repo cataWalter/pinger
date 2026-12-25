@@ -5,7 +5,8 @@ import type { Member, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_CHAT_AGENTS, MAX_CHAT_GOAL_LENGTH, type ChatAgentCollection, type ChatAgentProfile } from './aiPrompts'
 import type { LanguageEntry } from './aiSettings'
-import { describeError, initials } from './appShared'
+import { Avatar, avatarStyle, describeError } from './appShared'
+import { memberPrimaryLabel, memberSubtitle } from './mentions'
 import { InvitePeopleForm } from './RoomMembership'
 import { ErrorNotice } from './ErrorNotice'
 
@@ -136,10 +137,16 @@ export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiE
           {membersLoading ? <div className="room-info-state"><span className="loading-mark" />{t('roomInfo.loadingMembers')}</div>
             : membersError ? <ErrorNotice message={membersError} />
               : members.length === 0 ? <p className="room-info-state">{t('roomInfo.noMembersFound')}</p>
-                : <div className="room-member-list">{members.map((member) => <div className="room-member-row" key={member.id}>
-                  <span className="room-member-avatar">{initials(member.displayName || member.id)}</span>
-                  <span><strong>{member.displayName || member.id}</strong>{member.displayName && <small>{member.id}</small>}</span>
-                </div>)}</div>}
+                : <div className="room-member-list">{members.map((member) => {
+                  const label = memberPrimaryLabel(member)
+                  const subtitle = memberSubtitle(member)
+                  return (
+                    <div className="room-member-row" key={member.id}>
+                      <Avatar uri={member.avatar} label={label} className="room-member-avatar" style={avatarStyle(label)} deferLoad />
+                      <span><strong>{label}</strong>{subtitle && <small>{subtitle}</small>}</span>
+                    </div>
+                  )
+                })}</div>}
         </div>
         <footer className="room-info-footer">
           <button className="settings-command is-danger" type="button" onClick={onLeave}><LogOut size={15} />{t('roomInfo.leaveRoom')}</button>

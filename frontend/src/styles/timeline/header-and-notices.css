@@ -39,7 +39,7 @@
   padding: 2px;
   background: color-mix(in srgb, var(--canvas-warm) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
 }
 
 .conversation-actions .icon-tooltip::after {
@@ -71,8 +71,8 @@
   gap: 4px;
   margin: 4px 12px 0;
   padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
 }
 
 .message-search-scope button {
@@ -83,7 +83,7 @@
   color: var(--muted);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font: inherit;
   font-size: 0.6875rem;
   cursor: pointer;
@@ -133,8 +133,8 @@
   padding: 0 7px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font: inherit;
 }
 
@@ -212,7 +212,7 @@
   color: var(--ink);
   background: var(--paper);
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: var(--bd-line);
   cursor: pointer;
   font: inherit;
   font-size: 0.6875rem;
@@ -243,6 +243,10 @@
   text-align: center;
 }
 
+.timeline[data-virtualized='true'] {
+  padding-bottom: 0;
+}
+
 .virtual-timeline {
   width: 100%;
   min-width: 0;
@@ -263,7 +267,7 @@
 
 .timeline::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
 }
 
 .timeline-empty {

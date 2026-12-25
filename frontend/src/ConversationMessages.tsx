@@ -16,6 +16,7 @@ import { filterViewerMediaItems, hasGalleryMedia, mediaGalleryMessageKey } from 
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { MediaViewerDialog } from './MediaViewerDialog'
 import { timelineMessageID } from './messages'
+import { syncPinnedScroll } from './dom'
 import { ErrorNotice } from './ErrorNotice'
 import { ContextMenu } from './ContextMenu'
 
@@ -179,18 +180,21 @@ export const ConversationMessages = memo(function ConversationMessages() {
           {t('workspace.timeline.newMessage', { count: activeUnreadMarker.count })}
         </button>
       </div>}
-      <div className="timeline" key={selectedRoomID} ref={timelineRef} role="region" aria-label={t('workspace.timeline.regionLabel')} data-virtualized={visibleMessages.length > (preferenceBoolean(preferences, DISK_CACHE_PREFERENCE) ? DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD : preferenceBoolean(preferences, LOW_SPEC_PREFERENCE) ? LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD : VIRTUAL_TIMELINE_THRESHOLD)} tabIndex={0} onKeyDown={handleTimelineKeyDown} onScroll={(event) => {
+      <div className="timeline" key={selectedRoomID} ref={timelineRef} role="region" aria-label={t('workspace.timeline.regionLabel')} data-virtualized={visibleMessages.length > (preferenceBoolean(preferences, DISK_CACHE_PREFERENCE) ? DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD : preferenceBoolean(preferences, LOW_SPEC_PREFERENCE) ? LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD : VIRTUAL_TIMELINE_THRESHOLD)} tabIndex={0} onKeyDown={handleTimelineKeyDown} onWheel={(event) => {
+        if (event.deltaY < 0) timelineListRef.current?.clearSettlingBottom?.()
+      }} onPointerDown={() => timelineListRef.current?.clearSettlingBottom?.()} onTouchStart={() => timelineListRef.current?.clearSettlingBottom?.()} onScroll={(event) => {
         const element = event.currentTarget
-        const atPinnedPosition = pinnedScrollTopRef.current !== null && Math.abs(element.scrollTop - pinnedScrollTopRef.current) < 1
         const nearBottom = isNearBottom(element)
+        const settling = Boolean(timelineListRef.current?.isSettlingBottom?.())
         // Only a scroll away from the bottom that is not our own pin stops following the newest message.
-        if (nearBottom) stickToBottomRef.current = true
-        else if (!atPinnedPosition) stickToBottomRef.current = false
-        setShowScrollToBottom(!nearBottom && element.scrollHeight > element.clientHeight + 80)
+        syncPinnedScroll(element, stickToBottomRef, pinnedScrollTopRef, nearBottom, settling)
+        if (nearBottom) timelineListRef.current?.clearSettlingBottom?.()
+        setShowScrollToBottom(!nearBottom && !settling && element.scrollHeight > element.clientHeight + 80)
         // Infinite scroll: reaching the top of the loaded history fetches the
         // next older page. The refs keep a burst of scroll events from
         // starting several fetches before `loadingOlder` commits.
-        if (hasOlderRef.current && !loadingOlderRef.current && isNearTop(element)) {
+        const pinnedBottom = stickToBottomRef.current && element.clientHeight > 0 && element.scrollHeight > element.clientHeight && element.scrollTop > 0
+        if (hasOlderRef.current && !loadingOlderRef.current && !settling && !pinnedBottom && isNearTop(element)) {
           void loadOlderMessages()
         }
       }}>
@@ -234,6 +238,8 @@ export const ConversationMessages = memo(function ConversationMessages() {
           actionsRef={timelineMessageActionsRef}
           scrollParentRef={timelineRef}
           listHandleRef={timelineListRef}
+          stickToBottomRef={stickToBottomRef}
+          pinnedScrollTopRef={pinnedScrollTopRef}
           unreadMarkerID={unreadMarkerID}
           unreadDividerRef={observeUnreadDivider}
           onAnalysesUnloaded={discardUnloadedTranslations}
@@ -254,7 +260,11 @@ export const ConversationMessages = memo(function ConversationMessages() {
           stickToBottomRef.current = true
           setShowScrollToBottom(false)
           const el = timelineRef.current
-          if (el) el.scrollTop = el.scrollHeight
+          if (el) {
+            el.scrollTop = el.scrollHeight
+            pinnedScrollTopRef.current = el.scrollTop
+          }
+          timelineListRef.current?.scrollToLatest?.('auto')
         }}><ArrowDown size={14} aria-hidden="true" />{t('workspace.timeline.jumpToLatest')}</button>
       </div>}
       {typingStatus && <div className="typing-indicator" aria-live="polite"><span className="typing-indicator-dots" aria-hidden="true"><span /><span /><span /></span><span>{typingStatus}</span></div>}

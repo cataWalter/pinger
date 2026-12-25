@@ -19,7 +19,7 @@ func (c *Client) SendMessage(ctx context.Context, roomID, text string) error {
 }
 
 func (c *Client) SendMessageWithMentions(ctx context.Context, roomID, text string, userIDs []string) error {
-	return c.sendMessage(ctx, roomID, text, nil, mentionsForUserIDs(userIDs))
+	return c.sendMessage(ctx, roomID, text, nil, mentionsForTargets(userIDs))
 }
 
 // mentionsForUserIDs keeps only strictly valid Matrix user IDs and returns nil when none remain.
@@ -38,22 +38,30 @@ func mentionsForUserIDs(userIDs []string) *event.Mentions {
 }
 
 func (c *Client) SendReply(ctx context.Context, roomID, text, replyTo string) error {
+	return c.SendReplyWithMentions(ctx, roomID, text, replyTo, nil)
+}
+
+func (c *Client) SendReplyWithMentions(ctx context.Context, roomID, text, replyTo string, userIDs []string) error {
 	if replyTo == "" {
 		return errors.New("reply target event ID is empty")
 	}
 	return c.sendMessage(ctx, roomID, text, &event.RelatesTo{
 		InReplyTo: &event.InReplyTo{EventID: id.EventID(replyTo)},
-	}, nil)
+	}, mentionsForTargets(userIDs))
 }
 
 func (c *Client) EditMessage(ctx context.Context, roomID, text, editID string) error {
+	return c.EditMessageWithMentions(ctx, roomID, text, editID, nil)
+}
+
+func (c *Client) EditMessageWithMentions(ctx context.Context, roomID, text, editID string, userIDs []string) error {
 	if editID == "" || strings.HasPrefix(editID, "~") {
 		return errors.New("cannot edit a message without a server event ID")
 	}
 	return c.sendMessage(ctx, roomID, text, &event.RelatesTo{
 		Type:    event.RelReplace,
 		EventID: id.EventID(editID),
-	}, nil)
+	}, mentionsForTargets(userIDs))
 }
 
 func (c *Client) sendMessage(ctx context.Context, roomID, text string, relation *event.RelatesTo, mentions *event.Mentions) error {
@@ -65,6 +73,7 @@ func (c *Client) sendMessage(ctx context.Context, roomID, text string, relation 
 		return err
 	}
 	defer finish()
+	text = c.linkifyUnlinkedMentions(ctx, roomID, text, mentions)
 	// gomuks persists the event and sends it asynchronously through its engine.
 	// Serialize registration with SendComplete so a very fast response cannot
 	// race ahead of the optimistic local timeline entry.

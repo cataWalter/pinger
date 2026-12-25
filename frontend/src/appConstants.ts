@@ -1,5 +1,5 @@
 import { type Room } from '../bindings/mychat/desktop/models.js'
-import { type MediaGalleryFilter, type MediaApprovalItem } from './appTypes'
+import { type MediaGalleryFilter } from './appTypes'
 
 export const MEDIA_GALLERY_FILTERS: { value: MediaGalleryFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -47,10 +47,12 @@ export const LOW_SPEC_TIMELINE_KEEP_COUNT = 100
 export const DISK_CACHE_TIMELINE_KEEP_COUNT = 40
 
 export const chatWallpapers = [
-  { name: 'None', swatch: 'var(--paper)' },
-  { name: 'Meadow', swatch: 'linear-gradient(135deg, #e8f2e8, #f7f5e9)' },
-  { name: 'Tide', swatch: 'linear-gradient(135deg, #e3eff1, #f1f3eb)' },
-  { name: 'Rose', swatch: 'linear-gradient(135deg, #f1e5e8, #f5efe4)' },
+  { name: 'None' },
+  { name: 'Meadow' },
+  { name: 'Tide' },
+  { name: 'Rose' },
+  { name: 'Aurora' },
+  { name: 'Dusk' },
 ] as const
 
 export const notificationTones: Record<string, { type: OscillatorType; frequency: number; duration: number; gain: number }> = {
@@ -60,8 +62,6 @@ export const notificationTones: Record<string, { type: OscillatorType; frequency
 }
 
 export const builtInQuickReactions = ['👍', '❤️', '😂', '🎉', '👀', '🙏']
-
-export const mediaApprovalKindLabels: Record<MediaApprovalItem['kind'], string> = { image: 'Image', video: 'Video', audio: 'Audio', file: 'File' }
 
 export const maxVideoMessageMilliseconds = 3 * 60 * 1000
 

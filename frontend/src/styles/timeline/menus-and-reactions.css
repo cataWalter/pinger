@@ -20,7 +20,7 @@
   width: 100%;
   max-width: 820px;
   margin: 2px auto;
-  color: var(--accent-text, var(--accent));
+  color: var(--accent-text);
   font-size: 0.6563rem;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -31,7 +31,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--accent-text, var(--accent));
+  background: var(--accent-text);
   opacity: 0.55;
 }
 
@@ -50,7 +50,7 @@
   color: var(--on-accent);
   background: var(--accent);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   box-shadow: var(--shadow-sm);
   font: inherit;
   font-size: 0.6875rem;
@@ -61,7 +61,7 @@
 }
 
 .unread-jump-pill:focus-visible {
-  outline: 2px solid var(--accent-text, var(--accent));
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -86,8 +86,8 @@
   padding: 6px 12px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border: var(--bd-line);
+  border-radius: 999px;
   box-shadow: var(--shadow-md);
   font: inherit;
   font-size: 0.6875rem;
@@ -108,7 +108,7 @@
 }
 
 .link-preview {
-  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+  transition: var(--tx-ui);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
@@ -119,9 +119,9 @@
   padding: 8px 10px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: var(--bd-line);
   border-left: 3px solid var(--accent);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   text-decoration: none;
 }
 
@@ -166,7 +166,7 @@
   width: 72px;
   height: 72px;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .thread-summary {
@@ -179,8 +179,8 @@
   padding: 5px 9px;
   color: var(--muted);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   font: inherit;
   font-size: 0.6875rem;
   cursor: pointer;
@@ -197,12 +197,12 @@
 
 .triage-toast-icon, .thread-summary svg {
   flex: 0 0 auto;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .thread-summary-count {
   flex: 0 0 auto;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -211,8 +211,8 @@
   max-width: 100%;
   margin-top: 4px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: var(--bd-line);
+  border-radius: 10px;
   box-shadow: var(--shadow-lg);
   border-color: var(--line-soft);
   padding: 8px;
@@ -229,7 +229,7 @@
   top: calc(100% + 8px);
   right: 0;
   width: min(360px, calc(100vw - 32px));
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   box-shadow: var(--shadow-lg);
   overflow: hidden;
 }

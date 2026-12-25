@@ -106,6 +106,8 @@ const de = {
     blockCaption: 'Block',
     emojiSuggestions: 'Emoji-Vorschläge',
     mentionSomeone: 'Jemanden erwähnen',
+    mentionRoomSubtitle: 'Alle in diesem Raum benachrichtigen',
+    loadingMembers: 'Mitglieder werden geladen…',
     editingMessage: 'Nachricht bearbeiten',
     replyingTo: 'Antwort an {{sender}}',
     viewInTimeline: 'Nachricht im Verlauf anzeigen',

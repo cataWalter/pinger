@@ -102,6 +102,9 @@ export type RoomButtonActions = {
 export type TimelineListHandle = {
   virtualized: boolean
   focusMessage: (eventID: string) => boolean
+  scrollToLatest?: (behavior?: ScrollBehavior) => void
+  isSettlingBottom?: () => boolean
+  clearSettlingBottom?: () => void
 }
 
 export type CaptureKind = 'voice' | 'video'

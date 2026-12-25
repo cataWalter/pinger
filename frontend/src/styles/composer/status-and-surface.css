@@ -97,8 +97,8 @@
   height: 360px;
   color: var(--muted);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   font-size: 0.75rem;
 }
 
@@ -122,11 +122,6 @@
 .composer:focus-within {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 4px 18px color-mix(in srgb, var(--surface-shade) 10%, transparent);
-}
-
-.app-shell.file-drop-target-active .composer {
-  border-color: var(--focus-ring);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent), var(--shadow-composer-drop);
 }
 
 .app-shell[data-font-size='small'] .composer {
@@ -156,12 +151,13 @@
 }
 
 .thread-panel-composer {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: end;
   padding: 12px 18px;
-  border-top: 1px solid var(--line);
+  border-top: var(--bd-line);
 }
 
 .thread-panel-composer textarea {
@@ -171,13 +167,13 @@
   resize: vertical;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   font: inherit;
   font-size: 0.8125rem;
 }
 
-.thread-panel-composer button {
+.thread-panel-composer > button {
   display: inline-grid;
   place-items: center;
   width: 38px;
@@ -206,8 +202,8 @@
   gap: 8px;
   margin: 0;
   padding: 5px 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   color: var(--ink-soft);
   font-size: 0.75rem;
 }

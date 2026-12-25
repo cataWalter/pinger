@@ -210,6 +210,34 @@ describe('room history updates', () => {
     expect(previews[1].querySelector('.room-preview-text')?.classList.contains('is-received')).toBe(true)
   })
 
+  it('places the needs-reply icon on the left of the message preview instead of in the right metadata column', async () => {
+    const replyRoom: Room = {
+      ...room,
+      id: '!needs-reply-icon:example.org',
+      name: 'Hatice',
+      preview: 'Ne ara çalışıyorsun sen',
+      lastEventSender: '@hatice:example.org',
+      unanswered: true,
+      needsReply: true,
+    }
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [replyRoom] })
+    const { container, unmount } = render(<App />)
+    expect(await screen.findByText('Ne ara çalışıyorsun sen')).toBeTruthy()
+
+    const preview = container.querySelector('.room-preview')!
+    const meta = container.querySelector('.room-meta')!
+    const icon = preview.querySelector('.needs-reply-dot')
+    expect(icon).toBeTruthy()
+    expect(icon!.compareDocumentPosition(preview.querySelector('.room-preview-copy')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(meta.querySelector('.needs-reply-dot')).toBeNull()
+    unmount()
+
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [replyRoom], preferences: { 'sidebar.show_previews': false } })
+    const hiddenView = render(<App />)
+    await waitFor(() => expect(hiddenView.container.querySelector('.room-name .needs-reply-dot')).toBeTruthy())
+    expect(hiddenView.container.querySelector('.room-preview .needs-reply-dot')).toBeNull()
+  })
+
   it('shows a seen icon for own latest messages that another user has read', async () => {
     const seenRoom: Room = {
       ...room,

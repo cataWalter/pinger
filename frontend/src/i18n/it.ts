@@ -106,6 +106,8 @@ const it = {
     blockCaption: 'Blocco',
     emojiSuggestions: 'Suggerimenti emoji',
     mentionSomeone: 'Menziona qualcuno',
+    mentionRoomSubtitle: 'Notifica tutti in questa stanza',
+    loadingMembers: 'Caricamento membri…',
     editingMessage: 'Modifica messaggio',
     replyingTo: 'In risposta a {{sender}}',
     viewInTimeline: 'Vedi messaggio nella cronologia',

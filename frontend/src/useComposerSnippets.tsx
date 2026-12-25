@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
-import { type Invite, type Member } from '../bindings/mychat/desktop/models.js'
+import { type Invite } from '../bindings/mychat/desktop/models.js'
 import { formatComposerText, insertEmoji, type ComposerFormat } from './composerText'
+import { adjustMentionBindings, insertMention, type MentionBinding, type MentionSuggestion } from './mentions'
 import { saveSnippets, type Snippet } from './snippets'
 import { useSnippetExpander } from './useSnippetExpander'
 import { describeError } from './appShared'
@@ -9,11 +11,30 @@ import { deleteStoredSuggestedReplies } from './volatileSuggestedReplies'
 import type { useMessageAIActions } from './useMessageAIActions'
 
 export function useComposerSnippets(app: ReturnType<typeof useMessageAIActions>) {
-  const { activeAccountID, aiPanel, closeLanguageTutor, composeDraftStore, composeTextRef, composerEmojiSelectionRef, composerInputRef, editTarget, emojiMatch, emojiOptions, focusTimelineMessage, handleTimelineAudioEnded, inviteBusyRoomID, languageTutorState, mentionEnd, mentionOptions, mentionStart, openMessageContextMenu, openThreadPanel, removeReaction, roomDrafts, selectedRoomID, selectedRoomRef, sendReaction, setAIPanel, setComposeText, setEditTarget, setEmojiMatch, setEmojiPickerOpen, setError, setInviteBusyRoomID, setMentionBindings, setMentionQuery, setMentionStart, setReplyTarget, setSnapshot, setSnippets, setSuggestedReplies, setVolatileAIDrafts, setVolatileSuggestedReplies, showRoom, snippets, startDirectChat, timelineMessageActionsRef, updateEmojiQuery, updateMentionQuery, volatileAIDrafts } = app
+  const { activeAccountID, aiPanel, closeLanguageTutor, composeDraftStore, composeTextRef, composerEmojiSelectionRef, composerInputRef, editTarget, emojiMatch, emojiOptions, focusTimelineMessage, handleTimelineAudioEnded, inviteBusyRoomID, languageTutorState, mentionBindings, mentionEnd, mentionOptions, mentionStart, openMessageContextMenu, openThreadPanel, removeReaction, roomDraftMentionsRef, roomDrafts, selectedRoomID, selectedRoomRef, sendReaction, setAIPanel, setComposeText, setEditTarget, setEmojiMatch, setEmojiPickerOpen, setError, setInviteBusyRoomID, setMentionBindings, setMentionQuery, setMentionStart, setReplyTarget, setSnapshot, setSnippets, setSuggestedReplies, setVolatileAIDrafts, setVolatileSuggestedReplies, showRoom, snippets, startDirectChat, timelineMessageActionsRef, updateEmojiQuery, updateMentionQuery, volatileAIDrafts } = app
 
-  function setComposeDraft(text: string) {
+  function setComposeDraft(text: string, nextBindings?: MentionBinding[]) {
+    const previousText = composeDraftStore.getText()
     composeTextRef.current = text
     setComposeText(text)
+    if (nextBindings !== undefined) {
+      setMentionBindings(nextBindings)
+      if (!editTarget && selectedRoomID) {
+        const draftKey = `${activeAccountID}:${selectedRoomID}`
+        if (nextBindings.length > 0) roomDraftMentionsRef.current.set(draftKey, nextBindings)
+        else roomDraftMentionsRef.current.delete(draftKey)
+      }
+    } else if (previousText !== text) {
+      setMentionBindings((current) => {
+        const adjusted = current.length === 0 ? current : adjustMentionBindings(previousText, text, current)
+        if (!editTarget && selectedRoomID) {
+          const draftKey = `${activeAccountID}:${selectedRoomID}`
+          if (adjusted.length > 0) roomDraftMentionsRef.current.set(draftKey, adjusted)
+          else roomDraftMentionsRef.current.delete(draftKey)
+        }
+        return adjusted
+      })
+    }
     if (!editTarget && selectedRoomID) {
       if (getVolatileAIDraft(volatileAIDrafts, activeAccountID, selectedRoomID)) {
         setVolatileAIDrafts((current) => updateVolatileAIDraft(current, activeAccountID, selectedRoomID, text))
@@ -56,27 +77,30 @@ export function useComposerSnippets(app: ReturnType<typeof useMessageAIActions>)
     && !(mentionStart >= 0 && mentionOptions.length > 0)
     && emojiOptions.length === 0
 
-  function applyMention(member: Member) {
+  const pendingMentionCaretRef = useRef<{ text: string; caret: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const pending = pendingMentionCaretRef.current
+    if (!pending) return
+    const input = composerInputRef.current
+    if (!input || composeTextRef.current !== pending.text) {
+      pendingMentionCaretRef.current = null
+      return
+    }
+    if (input.value !== pending.text) return
+    pendingMentionCaretRef.current = null
+    input.focus()
+    input.setSelectionRange(pending.caret, pending.caret)
+  })
+
+  function applyMention(suggestion: MentionSuggestion) {
     if (mentionStart < 0) return
     const currentText = composeDraftStore.getText()
-    const token = `@${member.displayName || member.id}`
-    const suffix = currentText.slice(mentionEnd)
-    const separator = suffix.startsWith(' ') ? '' : ' '
-    const nextText = currentText.slice(0, mentionStart) + token + separator + suffix
-    setComposeDraft(nextText)
-    setMentionBindings((current) => [
-      ...current.filter((binding) => binding.token !== token && nextText.includes(binding.token)),
-      { token, userID: member.id },
-    ])
+    const inserted = insertMention(currentText, mentionStart, mentionEnd, suggestion, mentionBindings)
+    pendingMentionCaretRef.current = { text: inserted.text, caret: inserted.caret }
+    setComposeDraft(inserted.text, inserted.bindings)
     setMentionStart(-1)
     setMentionQuery('')
-    requestAnimationFrame(() => {
-      const input = composerInputRef.current
-      if (!input) return
-      const caret = mentionStart + token.length + separator.length
-      input.focus()
-      input.setSelectionRange(caret, caret)
-    })
   }
 
   function useLanguageTutorDraft(text: string) {

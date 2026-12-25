@@ -1,18 +1,25 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { AppService } from '../bindings/mychat/desktop'
 import { useMediaGallery } from './hooks/useMediaGallery'
 import { useMatrixBatch } from './useMatrixBatch'
-import { applyEditedMessages, applyReactionDeltas, applyRedactedEvents } from './messages'
+import { applyEditedMessages, applyReactionDeltas, applyRedactedEvents, preserveMessageKey } from './messages'
+import { adjustMentionBindings } from './mentions'
 import { type MatrixUpdate, describeError, isTextEntryTarget, mergeTimelineMessages, preferenceBoolean } from './appShared'
+import { observeScrollChildren } from './dom'
 import { announce } from './announcer'
 import { i18n } from './i18n'
 import { getVolatileAIDraft } from './volatileAIDrafts'
 import type { useTimelineScroll } from './useTimelineScroll'
 
 export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) {
-  const { activeAccountID, activeUnreadMarker, composeDraftStore, composerEmojiControlRef, composerInputRef, emojiPickerOpen, focusTimelineMessage, historyRoomIDRef, jumpToUnread, loadingHistory, messageSearchStore, messages, moveTimelineFocus, pendingSearchJumpRef, pinTimelineToBottom, pinnedScrollTopRef, preferences, quickSwitcherInputRef, roomDrafts, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setError, setHistoryRevision, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setRoomInfoOpen, setRoomMembers, setRoomMembersError, setRoomMembersLoading, setSearchOpen, setTypingUsers, setUnreadMarker, singleKeyShortcuts, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, timelineResizeObserverRef, uiOverlayStore, unreadMarkerID, volatileAIDrafts } = app
+  const { activeAccountID, activeUnreadMarker, composeDraftStore, composerEmojiControlRef, composerInputRef, emojiPickerOpen, focusTimelineMessage, historyRoomIDRef, jumpToUnread, loadingHistory, messageSearchStore, messages, moveTimelineFocus, pendingSearchJumpRef, pinTimelineToBottom, preferences, quickSwitcherInputRef, roomDraftMentionsRef, roomDrafts, roomSwitchRef, roomsRef, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setError, setHistoryRevision, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setMessages, setReplyTarget, setRoomInfoOpen, setRoomMembers, setRoomMembersError, setRoomMembersLoading, setSearchOpen, setTypingUsers, setUnreadMarker, singleKeyShortcuts, snapshot, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef, timelineResizeObserverRef, uiOverlayStore, unreadMarkerID, volatileAIDrafts } = app
   const volatileAIDraftsRef = useRef(volatileAIDrafts)
   volatileAIDraftsRef.current = volatileAIDrafts
+  const [roomMembersReload, setRoomMembersReload] = useState(0)
+  const membersLoadedRoomKeyRef = useRef('')
+  const membersFetchedReadyKeyRef = useRef('')
+  const lastHandledReloadRef = useRef(0)
+  const retryRoomMembers = useCallback(() => setRoomMembersReload((value) => value + 1), [])
 
   function handleTimelineKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.metaKey || event.ctrlKey || event.altKey || isTextEntryTarget(event.target)) return
@@ -54,31 +61,34 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     if (!timeline) return
     const previousHeight = timelineHeightBeforePrepend.current
     if (previousHeight !== null) {
-      if (!timelineListRef.current?.virtualized) timeline.scrollTop += timeline.scrollHeight - previousHeight
+      if (!timelineListRef.current?.virtualized && !stickToBottomRef.current) timeline.scrollTop += timeline.scrollHeight - previousHeight
       timelineHeightBeforePrepend.current = null
+      if (!stickToBottomRef.current) return
+    }
+    if (pendingSearchJumpRef.current?.roomID === selectedRoomID) {
+      roomSwitchRef.current = false
       return
     }
     if (roomSwitchRef.current || stickToBottomRef.current) {
       pinTimelineToBottom(timeline)
       if (!roomSwitchRef.current || historyRoomIDRef.current === selectedRoomID) roomSwitchRef.current = false
     }
-  }, [historyRoomIDRef, messages, pinTimelineToBottom, selectedRoomID, unreadMarkerID, roomSwitchRef, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef])
+  }, [historyRoomIDRef, messages, pendingSearchJumpRef, pinTimelineToBottom, selectedRoomID, unreadMarkerID, roomSwitchRef, stickToBottomRef, timelineHeightBeforePrepend, timelineListRef, timelineRef])
 
   // Media, fonts, and composer or banner changes resize the timeline without changing `messages`.
   // Re-pin to the newest message after each resize while the reader is following the conversation.
   useLayoutEffect(() => {
     const timeline = timelineRef.current
-    if (!timeline || typeof ResizeObserver === 'undefined') return
-    if (!timelineResizeObserverRef.current) {
-      timelineResizeObserverRef.current = new ResizeObserver(() => {
+    if (!timeline) return
+    return observeScrollChildren(
+      timeline,
+      () => {
         const current = timelineRef.current
         if (current && stickToBottomRef.current) pinTimelineToBottom(current)
-      })
-    }
-    const observer = timelineResizeObserverRef.current
-    observer.disconnect()
-    observer.observe(timeline)
-    for (const child of Array.from(timeline.children)) observer.observe(child)
+      },
+      '[data-virtuoso-scroller], [data-viewport-type="window"], [data-testid="virtuoso-item-list"]',
+      timelineResizeObserverRef,
+    )
   }, [messages, pinTimelineToBottom, selectedRoomID, stickToBottomRef, timelineRef, timelineResizeObserverRef])
 
   useEffect(() => {
@@ -95,20 +105,21 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     setAgentEditor(null)
     setAgentSettingsError('')
     setLeaveConfirmOpen(false)
-    setMentionBindings([])
+    const restoredDraft = getVolatileAIDraft(volatileAIDraftsRef.current, activeAccountID, selectedRoomID)?.text ?? roomDrafts.get(selectedRoomID) ?? ''
+    const savedMentions = roomDraftMentionsRef.current.get(`${activeAccountID}:${selectedRoomID}`) ?? []
+    setMentionBindings(savedMentions.length > 0 && restoredDraft ? adjustMentionBindings(restoredDraft, restoredDraft, savedMentions).filter((b) => restoredDraft.slice(b.start, b.end) === b.token) : [])
     setMentionStart(-1)
     setEmojiPickerOpen(false)
     setTypingUsers([])
-    setComposeText(getVolatileAIDraft(volatileAIDraftsRef.current, activeAccountID, selectedRoomID)?.text ?? roomDrafts.get(selectedRoomID) ?? '')
+    setComposeText(restoredDraft)
     const openedRoom = roomsRef.current.find((room) => room.id === selectedRoomID)
     setUnreadMarker(openedRoom && openedRoom.unread > 0
       ? { scope: `${activeAccountID}:${selectedRoomID}`, count: openedRoom.unread, messageID: '', seen: false, offscreen: false }
       : null)
     stickToBottomRef.current = true
-    pinnedScrollTopRef.current = null
     setReplyTarget(null)
     setEditTarget(null)
-  }, [selectedRoomID, activeAccountID, roomDrafts, messageSearchStore, pinnedScrollTopRef, roomsRef, stickToBottomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setReplyTarget, setRoomInfoOpen, setSearchOpen, setTypingUsers, setUnreadMarker])
+  }, [selectedRoomID, activeAccountID, roomDraftMentionsRef, roomDrafts, messageSearchStore, roomsRef, stickToBottomRef, setAgentEditor, setAgentSettingsError, setComposeText, setEditTarget, setEmojiPickerOpen, setLeaveConfirmOpen, setMentionBindings, setMentionStart, setReplyTarget, setRoomInfoOpen, setSearchOpen, setTypingUsers, setUnreadMarker])
 
   useEffect(() => {
     if (!emojiPickerOpen) return
@@ -147,23 +158,46 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     }
   }, [quickSwitcherInputRef, uiOverlayStore])
 
+  const membersSyncReady = Boolean(snapshot?.syncReady && snapshot?.connectionState === 'connected')
+
   useEffect(() => {
     if (!selectedRoomID) {
+      membersLoadedRoomKeyRef.current = ''
+      membersFetchedReadyKeyRef.current = ''
       setRoomMembers([])
       setRoomMembersLoading(false)
       setRoomMembersError('')
       return
     }
+    const roomKey = `${activeAccountID}:${selectedRoomID}`
+    const roomChanged = membersLoadedRoomKeyRef.current !== roomKey
+    const explicitRetry = roomMembersReload !== lastHandledReloadRef.current
+    lastHandledReloadRef.current = roomMembersReload
+    // Only re-fetch without a room change or explicit retry when sync becomes ready after a cold-cache load.
+    if (!roomChanged && !explicitRetry && (!membersSyncReady || membersFetchedReadyKeyRef.current === roomKey)) {
+      return
+    }
     let active = true
-    setRoomMembers([])
+    if (roomChanged) {
+      membersLoadedRoomKeyRef.current = roomKey
+      setRoomMembers([])
+    }
     setRoomMembersLoading(true)
     setRoomMembersError('')
     AppService.RoomMembers(selectedRoomID)
-      .then((members) => { if (active) setRoomMembers(members ?? []) })
-      .catch((membersError: unknown) => { if (active) setRoomMembersError(describeError(membersError)) })
-      .finally(() => { if (active) setRoomMembersLoading(false) })
+      .then((members) => {
+        if (!active) return
+        setRoomMembers(members ?? [])
+        if (membersSyncReady) membersFetchedReadyKeyRef.current = roomKey
+      })
+      .catch((membersError: unknown) => {
+        if (active) setRoomMembersError(describeError(membersError))
+      })
+      .finally(() => {
+        if (active) setRoomMembersLoading(false)
+      })
     return () => { active = false }
-  }, [selectedRoomID, activeAccountID, setRoomMembers, setRoomMembersError, setRoomMembersLoading])
+  }, [selectedRoomID, activeAccountID, membersSyncReady, roomMembersReload, setRoomMembers, setRoomMembersError, setRoomMembersLoading])
 
   useEffect(() => {
     const roomID = selectedRoomID
@@ -259,7 +293,7 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
       if (latestReceipt.timestamp > 0 && latestReceipt.eventId) {
         setMessages((current) => current.map((msg) => (
           msg.own && msg.id === latestReceipt.eventId && msg.seenAt !== latestReceipt.timestamp
-            ? { ...msg, seenAt: latestReceipt.timestamp }
+            ? preserveMessageKey(msg, { ...msg, seenAt: latestReceipt.timestamp })
             : msg
         )))
       } else {
@@ -301,7 +335,8 @@ export function useMediaGalleryState(app: ReturnType<typeof useTimelineScroll>) 
     if (!searchJump || searchJump.roomID !== selectedRoomID || loadingHistory || historyRoomIDRef.current !== selectedRoomID) return
     if (!messages.some((message) => message.id === searchJump.eventID)) return
     pendingSearchJumpRef.current = null
+    stickToBottomRef.current = false
     requestAnimationFrame(() => focusTimelineMessage(searchJump.eventID))
-  }, [focusTimelineMessage, historyRoomIDRef, loadingHistory, messages, selectedRoomID, pendingSearchJumpRef])
-  return { ...app, handleTimelineKeyDown, matrixUpdateHandlerRef, mediaGalleryOpen, mediaGalleryFilter, setMediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryScanned, mediaGalleryError, closeMediaGallery, openMediaGallery }
+  }, [focusTimelineMessage, historyRoomIDRef, loadingHistory, messages, selectedRoomID, pendingSearchJumpRef, stickToBottomRef])
+  return { ...app, handleTimelineKeyDown, matrixUpdateHandlerRef, mediaGalleryOpen, mediaGalleryFilter, setMediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryScanned, mediaGalleryError, closeMediaGallery, openMediaGallery, retryRoomMembers }
 }

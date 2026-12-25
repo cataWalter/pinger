@@ -11,6 +11,7 @@ import {
   resolveChatTutorLanguage,
   roomLearningLanguageChoice,
   roomLearningLanguageKey,
+  roomTranscriptionLanguage,
   roomTutorLanguageChoice,
   aiFeatureDraftFromTuning,
   aiFeaturePreferenceEntries,
@@ -240,6 +241,17 @@ describe('AI feature settings', () => {
 
     expect(resolveChatTutorLanguage(preferences, '!a:example.org')).toBe('pt-BR')
     expect(resolveChatLearningLanguage(preferences, '!a:example.org')).toBe('fr')
+  })
+
+  it('resolves the audio transcription language from room override, detected language, or global learning fallback', () => {
+    expect(roomTranscriptionLanguage({}, '!room:example.org')).toBe('tr')
+    expect(roomTranscriptionLanguage({ 'ai.tutor_language': 'it' }, '!room:example.org')).toBe('it')
+    expect(roomTranscriptionLanguage({ 'room.detected_language.!room:example.org': '' }, '!room:example.org')).toBe('en')
+    expect(roomTranscriptionLanguage({ 'room.detected_language.!room:example.org': 'fr' }, '!room:example.org')).toBe('fr')
+    expect(roomTranscriptionLanguage({
+      'room.detected_language.!room:example.org': 'fr',
+      [roomLearningLanguageKey('!room:example.org')]: 'es',
+    }, '!room:example.org')).toBe('es')
   })
 
 })

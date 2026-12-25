@@ -6,6 +6,7 @@ export function useComposerKeys(app: ReturnType<typeof useApplicationKeys>) {
   const { applyEmojiSuggestion, applyMention, composeDraftStore, emojiActiveIndex, emojiOptions, mentionActiveIndex, mentionOptions, mentionStart, preferences, setEmojiActiveIndex, setEmojiMatch, setMentionActiveIndex, setMentionStart, snippetExpander, timelineRef } = app
 
   function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent?.isComposing) return
     const snippetHandled = snippetExpander.handleKeyDown(
       event,
       !(mentionStart >= 0 && mentionOptions.length > 0) && emojiOptions.length === 0,

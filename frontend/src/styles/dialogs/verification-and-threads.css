@@ -4,7 +4,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 18px;
-  border-top: 1px solid var(--line);
+  border-top: var(--bd-line);
 }
 
 .verification-actions .settings-command, .verification-actions .primary-button {
@@ -22,7 +22,7 @@
 
 .thread-root {
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bd-line);
 }
 
 .thread-panel-note {
@@ -99,8 +99,8 @@
   resize: vertical;
   min-height: 56px;
   padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: var(--bd-line);
+  border-radius: 10px;
   background: var(--paper);
   color: inherit;
   font: inherit;
@@ -113,7 +113,7 @@
 .improve-draft-original {
   padding: 10px 12px;
   border: 1px dashed var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   background: var(--paper);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -146,8 +146,8 @@
   display: grid;
   gap: 6px;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: var(--bd-line);
+  border-radius: 10px;
   background: var(--paper);
 }
 
@@ -196,8 +196,8 @@
   overflow: hidden;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   box-shadow: var(--shadow-lg);
   animation: dialog-enter var(--motion-surface) var(--ease-out) both;
 }

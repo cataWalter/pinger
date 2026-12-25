@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Events } from '@wailsio/runtime'
 import { type Room } from '../bindings/mychat/desktop/models.js'
-import { DEFAULT_ACCENT_NAME, accentPaletteFor } from './accent'
-import { SYSTEM_THEME_NAME, themeIdForPreference } from './themes'
+import { SYSTEM_THEME_NAME, resolveThemeColors, themeIdForPreference } from './themes'
 import { isLocalAIRoomID, localAIChatIDFromRoomID, localAIChatToRoom, localAIFavoritePreference, localAIPinnedPreference, localAIIncludeInAllPreference, localAIChatIcon, localAIRoomID } from './localAIChats'
+import { filterMentionSuggestions } from './mentions'
 import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, roomSearchRank } from './appShared'
 import type { RoomContextMenuState } from './uiOverlayStore'
 import type { useTimelineHistory } from './useTimelineHistory'
 
 export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
-  const { activeAccountID, chatExport, editTarget, editTargetRef, imageSendRun, localAIChatId, localAIChatList, localAIChatOpen, mentionQuery, mentionStart, preferences, replyTarget, roomMembers, roomRefinements, roomScope, roomSelectionAnchorRef, rooms, search, selectedRoom, selectedRoomID, selectedRoomIDs, setAudioInputDevices, setChatExport, setImageSendRun, setSelectedAudioInputDeviceId, setSelectedRoomIDs, setSystemPrefersDark, systemPrefersDark } = app
+  const { t } = useTranslation()
+  const { activeAccountID, chatExport, editTarget, editTargetRef, imageSendRun, localAIChatId, localAIChatList, localAIChatOpen, mentionActiveIndex, mentionQuery, mentionStart, preferences, replyTarget, roomMembers, roomRefinements, roomScope, roomSelectionAnchorRef, rooms, search, selectedRoom, selectedRoomID, selectedRoomIDs, setAudioInputDevices, setChatExport, setImageSendRun, setMentionActiveIndex, setSelectedAudioInputDeviceId, setSelectedRoomIDs, setSystemPrefersDark, snapshot, systemPrefersDark } = app
   // Progress is only listened to while an image from the composer is generating.
   const imageRunRequestID = imageSendRun?.requestID ?? ''
   useEffect(() => {
@@ -119,15 +121,30 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
     setSelectedRoomIDs([])
     roomSelectionAnchorRef.current = ''
   }, [roomScope, roomRefinements.unanswered, roomRefinements.needsReply, roomRefinements.favorite, search, roomSelectionAnchorRef, setSelectedRoomIDs])
-  const mentionOptions = mentionStart < 0 ? [] : roomMembers.filter((member) => {
-    const query = mentionQuery.toLowerCase()
-    return `${member.displayName} ${member.id}`.toLowerCase().includes(query)
-  }).slice(0, 8)
+  const mentionOptions = useMemo(() => {
+    if (mentionStart < 0) return []
+    return filterMentionSuggestions(roomMembers, mentionQuery, {
+      currentUserID: snapshot?.profile.userId ?? '',
+      allowRoomMention: Boolean(selectedRoom && !selectedRoom.direct),
+      roomMentionSubtitle: t('composer.mentionRoomSubtitle'),
+    })
+  }, [mentionStart, roomMembers, mentionQuery, snapshot?.profile.userId, selectedRoom, t])
+
+  useEffect(() => {
+    if (mentionOptions.length === 0) {
+      if (mentionActiveIndex !== 0) setMentionActiveIndex(0)
+    } else if (mentionActiveIndex >= mentionOptions.length) {
+      setMentionActiveIndex(mentionOptions.length - 1)
+    }
+  }, [mentionOptions.length, mentionActiveIndex, setMentionActiveIndex])
   const themePreference = preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME)
   const themeChoice = themeIdForPreference(themePreference, systemPrefersDark)
-  const accentPalette = accentPaletteFor(preferenceString(preferences, 'appearance.accent_color', DEFAULT_ACCENT_NAME))
-  const bubbleColor = preferenceString(preferences, 'appearance.bubble_color', accentPalette.base)
-  const safeBubbleColor = /^#[0-9a-fA-F]{6}$/.test(bubbleColor) ? bubbleColor : accentPalette.base
+  const { accentPalette, bubbleColor } = resolveThemeColors(
+    themeChoice,
+    preferenceString(preferences, 'appearance.accent_color', ''),
+    preferenceString(preferences, 'appearance.bubble_color', ''),
+  )
+  const safeBubbleColor = bubbleColor
   const composerContextMessage = editTarget ?? replyTarget
 
   useEffect(() => {

@@ -80,6 +80,18 @@ func TestBridgeLabelDetectsNetworks(t *testing.T) {
 	if got := bridgeLabel(ghost); got != "IG" {
 		t.Fatalf("Instagram ghost hero bridge = %q, want IG", got)
 	}
+	emptyDM := id.UserID("")
+	if got := bridgeLabel(&database.Room{ID: "!plain:example.org", DMUserID: &emptyDM}); got != "" {
+		t.Fatalf("empty DMUserID bridge = %q, want empty", got)
+	}
+	bridgeState := &roomClassificationState{hasBridgeEvent: true, bridgeProtocols: []string{"telegram"}}
+	if got := bridgeLabelWithState(&database.Room{ID: "!plain:example.org"}, bridgeState); got != "TG" {
+		t.Fatalf("m.bridge protocol label = %q, want TG", got)
+	}
+	otherBridge := &roomClassificationState{hasBridgeEvent: true, bridgeProtocols: []string{"linkedin"}}
+	if got := bridgeLabelWithState(&database.Room{ID: "!plain:matrix.org"}, otherBridge); got != "BR" {
+		t.Fatalf("unknown m.bridge protocol label = %q, want BR", got)
+	}
 }
 
 func roomForBridgeTest(name *string, dmUser string) *database.Room {

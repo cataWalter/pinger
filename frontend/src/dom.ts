@@ -49,3 +49,51 @@ export function preferredScrollBehavior(behavior: ScrollBehavior = 'smooth'): Sc
   if (lowSpecModeEnabled()) return 'auto'
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior
 }
+
+export function observeScrollChildren(
+  container: HTMLElement,
+  onResize: () => void,
+  nestedSelector?: string,
+  observerRef?: { current: ResizeObserver | null },
+) {
+  if (typeof ResizeObserver === 'undefined') return undefined
+  const observer = observerRef?.current ?? new ResizeObserver(onResize)
+  if (observerRef) observerRef.current = observer
+  const observeTargets = () => {
+    observer.disconnect()
+    observer.observe(container)
+    for (const child of Array.from(container.children)) observer.observe(child)
+    if (nestedSelector) {
+      for (const nested of Array.from(container.querySelectorAll(nestedSelector))) observer.observe(nested)
+    }
+  }
+  observeTargets()
+  if (typeof MutationObserver === 'undefined') {
+    return () => { if (!observerRef) observer.disconnect() }
+  }
+  const mutationObserver = new MutationObserver(observeTargets)
+  mutationObserver.observe(container, { childList: true })
+  const virtRoot = nestedSelector ? container.querySelector('[data-virtuoso-scroller]') : null
+  if (virtRoot) mutationObserver.observe(virtRoot, { childList: true, subtree: true })
+  return () => {
+    mutationObserver.disconnect()
+    if (!observerRef) observer.disconnect()
+  }
+}
+
+export function syncPinnedScroll(
+  element: HTMLElement,
+  stickRef: { current: boolean },
+  pinnedRef: { current: number | null },
+  nearBottom: boolean,
+  settling = false,
+) {
+  if (nearBottom && (stickRef.current || element.scrollTop > 0 || element.scrollHeight > element.clientHeight + 4)) {
+    stickRef.current = true
+  } else if (!settling && !nearBottom && !(pinnedRef.current !== null && element.scrollTop >= pinnedRef.current - 1)) {
+    stickRef.current = false
+  }
+  if (stickRef.current && pinnedRef.current !== null && element.scrollTop > pinnedRef.current) {
+    pinnedRef.current = element.scrollTop
+  }
+}

@@ -108,6 +108,7 @@ type Message struct {
 type Member struct {
 	ID          string
 	DisplayName string
+	Avatar      string
 }
 
 type Device struct {

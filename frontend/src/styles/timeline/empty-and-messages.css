@@ -21,7 +21,7 @@
   color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 10%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
 }
 
 .timeline-empty-icon {
@@ -52,7 +52,7 @@
   color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 8%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   font-size: 0.6875rem;
   font-weight: 600;
 }
@@ -93,7 +93,7 @@
   color: var(--ink-soft);
   background: var(--canvas-warm);
   border-left: 2px solid var(--accent-bright);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   overflow-wrap: anywhere;
 }
 
@@ -155,7 +155,7 @@
   width: 26px;
   height: 26px;
   overflow: hidden;
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 18%, var(--paper));
   border-radius: 50%;
   font-size: 0.6875rem;
@@ -168,9 +168,9 @@
   overflow: hidden;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.6875rem;
@@ -237,7 +237,7 @@
   padding: 1px 4px;
   color: var(--danger);
   background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.92em;
 }

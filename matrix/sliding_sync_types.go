@@ -1,6 +1,7 @@
 package matrix
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maunium.net/go/mautrix"
@@ -81,8 +82,35 @@ type SlidingSyncListOperation struct {
 	To      int         `json:"to,omitempty"`
 }
 
+type SlidingSyncHero struct {
+	UserID id.UserID `json:"user_id"`
+	Name   string    `json:"name,omitempty"`
+	Avatar string    `json:"avatar,omitempty"`
+}
+
+func (h *SlidingSyncHero) UnmarshalJSON(data []byte) error {
+	var userID string
+	if err := json.Unmarshal(data, &userID); err == nil {
+		h.UserID = id.UserID(userID)
+		return nil
+	}
+	type slidingSyncHeroAlias SlidingSyncHero
+	var alias slidingSyncHeroAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	*h = SlidingSyncHero(alias)
+	return nil
+}
+
 type SlidingSyncRoom struct {
 	Initial             bool                              `json:"initial,omitempty"`
+	Name                string                            `json:"name,omitempty"`
+	Avatar              string                            `json:"avatar,omitempty"`
+	IsDM                bool                              `json:"is_dm,omitempty"`
+	JoinedCount         *int                              `json:"joined_count,omitempty"`
+	InvitedCount        *int                              `json:"invited_count,omitempty"`
+	Heroes              []SlidingSyncHero                 `json:"heroes,omitempty"`
 	RequiredState       []*event.Event                    `json:"required_state,omitempty"`
 	InviteState         []*event.Event                    `json:"invite_state,omitempty"`
 	Timeline            SlidingSyncTimeline               `json:"timeline,omitempty"`

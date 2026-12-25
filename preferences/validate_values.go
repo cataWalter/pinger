@@ -229,11 +229,11 @@ func validatePreference(key string, value any, languages LanguageLookup) error {
 			return errors.New("appearance.theme has an unsupported value")
 		}
 	case "appearance.accent_color":
-		if !oneOf(value, "Forest", "Ocean", "Rose", "Gold") && !isHexColor(value) {
+		if !oneOf(value, "", "Forest", "Ocean", "Rose", "Gold", "Neon") && !isHexColor(value) {
 			return errors.New("appearance.accent_color has an unsupported value")
 		}
 	case "appearance.chat_wallpaper":
-		if !oneOf(value, "None", "Meadow", "Tide", "Rose") {
+		if !oneOf(value, "None", "Meadow", "Tide", "Rose", "Aurora", "Dusk") {
 			return errors.New("appearance.chat_wallpaper has an unsupported value")
 		}
 	case "appearance.font_size":

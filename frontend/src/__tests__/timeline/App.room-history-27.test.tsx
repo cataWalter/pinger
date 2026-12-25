@@ -154,6 +154,8 @@ describe('room history updates', () => {
     await user.selectOptions(themeSelect, 'Dracula')
     expect(container.querySelector('.app-shell')?.getAttribute('data-theme')).toBe('dracula')
     await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('appearance.theme', 'Dracula'))
+    expect(container.querySelector('.app-shell')?.getAttribute('style')).toContain('--accent: #7e5fd4')
+    expect(container.querySelector('.app-shell')?.getAttribute('style')).toContain('--own-bubble: #7154c4')
     expect(screen.getByText(/Dracula is a dark theme\./)).toBeTruthy()
 
     await user.selectOptions(themeSelect, 'Sepia')
@@ -182,16 +184,22 @@ describe('room history updates', () => {
     expect(style).toContain('--own-bubble: #28718f')
   })
 
-  it('applies a custom accent color from the picker', async () => {
+  it('applies a custom accent color from the picker and resets back to theme defaults', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)
     expect(await screen.findByText('latest message')).toBeTruthy()
     await user.click(await screen.findByRole('button', { name: 'Settings' }))
     await user.click(await screen.findByRole('tab', { name: 'Appearance' }))
+    await user.click(await screen.findByRole('button', { name: 'Dracula theme' }))
     fireEvent.change(await screen.findByLabelText('Custom accent color'), { target: { value: '#a1b2c3' } })
 
     expect(container.querySelector('.app-shell')?.getAttribute('style')).toContain('--accent: #a1b2c3')
     await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('appearance.accent_color', '#a1b2c3'))
+
+    await user.click(await screen.findByRole('button', { name: 'Use theme colors' }))
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('appearance.accent_color', ''))
+    expect(container.querySelector('.app-shell')?.getAttribute('style')).toContain('--accent: #7e5fd4')
+    expect(container.querySelector('.app-shell')?.getAttribute('style')).toContain('--own-bubble: #7154c4')
   })
 
   it('applies and persists a chat wallpaper', async () => {
@@ -204,6 +212,10 @@ describe('room history updates', () => {
 
     expect(container.querySelector('.app-shell')?.getAttribute('data-wallpaper')).toBe('meadow')
     await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('appearance.chat_wallpaper', 'Meadow'))
+
+    await user.click(await screen.findByRole('button', { name: 'Aurora wallpaper' }))
+    expect(container.querySelector('.app-shell')?.getAttribute('data-wallpaper')).toBe('aurora')
+    await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('appearance.chat_wallpaper', 'Aurora'))
   })
 
   it('controls room previews, unread counts, and chat-list density independently', async () => {

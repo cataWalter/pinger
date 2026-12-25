@@ -135,8 +135,13 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
   function scrollTimelineToBottom(behavior: ScrollBehavior = 'auto') {
     const timeline = timelineRef.current
     if (!timeline) return
-    if (typeof timeline.scrollTo === 'function') timeline.scrollTo({ top: timeline.scrollHeight, behavior: preferredScrollBehavior(behavior) })
+    const resolved = preferredScrollBehavior(behavior)
+    pinnedScrollTopRef.current = resolved === 'auto' ? timeline.scrollHeight : timeline.scrollTop
+    if (resolved === 'auto') timeline.scrollTop = timeline.scrollHeight
+    else if (typeof timeline.scrollTo === 'function') timeline.scrollTo({ top: timeline.scrollHeight, behavior: resolved })
     else timeline.scrollTop = timeline.scrollHeight
+    if (resolved === 'auto') pinnedScrollTopRef.current = timeline.scrollTop
+    timelineListRef.current?.scrollToLatest?.(resolved)
   }
 
   function jumpToLatest() {
@@ -159,13 +164,13 @@ export function useTimelineScroll(app: ReturnType<typeof useInboxState>) {
       if (selectedRoomRef.current) setOpenThread({ roomID: selectedRoomRef.current, rootID: threadReply.threadRootId })
       return
     }
+    stickToBottomRef.current = false
     const target = Array.from(timeline.querySelectorAll<HTMLElement>('[data-event-id]'))
       .find((element) => element.dataset.eventId === eventID)
-    stickToBottomRef.current = false
-    if (!target) {
-      timelineListRef.current?.focusMessage(eventID)
-      return
+    if (!target || timelineListRef.current?.virtualized) {
+      if (timelineListRef.current?.focusMessage(eventID)) return
     }
+    if (!target) return
     target.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: 'center' })
     target.focus({ preventScroll: true })
   }, [messagesRef, selectedRoomRef, setOpenThread, stickToBottomRef, timelineListRef, timelineRef])

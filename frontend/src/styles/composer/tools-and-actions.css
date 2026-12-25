@@ -82,7 +82,7 @@
   padding: 0 10px;
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--tool-ai) 22%, var(--line));
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   color: var(--tool-ai);
   background: color-mix(in srgb, var(--tool-ai) 8%, transparent);
   font-size: 0.75rem;
@@ -111,7 +111,7 @@
 }
 
 .composer-ai-menu .action-menu[role='menu'] {
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   box-shadow: var(--shadow-menu);
 }
 
@@ -142,7 +142,7 @@
   min-height: 32px;
   padding: 0 6px;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   background: transparent;
   color: var(--tool-color, var(--muted));
   font: inherit;
@@ -192,7 +192,7 @@
   gap: 2px;
   padding: 4px 6px;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   background: color-mix(in srgb, var(--canvas-warm) 80%, transparent);
   --tool-color: var(--tool-format);
   animation: surface-enter var(--motion-fast) var(--ease-out) both;
@@ -239,7 +239,7 @@
   width: 100%;
   max-width: 320px;
   aspect-ratio: 4 / 3;
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   background: var(--surface-shade);
   object-fit: cover;
 }
@@ -293,9 +293,9 @@
   gap: 9px;
   min-width: 0;
   padding: 8px;
-  border: 1px solid var(--line);
+  border: var(--bd-line);
   border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   color: var(--ink);
   background: var(--canvas-warm);
   border-color: var(--line);
@@ -305,7 +305,7 @@
   color: var(--muted);
   background: transparent;
   border-color: transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   box-shadow: none;
   transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast);
 }

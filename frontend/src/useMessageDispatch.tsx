@@ -8,9 +8,17 @@ export function useMessageDispatch(app: ReturnType<typeof useSessionActions>) {
   const { activeAccountID, busy, editTarget, forwardBusy, forwardTargetRoomID, forwardingMessage, mediaApproval, preferences, preferencesRef, rooms, roomsRef, selectedRoomID, setAutoPlayNextMessageId, setBusy, setError, setForwardBusy, setForwardError, setForwardingMessage, setHistoryRevision, setMediaApproval, setSnapshot, snapshot, stagedAttachments, visibleMessages } = app
 
   async function dispatchMessage(message: OutgoingMessage) {
-    if (message.replyTo) await AppService.SendReply(message.roomID, message.text, message.replyTo.id)
-    else if (message.mentionUserIDs.length > 0) await AppService.SendMessageWithMentions(message.roomID, message.text, message.mentionUserIDs)
-    else await AppService.SendMessage(message.roomID, message.text)
+    if (message.replyTo) {
+      if (message.mentionUserIDs.length > 0 && typeof AppService.SendReplyWithMentions === 'function') {
+        await AppService.SendReplyWithMentions(message.roomID, message.text, message.replyTo.id, message.mentionUserIDs)
+      } else {
+        await AppService.SendReply(message.roomID, message.text, message.replyTo.id)
+      }
+    } else if (message.mentionUserIDs.length > 0) {
+      await AppService.SendMessageWithMentions(message.roomID, message.text, message.mentionUserIDs)
+    } else {
+      await AppService.SendMessage(message.roomID, message.text)
+    }
     const soundEffects = preferenceString(preferencesRef.current, 'sounds.effects', 'Off')
     if (soundEffects === 'Sent messages' || soundEffects === 'Incoming and sent messages') {
       playNotificationSound(preferenceNumber(preferencesRef.current, 'notifications.volume', 50), 'Soft')

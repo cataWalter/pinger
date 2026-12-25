@@ -61,7 +61,7 @@
   overflow-x: auto;
   margin-top: 8px;
   padding: 0 22px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bd-line);
   scrollbar-width: thin;
 }
 
@@ -95,7 +95,7 @@
 .settings-tabs button:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .settings-tabs button.is-active {
@@ -152,8 +152,8 @@
   padding: 18px 20px 16px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
 }
 
 .settings-section h3 {
@@ -202,7 +202,7 @@
 .settings-advanced>summary:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .settings-advanced>summary>span {
@@ -225,8 +225,8 @@
 .settings-content>.settings-advanced {
   padding: 0 20px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
 }
 
 .settings-content>.settings-advanced>summary {

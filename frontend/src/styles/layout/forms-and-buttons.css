@@ -26,10 +26,10 @@
   width: min(1140px, 100%);
   max-height: 100%;
   overflow: hidden;
-  color: #f1f6f3;
+  color: var(--media-ink);
   background: var(--media-surface);
   border: 1px solid var(--media-border);
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   box-shadow: var(--shadow-lg);
 }
 
@@ -38,7 +38,7 @@
   margin: 6px 0;
   background: var(--code-bg);
   border: 1px solid var(--code-border);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
@@ -49,13 +49,13 @@
   gap: 5px;
   min-height: 24px;
   padding: 0 6px;
-  color: var(--code-button-ink);
+  color: var(--code-muted);
   background: transparent;
-  border: 1px solid var(--code-button-border);
+  border: 1px solid var(--code-border);
   font-size: 0.5625rem;
   cursor: pointer;
-  border-radius: var(--radius-md);
-  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+  border-radius: 8px;
+  transition: var(--tx-ui);
 }
 
 .code-copy:hover {
@@ -70,21 +70,21 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: var(--media-backdrop);
+  background: rgba(6, 11, 9, 0.88);
   animation: screen-enter var(--motion-fast) ease-out both;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
 .toast {
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(12px);
-  animation: toast-enter var(--motion-deliberate) var(--ease-out) both;
+  animation: toast-enter 280ms var(--ease-out) both;
 }
 
 .toast button {
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   font-weight: 700;
 }
 
@@ -94,13 +94,12 @@
   inset: 12px;
   display: none;
   place-items: center;
-  border: 2px dashed var(--green);
+  border: 2px dashed var(--accent);
   pointer-events: none;
   backdrop-filter: blur(4px);
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
   color: var(--accent);
   background: color-mix(in srgb, var(--paper) 96%, transparent);
-  border-color: var(--accent);
 }
 
 .dialog-presence {
@@ -125,7 +124,7 @@
   color: var(--sidebar-ink);
   background: color-mix(in srgb, var(--signal) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   font-size: 0.75rem;
   line-height: 1.35;
   animation: connection-banner-enter var(--motion-standard) var(--ease-out) both;
@@ -137,6 +136,7 @@
 
 ::view-transition-old(root), ::view-transition-new(root) {
   animation-duration: var(--motion-surface);
+  animation-timing-function: var(--ease-out);
 }
 
 .room-muted-mark {
@@ -157,11 +157,11 @@
   cursor: pointer;
   border: 1px solid var(--line-soft);
   background: var(--paper);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   padding: 7px 14px;
   font-weight: 600;
   box-shadow: var(--shadow-xs);
-  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+  transition: var(--tx-ui);
 }
 
 .load-older:hover:not(:disabled) {
@@ -199,7 +199,7 @@
   inset: 0;
   content: '';
   pointer-events: none;
-  background: var(--auth-vignette);
+  background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.32));
 }
 
 .primary-button, .send-button {
@@ -217,12 +217,18 @@
   display: inline-block;
   margin-left: 6px;
   padding: 0 6px;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   font-size: 0.625rem;
   line-height: 16px;
   vertical-align: middle;
   background: hsl(var(--network-hue) 60% 88%);
   color: hsl(var(--network-hue) 55% 26%);
+}
+
+.app-shell[data-theme-mode='dark'] .room-network {
+  background: hsl(var(--network-hue) 38% 23%);
+  color: hsl(var(--network-hue) 78% 84%);
+  border: 1px solid hsl(var(--network-hue) 40% 35%);
 }
 
 .icon-button:hover:not(:disabled) {
@@ -243,14 +249,13 @@
   gap: 12px;
   max-width: calc(100% - 32px);
   padding: 14px 18px;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-drop);
+  border: var(--bd-line);
+  box-shadow: 0 8px 28px rgba(20, 58, 50, 0.12);
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink);
   background: var(--paper);
-  border-color: var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .ai-prompt-group {
@@ -266,5 +271,5 @@
 .ai-prompt-card {
   background: var(--canvas-warm);
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }

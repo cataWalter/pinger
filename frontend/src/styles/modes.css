@@ -1,13 +1,38 @@
-.app-shell[data-wallpaper='meadow'] .timeline {
-  background-image: var(--wallpaper-meadow);
+.app-shell[data-wallpaper]:not([data-wallpaper='none']) .timeline {
+  background-image:
+    radial-gradient(ellipse at 14% 18%, rgb(var(--wp-1) / var(--wp-alpha, 0.16)), transparent 54%),
+    radial-gradient(ellipse at 86% 82%, rgb(var(--wp-2) / var(--wp-alpha, 0.14)), transparent 54%),
+    radial-gradient(ellipse at 52% 48%, rgb(var(--wp-3) / 0.08), transparent 62%);
 }
 
-.app-shell[data-wallpaper='tide'] .timeline {
-  background-image: var(--wallpaper-tide);
+[data-wallpaper='meadow'] {
+  --wp-1: 72 158 102;
+  --wp-2: 184 166 78;
+  --wp-3: 82 162 118;
 }
 
-.app-shell[data-wallpaper='rose'] .timeline {
-  background-image: var(--wallpaper-rose);
+[data-wallpaper='tide'] {
+  --wp-1: 42 152 184;
+  --wp-2: 86 172 168;
+  --wp-3: 56 126 196;
+}
+
+[data-wallpaper='rose'] {
+  --wp-1: 198 82 124;
+  --wp-2: 204 138 78;
+  --wp-3: 164 84 144;
+}
+
+[data-wallpaper='aurora'] {
+  --wp-1: 44 196 154;
+  --wp-2: 86 128 232;
+  --wp-3: 176 88 224;
+}
+
+[data-wallpaper='dusk'] {
+  --wp-1: 218 130 66;
+  --wp-2: 96 112 208;
+  --wp-3: 176 90 146;
 }
 
 .app-shell[data-content-blur='true'] :is(
@@ -102,7 +127,7 @@
 }
 
 :root[data-low-spec='true'] :is(.room-avatar, .message-sender-avatar):not(.room-avatar-ai) {
-  background: hsl(var(--avatar-hue, 150) 32% 85%) !important;
+  background: hsl(var(--avatar-hue, 150) var(--avatar-sat, 32%) var(--avatar-bg-start, 85%)) !important;
 }
 
 :root[data-low-spec='true'] :is(.conversation-header, .media-placeholder-card, .media-frame.is-image:not(.is-loaded), .media-video-poster, .media-video-poster-scrim) {

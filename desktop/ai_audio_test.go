@@ -3,6 +3,7 @@ package desktop
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -20,8 +21,8 @@ func TestAIAudioTranscriptionSendsAudioAndReturnsTranscript(t *testing.T) {
 			t.Errorf("parse multipart form: %v", err)
 			return
 		}
-		if r.FormValue("model") != "whisper-small" || r.FormValue("response_format") != "json" {
-			t.Errorf("form fields = model %q, response_format %q", r.FormValue("model"), r.FormValue("response_format"))
+		if r.FormValue("model") != "whisper-small" || r.FormValue("response_format") != "json" || r.FormValue("language") != "tr" || r.FormValue("temperature") != "0.1" {
+			t.Errorf("form fields = model %q, response_format %q, language %q, temperature %q", r.FormValue("model"), r.FormValue("response_format"), r.FormValue("language"), r.FormValue("temperature"))
 		}
 		file, header, err := r.FormFile("file")
 		if err != nil {
@@ -43,7 +44,7 @@ func TestAIAudioTranscriptionSendsAudioAndReturnsTranscript(t *testing.T) {
 	}))
 	defer server.Close()
 
-	transcript, err := aiAudioTranscription(context.Background(), server.Client(), server.URL+"/", "whisper-small", "", "voice-note.webm", "audio/webm; codecs=opus", []byte("audio bytes"))
+	transcript, err := aiAudioTranscription(context.Background(), server.Client(), server.URL+"/", "whisper-small", "", "tr", "voice-note.webm", "audio/webm; codecs=opus", []byte("audio bytes"))
 	if err != nil {
 		t.Fatalf("aiAudioTranscription() error = %v", err)
 	}
@@ -53,14 +54,16 @@ func TestAIAudioTranscriptionSendsAudioAndReturnsTranscript(t *testing.T) {
 }
 
 func TestAIAudioTranscriptionRejectsEmptyAudio(t *testing.T) {
-	if _, err := aiAudioTranscription(context.Background(), http.DefaultClient, "http://localhost:8080", "", "", "audio.ogg", "audio/ogg", nil); err == nil {
+	if _, err := aiAudioTranscription(context.Background(), http.DefaultClient, "http://localhost:8080", "", "", "", "audio.ogg", "audio/ogg", nil); err == nil {
 		t.Fatal("aiAudioTranscription() accepted empty audio")
 	}
 }
 
-func TestAIAudioTranscriptionSendsPromptOnlyWhenSet(t *testing.T) {
+func TestAIAudioTranscriptionSendsPromptAndLanguageOnlyWhenSet(t *testing.T) {
 	var prompts []string
+	var languages []string
 	var hasPrompt []bool
+	var hasLanguage []bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseMultipartForm(1 << 20); err != nil {
 			t.Errorf("parse multipart form: %v", err)
@@ -69,21 +72,24 @@ func TestAIAudioTranscriptionSendsPromptOnlyWhenSet(t *testing.T) {
 		_, ok := r.MultipartForm.Value["prompt"]
 		hasPrompt = append(hasPrompt, ok)
 		prompts = append(prompts, r.FormValue("prompt"))
+		_, langOk := r.MultipartForm.Value["language"]
+		hasLanguage = append(hasLanguage, langOk)
+		languages = append(languages, r.FormValue("language"))
 		_, _ = io.WriteString(w, `{"text":"ok"}`)
 	}))
 	defer server.Close()
 
-	const prompt = "Transcribe this audio word for word. The speech is in Italian. Output only the transcript."
-	for _, value := range []string{"", prompt} {
-		if _, err := aiAudioTranscription(context.Background(), server.Client(), server.URL, "", value, "audio.ogg", "audio/ogg", []byte("audio")); err != nil {
+	const prompt = "Transcribe this audio word for word. Most likely language: Italian. Output only the transcript."
+	for _, tc := range []struct{ prompt, language string }{{}, {prompt, "it"}} {
+		if _, err := aiAudioTranscription(context.Background(), server.Client(), server.URL, "", tc.prompt, tc.language, "audio.ogg", "audio/ogg", []byte("audio")); err != nil {
 			t.Fatalf("aiAudioTranscription() error = %v", err)
 		}
 	}
-	if hasPrompt[0] {
-		t.Fatal("empty prompt was sent")
+	if hasPrompt[0] || hasLanguage[0] {
+		t.Fatal("empty prompt or language was sent")
 	}
-	if !hasPrompt[1] || prompts[1] != prompt {
-		t.Fatalf("prompt = %q, want %q", prompts[1], prompt)
+	if !hasPrompt[1] || prompts[1] != prompt || !hasLanguage[1] || languages[1] != "it" {
+		t.Fatalf("prompt = %q (present=%v), language = %q (present=%v)", prompts[1], hasPrompt[1], languages[1], hasLanguage[1])
 	}
 }
 
@@ -92,17 +98,67 @@ func TestAITranscriptionLanguageAndPrompt(t *testing.T) {
 	if got := aiTranscriptionLanguageName(preferences, "it"); got != "Italian" {
 		t.Fatalf("built-in name = %q, want Italian", got)
 	}
+	if got := aiTranscriptionLanguageCode(preferences, "it"); got != "it" {
+		t.Fatalf("built-in code = %q, want it", got)
+	}
 	if got := aiTranscriptionLanguageName(preferences, "pt-BR"); got != "Brazilian Portuguese" {
 		t.Fatalf("custom name = %q, want Brazilian Portuguese", got)
+	}
+	if got := aiTranscriptionLanguageCode(preferences, "pt-BR"); got != "pt" {
+		t.Fatalf("custom code = %q, want pt", got)
 	}
 	if got := aiTranscriptionLanguageName(preferences, "zz-unknown"); got != "" {
 		t.Fatalf("unknown name = %q, want empty", got)
 	}
+	if got := aiTranscriptionLanguageCode(preferences, "zz-unknown"); got != "" {
+		t.Fatalf("unknown code = %q, want empty", got)
+	}
 	if got := aiTranscriptionPrompt(""); got != "" {
 		t.Fatalf("prompt without language = %q, want empty", got)
 	}
-	if got := aiTranscriptionPrompt("Italian"); !strings.Contains(got, "The speech is most probably in Italian, the language of this chat that the user is learning.") {
+	if got := aiTranscriptionPrompt("Italian"); !strings.Contains(got, "Most likely language: Italian.") {
 		t.Fatalf("prompt = %q, want the probable language name", got)
+	}
+}
+
+func TestAIPadShortPCMWAVPadsOnlyShortValidPCM(t *testing.T) {
+	makePCMWAV := func(samples uint32) []byte {
+		dataSize := samples * 2
+		out := make([]byte, 44+dataSize)
+		copy(out[0:4], "RIFF")
+		binary.LittleEndian.PutUint32(out[4:8], 36+dataSize)
+		copy(out[8:12], "WAVE")
+		copy(out[12:16], "fmt ")
+		binary.LittleEndian.PutUint32(out[16:20], 16)
+		binary.LittleEndian.PutUint16(out[20:22], 1)
+		binary.LittleEndian.PutUint16(out[22:24], 1)
+		binary.LittleEndian.PutUint32(out[24:28], 16000)
+		binary.LittleEndian.PutUint32(out[28:32], 32000)
+		binary.LittleEndian.PutUint16(out[32:34], 2)
+		binary.LittleEndian.PutUint16(out[34:36], 16)
+		copy(out[36:40], "data")
+		binary.LittleEndian.PutUint32(out[40:44], dataSize)
+		for i := uint32(0); i < samples; i++ {
+			binary.LittleEndian.PutUint16(out[44+i*2:46+i*2], 0x1234)
+		}
+		return out
+	}
+
+	short := makePCMWAV(8000) // 0.5 s at 16 kHz
+	padded := aiPadShortPCMWAV(short)
+	if len(padded) < 44+48000 {
+		t.Fatalf("padded length = %d, want at least 1.5 s (%d bytes)", len(padded), 44+48000)
+	}
+	if !bytes.Contains(padded, short[44:]) {
+		t.Fatal("padded WAV dropped original audio samples")
+	}
+	if padded[44] != 0 || padded[len(padded)-1] != 0 {
+		t.Fatal("padded WAV is missing leading/trailing silence")
+	}
+
+	long := makePCMWAV(32000) // 2.0 s at 16 kHz
+	if got := aiPadShortPCMWAV(long); !bytes.Equal(got, long) {
+		t.Fatal("2.0 s WAV should not be modified")
 	}
 }
 

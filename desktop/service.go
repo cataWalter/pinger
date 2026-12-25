@@ -194,6 +194,7 @@ type HistoryPage struct {
 type Member struct {
 	ID          string `json:"id"`
 	DisplayName string `json:"displayName"`
+	Avatar      string `json:"avatar,omitempty"`
 }
 
 type Device struct {

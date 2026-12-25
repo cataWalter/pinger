@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react'
 import { Check, RotateCw } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
-import { DEFAULT_ACCENT_NAME, accentPaletteFor, accentPresets, isAccentHex } from './accent'
-import { SYSTEM_THEME_NAME, findThemeByName, themePaletteFor, themes as appearanceThemes } from './themes'
+import { accentPresets, isAccentHex } from './accent'
+import { SYSTEM_THEME_NAME, defaultAccentForTheme, findThemeByName, resolveThemeColors, themeIdForPreference, themePaletteFor, themes as appearanceThemes } from './themes'
 import { chatWallpapers, describeError, preferenceBoolean, preferenceNumber, preferenceString } from './appShared'
 import { diskCacheRestartRequired, lowSpecRestartRequired } from './dom'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
@@ -28,6 +28,8 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
     }
   }
   const theme = preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME)
+  const systemPrefersDark = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  const resolvedThemeID = themeIdForPreference(theme, systemPrefersDark)
   const activeTheme = findThemeByName(theme)
   const themeDescription = activeTheme
     ? `${activeTheme.name} is a ${activeTheme.mode} theme.`
@@ -35,11 +37,10 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
       ? 'System default follows your OS preference.'
       : ''
   const fontSize = preferenceString(preferences, 'appearance.font_size', 'Medium')
-  const accentPreference = preferenceString(preferences, 'appearance.accent_color', DEFAULT_ACCENT_NAME)
-  const activeAccentPalette = accentPaletteFor(accentPreference)
-  const bubbleColor = preferenceString(preferences, 'appearance.bubble_color', activeAccentPalette.base)
+  const accentPreference = preferenceString(preferences, 'appearance.accent_color', '')
+  const explicitBubble = preferenceString(preferences, 'appearance.bubble_color', '')
+  const { accentPalette: activeAccentPalette, bubbleColor: safeBubbleColor, hasCustomColors } = resolveThemeColors(resolvedThemeID, accentPreference, explicitBubble)
   const activeWallpaper = chatWallpapers.find((wallpaper) => wallpaper.name === preferenceString(preferences, 'appearance.chat_wallpaper', 'None')) ?? chatWallpapers[0]
-  const safeBubbleColor = /^#[0-9a-fA-F]{6}$/.test(bubbleColor) ? bubbleColor : activeAccentPalette.base
 
   return (
     <SettingsSection title="Appearance">
@@ -53,11 +54,28 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
         <div className="theme-previews" role="group" aria-label="Theme previews">
           {appearanceThemes.map((entry) => {
             const palette = themePaletteFor(entry.id)
+            const entryAccent = defaultAccentForTheme(entry.id)
+            const entryBubble = entry.id === 'light' || entry.id === 'dark' ? entryAccent.base : entry.bubbleColor
             return <button key={entry.id} className={`theme-preview${theme === entry.name ? ' is-selected' : ''}`} type="button" aria-label={`${entry.name} theme`} aria-pressed={theme === entry.name} onClick={() => onPreferenceChange('appearance.theme', entry.name)}>
-              <span className="theme-preview-art" aria-hidden="true" style={{ '--preview-canvas': palette.canvas, '--preview-sidebar': palette.sidebar, '--preview-surface': palette.surface, '--preview-border': palette.border, '--preview-bubble': entry.bubbleColor } as CSSProperties}>
-                <span className="theme-preview-sidebar" /><span className="theme-preview-conversation" />
+              <span className="theme-preview-art" aria-hidden="true" style={{
+                '--p-bg': palette.canvas,
+                '--p-sb': palette.sidebar,
+                '--p-si': palette.sidebarText,
+                '--p-sf': palette.surface,
+                '--p-bd': palette.border,
+                '--p-ac': entryAccent.bright,
+                '--p-sg': palette.signal,
+                '--p-bb': entryBubble,
+              } as CSSProperties}>
+                <span className="theme-preview-sidebar" />
+                <span className="theme-preview-conversation">
+                  <span className="theme-preview-composer" />
+                </span>
               </span>
-              <span>{entry.name}</span>
+              <span className="theme-preview-label">
+                <span>{entry.name}</span>
+                <small className="theme-preview-mode">{entry.mode}</small>
+              </span>
             </button>
           })}
         </div>
@@ -87,9 +105,23 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
             </label>
           </div>
         </SettingRow>
+        {hasCustomColors && (
+          <SettingRow label="Theme colors" hint="Restore this theme's default accent and message bubble." interactive={false}>
+            <button
+              className="settings-command"
+              type="button"
+              onClick={() => {
+                if (accentPreference) void onPreferenceChange('appearance.accent_color', '')
+                if (explicitBubble) void onPreferenceChange('appearance.bubble_color', '')
+              }}
+            >
+              Use theme colors
+            </button>
+          </SettingRow>
+        )}
         <SettingRow label="Chat wallpaper" hint="Add a subtle background to conversations." className="accent-setting-row" interactive={false}>
           <div className="wallpaper-picker" role="group" aria-label="Chat wallpaper">
-            {chatWallpapers.map((wallpaper) => <button key={wallpaper.name} className="wallpaper-swatch" type="button" aria-label={`${wallpaper.name} wallpaper`} aria-pressed={activeWallpaper.name === wallpaper.name} title={wallpaper.name} style={{ '--wallpaper-swatch': wallpaper.swatch } as CSSProperties} onClick={() => onPreferenceChange('appearance.chat_wallpaper', wallpaper.name)}>
+            {chatWallpapers.map((wallpaper) => <button key={wallpaper.name} className="wallpaper-swatch" data-wallpaper={wallpaper.name.toLowerCase()} type="button" aria-label={`${wallpaper.name} wallpaper`} aria-pressed={activeWallpaper.name === wallpaper.name} title={wallpaper.name} onClick={() => onPreferenceChange('appearance.chat_wallpaper', wallpaper.name)}>
               {activeWallpaper.name === wallpaper.name && <Check size={13} />}
             </button>)}
           </div>

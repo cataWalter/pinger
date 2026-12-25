@@ -19,9 +19,9 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  color: var(--accent);
-  background: var(--signal-soft);
-  border-radius: var(--radius-xs);
+  color: var(--accent-text);
+  background: var(--surface-selected);
+  border-radius: 4px;
 }
 
 .composer-context.is-editing .composer-context-icon {
@@ -52,10 +52,10 @@
 
 .composer-context-link {
   padding: 5px 7px;
-  color: var(--accent);
+  color: var(--accent-text);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   font-size: 0.625rem;
   font-weight: 600;
   white-space: nowrap;
@@ -63,7 +63,7 @@
 }
 
 .composer-context-link:hover {
-  background: var(--signal-soft);
+  background: var(--surface-selected);
 }
 
 @media (max-width: 760px) {
@@ -92,10 +92,10 @@
   gap: 5px;
   min-height: 26px;
   padding: 0 8px;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: var(--bd-line);
+  border-radius: 8px;
   font-size: 0.6875rem;
   font-weight: 600;
   white-space: nowrap;
@@ -125,16 +125,16 @@
   margin: 0 0 8px;
   padding: 10px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-subtle);
+  border: var(--bd-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(20, 40, 30, 0.06);
 }
 
 .suggested-replies-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.75rem;
   font-weight: 650;
 }
@@ -174,9 +174,9 @@
 }
 
 .suggested-replies-actions .composer-assist-button:last-child:hover:not(:disabled), .suggested-replies-actions .composer-assist-button:last-child:focus-visible {
-  color: var(--paper);
-  background: var(--ink-soft);
-  border-color: var(--ink-soft);
+  color: var(--on-accent);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .suggested-replies-header-actions {
@@ -188,7 +188,7 @@
 .suggested-replies .icon-button {
   width: 26px;
   height: 26px;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .suggested-replies-goal {

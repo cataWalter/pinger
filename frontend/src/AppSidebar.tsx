@@ -317,6 +317,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
               lastMessageByMe={isLastMessageByCurrentUser(room)}
               use24Hour={preferenceBoolean(preferences, 'appearance.time_24_hour')}
               showNetwork={preferenceBoolean(preferences, 'sidebar.network_icons')}
+              showPreviews={preferenceBoolean(preferences, 'sidebar.show_previews', true)}
               showUnreadCounts={preferenceBoolean(preferences, 'sidebar.show_unread_counts', true)}
               aiIcon={localAIIconByRoomID.get(room.id)}
               actionsRef={roomButtonActionsRef}

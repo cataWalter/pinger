@@ -14,7 +14,7 @@
   padding: 12px;
   color: var(--ink);
   background: var(--canvas-warm);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   font-size: 0.75rem;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -34,8 +34,8 @@
   padding: 0 10px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   font: inherit;
 }
 
@@ -44,7 +44,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
-  border-top: 1px solid var(--line);
+  border-top: var(--bd-line);
 }
 
 .forward-message-actions button {
@@ -56,8 +56,8 @@
   padding: 0 12px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   font: inherit;
   cursor: pointer;
 }
@@ -117,8 +117,8 @@
   place-items: center;
   background: var(--media-surface);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-photo-viewer);
+  border-radius: 6px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
 }
 
 .profile-photo-viewer-close {
@@ -127,13 +127,13 @@
   top: 10px;
   right: 10px;
   color: var(--media-ink-strong);
-  background: var(--media-close-bg);
+  background: rgba(0, 0, 0, 0.55);
   border-color: rgba(255, 255, 255, 0.3);
 }
 
 .profile-photo-viewer-close:hover {
   color: var(--media-ink-strong);
-  background: var(--media-close-hover);
+  background: rgba(0, 0, 0, 0.8);
 }
 
 .profile-photo-viewer-image {
@@ -204,8 +204,8 @@
   padding: 0 10px;
   color: var(--ink-soft);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   font-size: 0.625rem;
   cursor: pointer;
 }
@@ -244,8 +244,8 @@
   width: 100%;
   max-height: 360px;
   object-fit: contain;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
 }
 
 .generated-image-preview figcaption {

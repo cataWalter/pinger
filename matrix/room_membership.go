@@ -2,8 +2,11 @@ package matrix
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"go.mau.fi/gomuks/pkg/hicli"
 	"go.mau.fi/gomuks/pkg/hicli/database"
+	"log"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 	"sort"
@@ -112,10 +115,23 @@ func (c *Client) AcceptInvite(ctx context.Context, roomID string) (string, error
 		return "", err
 	}
 	defer finish()
+	var dmUserID id.UserID
+	if c.engine != nil && c.engine.DB != nil && c.engine.Account != nil {
+		if invite, inviteErr := c.engine.DB.InvitedRoom.Get(ctx, matrixRoomID); inviteErr != nil {
+			log.Printf("read Matrix invite %s before accepting: %v", matrixRoomID, inviteErr)
+		} else {
+			dmUserID = invite.GetDMUserID(c.engine.Account.UserID)
+		}
+	}
 	if _, err = c.engine.Client.JoinRoom(ctx, matrixRoomID.String(), nil); err != nil {
 		return "", fmt.Errorf("accept invitation: %w", err)
 	}
-	c.markJoined(matrixRoomID.String(), Room{})
+	if dmUserID != "" {
+		if convertErr := c.engine.ConvertToDM(ctx, matrixRoomID, dmUserID); convertErr != nil && !errors.Is(convertErr, hicli.ErrMDirectNoOp) {
+			log.Printf("mark accepted Matrix invite %s as direct chat: %v", matrixRoomID, convertErr)
+		}
+	}
+	c.markJoined(matrixRoomID.String(), Room{Direct: dmUserID != ""})
 	return matrixRoomID.String(), nil
 }
 

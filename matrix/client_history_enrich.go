@@ -145,10 +145,11 @@ func isOwnMessageForRoom(message Message, ownUserID string, room *database.Room)
 		return true
 	}
 	bridge := bridgeLabel(room)
-	if message.Sender == "" || room == nil || room.DMUserID == nil || bridge == "" || bridge == "BR" {
+	dmUserID := roomDMUserID(room)
+	if message.Sender == "" || dmUserID == "" || bridge == "" || bridge == "BR" {
 		return false
 	}
-	return message.Sender != room.DMUserID.String()
+	return message.Sender != dmUserID.String()
 }
 
 func (c *Client) enrichOwnMessage(ctx context.Context, roomID string, message Message) Message {

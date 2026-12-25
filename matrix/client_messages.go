@@ -22,12 +22,19 @@ func roomDisplayName(room *database.Room) string {
 // gomuks does not expose bridge protocol directly, so this uses the DM user,
 // alias, name, topic, and member heroes as a best-effort label (WhatsApp/Telegram/Signal/...).
 func bridgeLabel(room *database.Room) string {
+	return bridgeLabelWithState(room, nil)
+}
+
+func bridgeLabelWithState(room *database.Room, state *roomClassificationState) string {
 	if room == nil {
 		return ""
 	}
-	candidates := make([]string, 0, 4)
-	if room.DMUserID != nil {
-		candidates = append(candidates, strings.ToLower(room.DMUserID.String()))
+	candidates := make([]string, 0, 6)
+	if state != nil {
+		candidates = append(candidates, state.bridgeProtocols...)
+	}
+	if dmUserID := roomDMUserID(room); dmUserID != "" {
+		candidates = append(candidates, strings.ToLower(dmUserID.String()))
 	}
 	if room.CanonicalAlias != nil {
 		candidates = append(candidates, strings.ToLower(room.CanonicalAlias.String()))
@@ -64,7 +71,10 @@ func bridgeLabel(room *database.Room) string {
 			return "SMS"
 		}
 	}
-	if room.DMUserID != nil && !strings.Contains(strings.ToLower(room.ID.String()), "matrix") {
+	if state != nil && state.hasBridgeEvent {
+		return "BR"
+	}
+	if roomDMUserID(room) != "" && !strings.Contains(strings.ToLower(room.ID.String()), "matrix") {
 		return "BR"
 	}
 	return ""

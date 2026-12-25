@@ -50,6 +50,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   const [viewerStartTime, setViewerStartTime] = useState(0)
   const videoRef = useRef<HTMLVideoElement>(null)
   const [imageLoaded, setImageLoaded] = useState(false)
+  const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
   const [nearViewport, setNearViewport] = useState(false)
   const [previewRetries, setPreviewRetries] = useState(0)
   const [previewReload, setPreviewReload] = useState(0)
@@ -81,6 +82,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   useLayoutEffect(() => {
     sourceRef.current = ''
     setSource('')
+    setNaturalSize(null)
     setImageLoaded(false)
     setError('')
     window.clearTimeout(previewTimerRef.current)
@@ -121,7 +123,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     setPreviewRetrying(false)
     setPreviewFailed(false)
   }, [isImage, manualImage, nearViewport, source, viewerOpen])
-  const imageAspectRatio = clampedAspectRatio(message.mediaWidth, message.mediaHeight)
+  const imageAspectRatio = clampedAspectRatio(message.mediaWidth || naturalSize?.width || 0, message.mediaHeight || naturalSize?.height || 0)
   const videoAspectRatio = clampedAspectRatio(message.mediaWidth, message.mediaHeight, '16 / 9')
   const videoDurationLabel = message.mediaDurationMs > 0 ? formatAudioTime(Math.floor(message.mediaDurationMs / 1000)) : ''
 
@@ -316,7 +318,11 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
         {previewRetrying && <div className="media-status-card" role="status"><span className="loading-mark" />Retrying image…</div>}
         {previewFailed && <button className="media-load media-retry-card" type="button" onClick={retryPreview}><RotateCcw size={15} />Retry image</button>}
         {!previewRetrying && !previewFailed && <button className="media-preview-button" type="button" aria-label={`Open ${filename}`} title="Open image" onClick={() => void openImage()}>
-          <img className="media-preview" src={previewSrc} alt={filename} onLoad={() => setImageLoaded(true)} onError={handlePreviewError} />
+          <img className="media-preview" src={previewSrc} alt={filename} onLoad={(event) => {
+            const img = event.currentTarget
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
+            setImageLoaded(true)
+          }} onError={handlePreviewError} />
         </button>}
         <div className={`media-toolbar${savedPath ? ' has-status' : ''}`}>
           <button className="media-download" type="button" title="Download image" aria-label={`Download ${filename}`} onClick={() => void downloadFile()}><Download size={13} />Save</button>

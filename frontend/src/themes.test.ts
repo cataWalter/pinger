@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { SYSTEM_THEME_NAME, defaultBubbleColorForTheme, findThemeByName, themeCssVariables, themeIdForPreference, themeModeForPreference, themePaletteFor, themes } from './themes'
+import { SYSTEM_THEME_NAME, defaultAccentForTheme, defaultBubbleColorForTheme, findThemeByName, resolveThemeColors, themeCssVariables, themeIdForPreference, themeModeForPreference, themePaletteFor, themes } from './themes'
 import { accentPaletteFor, contrastRatio } from './accent'
 
 describe('themes', () => {
-  it('provides readable surfaces and custom accent roles in every theme', () => {
+  it('provides readable surfaces, syntax blocks, and custom accent roles in every theme', () => {
     for (const theme of themes) {
       const palette = themePaletteFor(theme.id)
+      const defaultAccent = defaultAccentForTheme(theme.id)
       expect(contrastRatio(palette.text, palette.surface), theme.name).toBeGreaterThanOrEqual(4.5)
       expect(contrastRatio(palette.sidebarText, palette.sidebar), theme.name).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(defaultAccent.base, theme.mode === 'dark' ? '#ffffff' : defaultAccent.base)).toBeGreaterThanOrEqual(1)
+      expect(contrastRatio(themeCssVariables(theme.id, defaultAccent, theme.bubbleColor)['--on-bubble'], theme.bubbleColor), `${theme.name} default bubble`).toBeGreaterThanOrEqual(4.5)
       for (const color of ['#000000', '#ffffff', '#ff0000', '#00ff00', '#00ffff', '#ff00ff']) {
         const variables = themeCssVariables(theme.id, accentPaletteFor(color), color)
         expect(contrastRatio(variables['--accent-text'], palette.surface), `${theme.name} ${color}`).toBeGreaterThanOrEqual(4.5)
@@ -19,6 +22,17 @@ describe('themes', () => {
         expect(contrastRatio(variables['--sidebar-muted'], variables['--sidebar-active'])).toBeGreaterThanOrEqual(4.5)
         expect(contrastRatio(variables['--control-border'], palette.panel)).toBeGreaterThanOrEqual(3)
         expect(contrastRatio(variables['--on-signal'], variables['--signal'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--ink'], variables['--header-bg'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--notice-ink'], variables['--forest-deep'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--notice-action-ink'], variables['--forest-deep'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--avatar-room-ink'], variables['--avatar-room-bg'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--tool-format'], palette.surface)).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--tool-ai'], palette.surface)).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--code-ink'], variables['--code-bg'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--code-muted'], variables['--code-toolbar-bg'])).toBeGreaterThanOrEqual(4.5)
+        for (const hljsToken of ['--hljs-comment', '--hljs-keyword', '--hljs-string', '--hljs-number', '--hljs-title', '--hljs-built-in', '--hljs-attr']) {
+          expect(contrastRatio(variables[hljsToken], variables['--code-bg']), `${theme.name} ${hljsToken}`).toBeGreaterThanOrEqual(4.5)
+        }
       }
     }
   })
@@ -47,9 +61,11 @@ describe('themes', () => {
     expect(themeModeForPreference(SYSTEM_THEME_NAME, false)).toBe('light')
     expect(themeIdForPreference('Something else', true)).toBe('something-else')
     expect(defaultBubbleColorForTheme('something-else')).toBe('#236b52')
+    expect(defaultAccentForTheme('light').name).toBe('Ocean')
+    expect(defaultAccentForTheme('something-else').name).toBe('Ocean')
   })
 
-  it('resolves modes and bubble colors per theme', () => {
+  it('resolves modes, accents, and bubble colors per theme', () => {
     expect(findThemeByName('oled black')?.mode).toBe('dark')
     expect(findThemeByName('neon')?.mode).toBe('dark')
     expect(findThemeByName('vs code')?.id).toBe('vs-code')
@@ -59,9 +75,14 @@ describe('themes', () => {
     expect(defaultBubbleColorForTheme('bosco')).toBe('#276d4b')
     expect(defaultBubbleColorForTheme('rosa')).toBe('#ad3f60')
     expect(defaultBubbleColorForTheme('midnight')).toBe('#3e6fc2')
-    expect(defaultBubbleColorForTheme('solarized')).toBe('#268bd2')
-    expect(defaultBubbleColorForTheme('neon')).toBe('#ff00ff')
+    expect(defaultBubbleColorForTheme('solarized')).toBe('#1c6ea8')
+    expect(defaultBubbleColorForTheme('neon')).toBe('#b018c7')
     expect(defaultBubbleColorForTheme('vs-code')).toBe('#264f78')
+    expect(defaultAccentForTheme('bosco').name).toBe('Forest')
+    expect(defaultAccentForTheme('rosa').name).toBe('Rose')
+    expect(defaultAccentForTheme('neon').name).toBe('Neon')
+    expect(defaultAccentForTheme('dracula').base).toBe('#7e5fd4')
+    expect(defaultAccentForTheme('vs-code').base).toBe('#0078d4')
   })
 
   it('derives dialog scrims from the theme mode', () => {
@@ -69,5 +90,26 @@ describe('themes', () => {
       const scrim = themeCssVariables(theme.id, accentPaletteFor('#236b52'), '#236b52')['--scrim']
       expect(scrim.startsWith(theme.mode === 'dark' ? 'rgba(0, 0, 0,' : 'rgba(11, 24, 18,'), theme.name).toBe(true)
     }
+  })
+
+  it('uses each theme signature accent and bubble unless overridden', () => {
+    const lightDefault = resolveThemeColors('light', '', '')
+    expect(lightDefault.accentPalette.name).toBe('Ocean')
+    expect(lightDefault.bubbleColor).toBe('#28718f')
+    expect(lightDefault.hasCustomColors).toBe(false)
+
+    const draculaDefault = resolveThemeColors('dracula', '', '')
+    expect(draculaDefault.accentPalette.base).toBe('#7e5fd4')
+    expect(draculaDefault.bubbleColor).toBe('#7154c4')
+    expect(draculaDefault.hasCustomColors).toBe(false)
+
+    const draculaRose = resolveThemeColors('dracula', 'Rose', '')
+    expect(draculaRose.accentPalette.name).toBe('Rose')
+    expect(draculaRose.bubbleColor).toBe('#a74761')
+    expect(draculaRose.hasCustomColors).toBe(true)
+
+    const customBubble = resolveThemeColors('dracula', 'Rose', '#123456')
+    expect(customBubble.bubbleColor).toBe('#123456')
+    expect(customBubble.hasCustomColors).toBe(true)
   })
 })

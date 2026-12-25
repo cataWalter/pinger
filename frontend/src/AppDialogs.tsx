@@ -161,6 +161,9 @@ export const AppDialogs = memo(function AppDialogs() {
       revision={historyRevision}
       currentUserID={snapshot?.profile.userId ?? ''}
       preferences={preferences}
+      members={activeThread.roomID === selectedRoomID ? roomMembers : []}
+      membersLoading={activeThread.roomID === selectedRoomID ? roomMembersLoading : false}
+      isDirectRoom={Boolean(rooms.find((room) => room.id === activeThread.roomID)?.direct)}
       onClose={() => setOpenThread(null)}
     />}
     <DialogPresence open={mediaGalleryOpen && !!selectedRoom}>

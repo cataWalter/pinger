@@ -8,8 +8,8 @@
   min-height: 72px;
   padding: 14px 24px;
   color: var(--ink);
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  background: var(--header-bg, var(--paper));
+  border-bottom: var(--bd-line);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
   backdrop-filter: none;
 }
@@ -24,7 +24,6 @@
   padding: 10px 14px;
   font-size: 0.875rem;
   line-height: 1.6;
-  letter-spacing: 0;
 }
 
 .timeline .message-row.is-grouped {
@@ -54,9 +53,9 @@
   transition: box-shadow var(--motion-standard) var(--ease-out);
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: none;
+  border: var(--bd-line);
+  border-radius: 8px;
+  box-shadow: var(--shadow-xs);
   overflow-wrap: anywhere;
 }
 
@@ -64,7 +63,8 @@
   color: var(--on-bubble);
   background: var(--own-bubble);
   border-color: var(--own-bubble);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
+  box-shadow: var(--bubble-highlight, none);
 }
 
 .message-body a {
@@ -76,6 +76,19 @@
 .message-row.is-own .message-body a {
   text-decoration-color: color-mix(in srgb, var(--on-bubble) 70%, transparent);
   color: inherit;
+}
+
+.message-body a.matrix-pill {
+  text-decoration: none;
+}
+
+.message-body a.matrix-pill:hover {
+  text-decoration: underline;
+}
+
+.message-row.is-own .message-body a.matrix-pill {
+  background: color-mix(in srgb, var(--on-bubble) 20%, transparent);
+  color: var(--on-bubble);
 }
 
 :is(.message-meta, .day-divider) {
@@ -110,7 +123,7 @@
   color: var(--ink);
   background: var(--canvas-warm);
   border-left: 3px solid var(--accent-text);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 :is(.reply-preview-sender, .reply-preview-text) {
@@ -167,8 +180,8 @@
   min-width: 0;
   min-height: 34px;
   padding: 6px 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border: var(--bd-line);
+  border-radius: 4px;
   color: var(--ink);
   background: var(--paper);
   font: inherit;
@@ -215,7 +228,6 @@
 
 .conversation-title h2 {
   font: 600 17px / 1.3 var(--font-display);
-  letter-spacing: 0;
 }
 
 .conversation-title>span {
@@ -234,7 +246,7 @@
   color: var(--muted);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   box-shadow: none;
   transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }

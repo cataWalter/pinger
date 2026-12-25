@@ -47,7 +47,7 @@
   flex: 1 1 0;
   min-width: 1px;
   max-width: 3px;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   background: var(--faint);
   transition: background-color var(--motion-fast) linear, height var(--motion-fast) var(--ease-out);
 }
@@ -70,8 +70,8 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border: var(--bd-line);
+  border-radius: 999px;
   cursor: pointer;
 }
 
@@ -81,7 +81,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  background: var(--media-toolbar-bg);
+  background: rgba(20, 29, 24, 0.88);
   border-bottom: 1px solid var(--media-border-subtle);
 }
 
@@ -106,7 +106,7 @@
   width: 30px;
   height: 30px;
   color: var(--media-ink-muted);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
 }
 
 .media-viewer-toolbar .icon-button:hover:not(:disabled) {
@@ -128,9 +128,9 @@
   font-size: 0.6875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  background: var(--media-glass);
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--media-border);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   cursor: pointer;
 }
 
@@ -138,7 +138,7 @@
   color: var(--media-ink);
   background: var(--media-border-subtle);
   border-color: rgba(255, 255, 255, 0.18);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
 }
 
 .media-viewer-zoom:hover {
@@ -153,9 +153,9 @@
 
 .media-viewer-feedback {
   padding: 6px 14px;
-  color: var(--media-ink-soft);
+  color: #bfd1c5;
   font-size: 0.6875rem;
-  background: var(--media-glass-subtle);
+  background: rgba(255, 255, 255, 0.04);
   overflow-wrap: anywhere;
 }
 
@@ -165,7 +165,7 @@
   overflow: hidden;
   place-items: center;
   padding: 12px;
-  background: #0a0f0c;
+  background: var(--media-stage-bg);
 }
 
 .media-viewer-image-wrap.is-zoomed {
@@ -209,8 +209,8 @@
   padding: 5px;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   box-shadow: var(--shadow-popover);
 }
 
@@ -236,7 +236,7 @@
   color: var(--ink);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   cursor: pointer;
 }
 

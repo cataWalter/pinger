@@ -1,6 +1,6 @@
 .mention-menu {
   position: absolute;
-  z-index: 5;
+  z-index: var(--z-notice);
   bottom: calc(100% + 8px);
   left: 8px;
   display: grid;
@@ -9,9 +9,19 @@
   overflow: auto;
   padding: 4px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   box-shadow: var(--shadow-popover);
+}
+
+.mention-menu-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .mention-option:hover, .mention-option.is-active {
@@ -27,7 +37,7 @@
 .mention-option strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -44,7 +54,15 @@
   outline: 0;
 }
 
-.mention-option small, .composer-context span {
+.mention-option small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-context span {
   overflow: hidden;
   color: var(--muted);
   font-size: 0.5625rem;
@@ -76,8 +94,8 @@
   min-width: 0;
   padding: 6px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   font-size: 0.75rem;
 }
 
@@ -89,7 +107,7 @@
   min-height: 0;
   color: var(--muted);
   background: var(--canvas-warm);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .composer-staged-attachments img {
@@ -97,7 +115,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .attachment-copy {
@@ -174,7 +192,7 @@
 }
 
 .composer .icon-button:hover:not(:disabled) {
-  color: var(--forest);
+  color: var(--accent-text);
   background: var(--green-soft);
 }
 
@@ -189,19 +207,19 @@
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   cursor: pointer;
   transition: background var(--motion-fast);
 }
 
 .emoji-picker {
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   box-shadow: var(--shadow-lg);
 }
 
 .emoji-picker button {
-  border-radius: var(--radius-lg);
-  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+  border-radius: 10px;
+  transition: var(--tx-ui);
 }
 
 .emoji-picker button:hover {

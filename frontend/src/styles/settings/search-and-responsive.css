@@ -1,6 +1,6 @@
 .settings-section>.settings-advanced {
   margin-top: 10px;
-  border-top: 1px solid var(--line);
+  border-top: var(--bd-line);
 }
 
 .settings-advanced-body>.settings-section {
@@ -79,8 +79,8 @@
   color: var(--ink);
   text-align: left;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--bd-line);
+  border-radius: 6px;
   cursor: pointer;
 }
 
@@ -115,7 +115,7 @@
   .settings-dialog {
     grid-template-columns: minmax(168px, 21%) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
-    border-radius: var(--radius-xl);
+    border-radius: 12px;
   }
 
   .settings-header, .settings-dialog > .settings-search {
@@ -132,9 +132,9 @@
     gap: 4px;
     margin: 0;
     padding: 12px 9px;
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--bd-line);
     border-block-end: 0;
-    border-inline-end: 1px solid var(--line);
+    border-inline-end: var(--bd-line);
     overflow: auto;
   }
 
@@ -142,7 +142,7 @@
     min-width: 0;
     justify-content: flex-start;
     padding-inline: 12px 9px;
-    border-radius: var(--radius-md);
+    border-radius: 8px;
     text-align: start;
   }
 
@@ -167,7 +167,7 @@
   }
 
   .settings-content {
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--bd-line);
     padding: 20px 24px 24px;
   }
 }

@@ -8,6 +8,7 @@ import { MAX_AGENT_COLLECTION_LENGTH, MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_N
 import { AI_ACTION_SHORTCUTS, languageName, resolveChatLearningLanguage, resolveChatTutorLanguage, resolveLanguageRoles } from './aiSettings'
 import { type MessageMenuItem, describeError, displayMessageBody, isOwnMessage, preferenceBoolean, mergeTimelineMessages, timelineMessageID, incomingSinceOwnMessage } from './appShared'
 import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
+import { extractMentionBindingsFromMessage } from './mentions'
 import type { useMenuActions } from './useMenuActions'
 
 export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
@@ -142,7 +143,7 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
     setReplyTarget(null)
     setEditTarget(message)
     setComposeText(message.body)
-    setMentionBindings([])
+    setMentionBindings(extractMentionBindingsFromMessage(message.body, message.formattedBody))
     setMentionStart(-1)
   }
 
