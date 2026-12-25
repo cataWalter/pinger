@@ -149,4 +149,18 @@ describe('ConversationMessages targeted coverage', () => {
     expect(state.stickToBottomRef.current).toBe(true)
     expect(screen.queryByRole('button', { name: 'Jump to latest messages' })).toBeNull()
   })
+
+  it('shows a jump-to-latest control when opened scrolled up without a scroll event', async () => {
+    const state = mockedState.timeline.current as ReturnType<typeof makeTimeline>
+    state.stickToBottomRef.current = false
+    state.visibleMessages = [message]
+    state.timelineMessages = [message]
+    state.messages = [message]
+    render(<ConversationMessages />)
+    const timeline = screen.getByRole('region', { name: 'Message timeline' })
+    Object.defineProperty(timeline, 'scrollHeight', { configurable: true, value: 500 })
+    Object.defineProperty(timeline, 'clientHeight', { configurable: true, value: 100 })
+    timeline.scrollTop = 0
+    expect(await screen.findByRole('button', { name: 'Jump to latest messages' })).toBeTruthy()
+  })
 })

@@ -43,6 +43,27 @@ export const ConversationMessages = memo(function ConversationMessages() {
     setMediaViewer(null)
     setPendingOlderMedia(null)
   }, [selectedRoomID])
+  useEffect(() => {
+    if (loadingHistory || visibleMessages.length === 0) return
+    let secondFrame: number | null = null
+    const sync = () => {
+      const element = timelineRef.current
+      if (!element) return
+      const nearBottom = isNearBottom(element)
+      const settling = Boolean(timelineListRef.current?.isSettlingBottom?.())
+      const shouldShow = !stickToBottomRef.current && !nearBottom && !settling && element.scrollHeight > element.clientHeight + 80
+      setShowScrollToBottom((current) => (current === shouldShow ? current : shouldShow))
+    }
+    // Opening a room to a search match near the top can keep scrollTop at 0 with no scroll event.
+    const firstFrame = requestAnimationFrame(() => {
+      sync()
+      secondFrame = requestAnimationFrame(sync)
+    })
+    return () => {
+      cancelAnimationFrame(firstFrame)
+      if (secondFrame !== null) cancelAnimationFrame(secondFrame)
+    }
+  }, [isNearBottom, loadingHistory, selectedRoomID, stickToBottomRef, timelineListRef, timelineRef, visibleMessages])
   // Navigation walks the loaded images and videos in timeline order, oldest first, matching the rendered list.
   const mediaItems = useMemo(() => filterViewerMediaItems(visibleMessages.filter(hasGalleryMedia)), [visibleMessages])
   const viewedMedia = mediaViewer && mediaViewer.roomID === selectedRoomID ? mediaViewer : null
