@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Message, Room } from '../bindings/mychat/desktop/models.js'
 
@@ -150,17 +150,37 @@ describe('ConversationMessages targeted coverage', () => {
     expect(screen.queryByRole('button', { name: 'Jump to latest messages' })).toBeNull()
   })
 
-  it('shows a jump-to-latest control when opened scrolled up without a scroll event', async () => {
-    const state = mockedState.timeline.current as ReturnType<typeof makeTimeline>
-    state.stickToBottomRef.current = false
-    state.visibleMessages = [message]
-    state.timelineMessages = [message]
-    state.messages = [message]
-    render(<ConversationMessages />)
-    const timeline = screen.getByRole('region', { name: 'Message timeline' })
-    Object.defineProperty(timeline, 'scrollHeight', { configurable: true, value: 500 })
-    Object.defineProperty(timeline, 'clientHeight', { configurable: true, value: 100 })
-    timeline.scrollTop = 0
-    expect(await screen.findByRole('button', { name: 'Jump to latest messages' })).toBeTruthy()
+  it('shows a jump-to-latest control when opened scrolled up and scrollHeight expands on a later resize', async () => {
+    const callbacks: ResizeObserverCallback[] = []
+    class MockResizeObserver {
+      constructor(callback: ResizeObserverCallback) { callbacks.push(callback) }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver)
+    try {
+      const state = mockedState.timeline.current as ReturnType<typeof makeTimeline>
+      state.stickToBottomRef.current = false
+      state.visibleMessages = [message]
+      state.timelineMessages = [message]
+      state.messages = [message]
+      render(<ConversationMessages />)
+      const timeline = screen.getByRole('region', { name: 'Message timeline' })
+      Object.defineProperty(timeline, 'scrollHeight', { configurable: true, value: 100 })
+      Object.defineProperty(timeline, 'clientHeight', { configurable: true, value: 100 })
+      timeline.scrollTop = 0
+      await act(async () => {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      })
+      expect(screen.queryByRole('button', { name: 'Jump to latest messages' })).toBeNull()
+      Object.defineProperty(timeline, 'scrollHeight', { configurable: true, value: 900 })
+      act(() => {
+        for (const callback of callbacks) callback([], {} as ResizeObserver)
+      })
+      expect(screen.getByRole('button', { name: 'Jump to latest messages' })).toBeTruthy()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

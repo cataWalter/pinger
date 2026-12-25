@@ -16,7 +16,7 @@ import { filterViewerMediaItems, hasGalleryMedia, mediaGalleryMessageKey } from 
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { MediaViewerDialog } from './MediaViewerDialog'
 import { timelineMessageID } from './messages'
-import { syncPinnedScroll } from './dom'
+import { observeScrollChildren, syncPinnedScroll } from './dom'
 import { ErrorNotice } from './ErrorNotice'
 import { ContextMenu } from './ContextMenu'
 
@@ -44,24 +44,28 @@ export const ConversationMessages = memo(function ConversationMessages() {
     setPendingOlderMedia(null)
   }, [selectedRoomID])
   useEffect(() => {
-    if (loadingHistory || visibleMessages.length === 0) return
-    let secondFrame: number | null = null
+    const element = timelineRef.current
+    if (!element || loadingHistory || visibleMessages.length === 0) return
     const sync = () => {
-      const element = timelineRef.current
-      if (!element) return
-      const nearBottom = isNearBottom(element)
+      const current = timelineRef.current
+      if (!current) return
+      const nearBottom = isNearBottom(current)
       const settling = Boolean(timelineListRef.current?.isSettlingBottom?.())
-      const shouldShow = !stickToBottomRef.current && !nearBottom && !settling && element.scrollHeight > element.clientHeight + 80
-      setShowScrollToBottom((current) => (current === shouldShow ? current : shouldShow))
+      const shouldShow = !stickToBottomRef.current && !nearBottom && !settling && current.scrollHeight > current.clientHeight + 80
+      setShowScrollToBottom((shown) => (shown === shouldShow ? shown : shouldShow))
     }
-    // Opening a room to a search match near the top can keep scrollTop at 0 with no scroll event.
-    const firstFrame = requestAnimationFrame(() => {
-      sync()
-      secondFrame = requestAnimationFrame(sync)
-    })
+    // Opening a room to a search match near the top can keep scrollTop at 0 with no scroll event
+    // even after Virtuoso finishes measuring items and expands scrollHeight across later frames.
+    sync()
+    const frame = requestAnimationFrame(sync)
+    const stopObserving = observeScrollChildren(
+      element,
+      sync,
+      '[data-virtuoso-scroller], [data-viewport-type="window"], [data-testid="virtuoso-item-list"]',
+    )
     return () => {
-      cancelAnimationFrame(firstFrame)
-      if (secondFrame !== null) cancelAnimationFrame(secondFrame)
+      cancelAnimationFrame(frame)
+      stopObserving?.()
     }
   }, [isNearBottom, loadingHistory, selectedRoomID, stickToBottomRef, timelineListRef, timelineRef, visibleMessages])
   // Navigation walks the loaded images and videos in timeline order, oldest first, matching the rendered list.

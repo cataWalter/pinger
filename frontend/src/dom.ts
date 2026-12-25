@@ -59,22 +59,29 @@ export function observeScrollChildren(
   if (typeof ResizeObserver === 'undefined') return undefined
   const observer = observerRef?.current ?? new ResizeObserver(onResize)
   if (observerRef) observerRef.current = observer
+  let mutationObserver: MutationObserver | null = null
+  let observedVirtRoot: Element | null = null
   const observeTargets = () => {
     observer.disconnect()
     observer.observe(container)
     for (const child of Array.from(container.children)) observer.observe(child)
     if (nestedSelector) {
       for (const nested of Array.from(container.querySelectorAll(nestedSelector))) observer.observe(nested)
+      const virtRoot = container.querySelector('[data-virtuoso-scroller]')
+      if (virtRoot && virtRoot !== observedVirtRoot && mutationObserver) {
+        observedVirtRoot = virtRoot
+        mutationObserver.observe(virtRoot, { childList: true, subtree: true })
+      }
     }
   }
+  if (typeof MutationObserver !== 'undefined') {
+    mutationObserver = new MutationObserver(observeTargets)
+    mutationObserver.observe(container, { childList: true })
+  }
   observeTargets()
-  if (typeof MutationObserver === 'undefined') {
+  if (!mutationObserver) {
     return () => { if (!observerRef) observer.disconnect() }
   }
-  const mutationObserver = new MutationObserver(observeTargets)
-  mutationObserver.observe(container, { childList: true })
-  const virtRoot = nestedSelector ? container.querySelector('[data-virtuoso-scroller]') : null
-  if (virtRoot) mutationObserver.observe(virtRoot, { childList: true, subtree: true })
   return () => {
     mutationObserver.disconnect()
     if (!observerRef) observer.disconnect()
