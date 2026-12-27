@@ -62,7 +62,8 @@ describe('browser smoke: panels', () => {
     renderApp()
     const opener = await screen.findByRole('button', { name: 'Settings' })
     await user.click(opener)
-    const settings = await screen.findByRole('dialog', { name: 'Settings' })
+    // The dialog is lazy-loaded, and its first load can exceed the default wait.
+    const settings = await screen.findByRole('dialog', { name: 'Settings' }, { timeout: 5000 })
     const tabs = within(settings).getByRole('tablist')
     const panel = within(settings).getByRole('tabpanel')
     await settleSurfaces()

@@ -47,6 +47,11 @@
   min-height: 32px;
 }
 
+/* Must stay after .icon-button, which would otherwise show it at every width. */
+.mobile-back-button {
+  display: none;
+}
+
 :is(.primary-button, .send-button) {
   color: var(--on-accent);
   background: var(--accent);

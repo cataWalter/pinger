@@ -16,10 +16,6 @@
   transform: translateY(-0.5px);
 }
 
-.mobile-back-button {
-  display: none;
-}
-
 .media-viewer {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);

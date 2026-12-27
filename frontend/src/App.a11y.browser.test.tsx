@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import axe, { type AxeResults, type Result } from 'axe-core'
 import { describe, expect, it, vi } from 'vitest'
 import { service } from './appBrowserMocks'
-import { installAppBrowserCleanup, renderApp, settleSurfaces } from './appBrowserHarness'
+import { installAppBrowserCleanup, renderApp, rgbHex, settleSurfaces } from './appBrowserHarness'
 
 vi.mock('@wailsio/runtime', () => ({
   Call: { ByName: vi.fn(() => Promise.resolve()) },
@@ -49,6 +49,47 @@ describe('accessibility: workspace', () => {
     if (!root) throw new Error('App root is missing')
     const results = await axe.run(root, { runOnly: { type: 'tag', values: WCAG_TAGS } })
     expect(describeViolations(blockingViolations(results))).toBe('')
+  })
+
+  it('draws borders and shadows with the dark theme values', async () => {
+    await page.viewport(1100, 780)
+    const snapshot = await service.Snapshot()
+    service.Snapshot.mockResolvedValueOnce({ ...snapshot, preferences: { 'appearance.theme': 'Dark' } })
+    renderApp()
+    await screen.findByText(/Perfect. Here is the checklist/)
+    await settleSurfaces()
+
+    const shell = document.querySelector('.app-shell')!
+    const bubble = getComputedStyle(document.querySelector('.message-row:not(.is-own) .message-body')!)
+    expect(rgbHex(bubble.borderTopColor)).toBe(getComputedStyle(shell).getPropertyValue('--line').trim())
+    expect(bubble.boxShadow).toContain('0.36')
+  })
+
+  it('keeps the back button out of wide windows', async () => {
+    await page.viewport(1100, 780)
+    renderApp()
+    await screen.findByRole('button', { name: 'Room actions' })
+    expect(screen.queryByRole('button', { name: 'Back to rooms' })).toBeNull()
+  })
+
+  it('draws a single focus ring around each search box', async () => {
+    await page.viewport(1100, 780)
+    renderApp()
+    const expectSingleRing = async (input: HTMLElement, box: string) => {
+      input.focus()
+      await settleSurfaces()
+      expect.soft(getComputedStyle(input).outlineStyle, `${box} input outline`).toBe('none')
+      expect(getComputedStyle(input.closest(box)!).boxShadow).not.toBe('none')
+    }
+
+    await expectSingleRing(await screen.findByRole('textbox', { name: 'Find a room' }), '.room-search')
+    fireEvent.click(await screen.findByRole('button', { name: 'Search messages' }))
+    await expectSingleRing(await screen.findByPlaceholderText('Search downloaded history'), '.message-search-form')
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    // Wait for the dialog's initial focus, so that it cannot take focus from the input.
+    const close = await screen.findByRole('button', { name: 'Close settings' }, { timeout: 5000 })
+    await waitFor(() => expect(document.activeElement).toBe(close))
+    await expectSingleRing(await screen.findByRole('searchbox', { name: 'Search settings' }), '.settings-search')
   })
 
   it.each(['light', 'dark'])('keeps receipt details and keyboard focus visible in the %s theme', async (theme) => {

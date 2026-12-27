@@ -7,6 +7,9 @@ import { useComposerKeys } from './useComposerKeys'
 import { useSessionActions } from './useSessionActions'
 import { harness, room } from './appTestSetup'
 
+// The real runtime starts a timer on import that can outlive this file's test environment.
+vi.mock('@wailsio/runtime', async () => (await import('./localAIChatTestMocks')).runtimeMock)
+
 vi.mock('../bindings/mychat/desktop', async () => {
   const { harness } = await import('./appTestSetup')
   return { AppService: harness.service }

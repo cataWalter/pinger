@@ -11,6 +11,11 @@ button {
   outline-offset: 2px;
 }
 
+/* These boxes draw their own focus ring around the input. */
+:is(.room-search, .message-search-form, .settings-search) input:focus-visible {
+  outline: 0;
+}
+
 .boot-screen, .auth-screen, .app-shell {
   min-height: 100%;
   animation: screen-enter var(--motion-surface) var(--ease-out) both;
