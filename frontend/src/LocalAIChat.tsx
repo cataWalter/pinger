@@ -29,7 +29,7 @@ import LocalAIToolbar from './LocalAIToolbar'
 
 export type { LocalAIChatProps } from './localAIChatTypes'
 
-export default function LocalAIChat({ chatId, chatTitle, agentId, agents, hidden, initialDraft = '', initialDraftVersion = 0, onAgentChange, onCreateAgent, onChatCreated, onChatsChanged, newChatKind = 'chat', continueInstructions = '' }: LocalAIChatProps) {
+export default function LocalAIChat({ chatId, chatTitle, agentId, agents, hidden, initialDraft = '', initialDraftVersion = 0, onAgentChange, onCreateAgent, onChatCreated, onChatsChanged, newChatKind = 'chat', continueInstructions = '', spellCheck = false }: LocalAIChatProps) {
   const [submitting, setSubmitting] = useState(false)
   const [runView, setRunView] = useState<LocalAIRun | null>(null)
   const [failure, setFailure] = useState<LocalAIFailure | null>(null)
@@ -337,6 +337,7 @@ export default function LocalAIChat({ chatId, chatTitle, agentId, agents, hidden
         composerError={composerError}
         runElsewhere={runElsewhere}
         imageElsewhere={imageElsewhere}
+        spellCheck={spellCheck}
       />
     </section>
   )

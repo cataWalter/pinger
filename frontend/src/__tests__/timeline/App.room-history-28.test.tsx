@@ -274,4 +274,43 @@ describe('room history updates', () => {
     expect(await screen.findByText('new live message')).toBeTruthy()
     expect(await screen.findByRole('heading', { name: 'Second room' })).toBeTruthy()
   })
+
+  it('supports This room chip, match highlighting, Escape clear before close, and arrow navigation in message search', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    harness.service.SearchMessages.mockResolvedValueOnce({
+      results: [
+        { roomID: room.id, message: message('$r1', 'first needle match', 400) },
+        { roomID: room.id, message: message('$r2', 'second needle match', 500) },
+      ],
+      nextBatch: '',
+    })
+    const { container } = render(<App />)
+    expect(await screen.findByText('latest message')).toBeTruthy()
+
+    fireEvent.keyDown(container.querySelector('.app-shell')!, { key: 'f', ctrlKey: true })
+    await user.click(await screen.findByRole('button', { name: 'This room' }))
+    const query = await screen.findByRole('textbox', { name: 'Search local message history' })
+    await user.type(query, 'needle')
+    await user.click(await screen.findByRole('button', { name: 'Search' }))
+
+    await waitFor(() => expect(harness.service.SearchMessages).toHaveBeenCalledWith(expect.objectContaining({ roomID: room.id, query: 'needle' })))
+    const marks = container.querySelectorAll('.message-search-result mark')
+    expect(marks.length).toBe(2)
+    expect(marks[0].textContent).toBe('needle')
+
+    query.focus()
+    fireEvent.keyDown(query, { key: 'ArrowDown' })
+    const resultButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('.message-search-result'))
+    expect(document.activeElement).toBe(resultButtons[0])
+    fireEvent.keyDown(resultButtons[0], { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(resultButtons[1])
+
+    // First Escape clears the query without closing the panel; second Escape closes it.
+    fireEvent.keyDown(query, { key: 'Escape' })
+    await waitFor(() => expect((query as HTMLInputElement).value).toBe(''))
+    expect(screen.getByRole('textbox', { name: 'Search local message history' })).toBeTruthy()
+    fireEvent.keyDown(query, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Search local message history' })).toBeNull())
+  })
 })

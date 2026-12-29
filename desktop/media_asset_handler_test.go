@@ -390,3 +390,31 @@ func TestMediaAssetHandlerUsesRawHTTPForBinaryOperations(t *testing.T) {
 		t.Fatalf("video upload = %d, room=%q filename=%q data=%q voice=%t video=%t duration=%d", videoResponse.Code, uploadedRoomID, uploadedFilename, uploadedData, uploadedVoiceNote, uploadedVideoMessage, uploadedDuration)
 	}
 }
+
+func TestMediaAssetHandlerThreadAttachments(t *testing.T) {
+	var gotRoom, gotFilename, gotData, gotRoot string
+	handler := mediaAssetHandler{
+		sendThreadAttachmentFn: func(_ context.Context, roomID, filename string, data []byte, rootID string) error {
+			gotRoom, gotFilename, gotData, gotRoot = roomID, filename, string(data), rootID
+			return nil
+		},
+	}
+
+	invalidRoot := httptest.NewRecorder()
+	handler.ServeHTTP(invalidRoot, httptest.NewRequest(http.MethodPost, "/media/ipc/attachment/%21room%3Aexample.org?filename=note.txt&threadRootId=bad", strings.NewReader("hi")))
+	if invalidRoot.Code != http.StatusBadRequest {
+		t.Fatalf("invalid threadRootId = %d, want 400", invalidRoot.Code)
+	}
+
+	voiceInThread := httptest.NewRecorder()
+	handler.ServeHTTP(voiceInThread, httptest.NewRequest(http.MethodPost, "/media/ipc/attachment/%21room%3Aexample.org?filename=voice.ogg&voiceNote=true&threadRootId=%24root", strings.NewReader("hi")))
+	if voiceInThread.Code != http.StatusBadRequest {
+		t.Fatalf("voice note in thread = %d, want 400", voiceInThread.Code)
+	}
+
+	valid := httptest.NewRecorder()
+	handler.ServeHTTP(valid, httptest.NewRequest(http.MethodPost, "/media/ipc/attachment/%21room%3Aexample.org?filename=note.txt&threadRootId=%24root", strings.NewReader("thread bytes")))
+	if valid.Code != http.StatusNoContent || gotRoom != "!room:example.org" || gotFilename != "note.txt" || gotData != "thread bytes" || gotRoot != "$root" {
+		t.Fatalf("thread upload = %d, room=%q file=%q data=%q root=%q", valid.Code, gotRoom, gotFilename, gotData, gotRoot)
+	}
+}

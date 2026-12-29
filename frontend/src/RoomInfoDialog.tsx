@@ -11,9 +11,10 @@ import { InvitePeopleForm } from './RoomMembership'
 import { ErrorNotice } from './ErrorNotice'
 
 // ChatGoalEditor keeps an unsaved draft. Inference fills the draft only, and nothing is saved until the user presses Save.
-function ChatGoalEditor({ savedGoal, aiEnabled, onInfer, onSave }: {
+function ChatGoalEditor({ savedGoal, aiEnabled, spellCheck = false, onInfer, onSave }: {
   savedGoal: string
   aiEnabled: boolean
+  spellCheck?: boolean
   onInfer: () => Promise<string>
   onSave: (goal: string) => Promise<boolean>
 }) {
@@ -48,7 +49,7 @@ function ChatGoalEditor({ savedGoal, aiEnabled, onInfer, onSave }: {
     <section className="room-agent-settings room-goal-settings" aria-label={t('roomInfo.chatGoalSection')}>
       <div className="room-members-heading"><h3>{t('roomInfo.chatGoalSection')}</h3><span>{draft.length}/{MAX_CHAT_GOAL_LENGTH}</span></div>
       <p className="room-agent-note">{t('roomInfo.goalNote')}</p>
-      <label className="room-agent-field"><span>{t('roomInfo.goalLabel')}</span><textarea maxLength={MAX_CHAT_GOAL_LENGTH} rows={3} spellCheck={false} value={draft} onChange={(event) => setDraft(event.target.value)} /></label>
+      <label className="room-agent-field"><span>{t('roomInfo.goalLabel')}</span><textarea maxLength={MAX_CHAT_GOAL_LENGTH} rows={3} spellCheck={spellCheck} value={draft} onChange={(event) => setDraft(event.target.value)} /></label>
       <div className="room-agent-editor-actions">
         <button className="settings-command" type="button" disabled={!aiEnabled || busy !== ''} title={aiEnabled ? undefined : t('roomInfo.setUpAIFirst')} onClick={() => void infer()}><Sparkles size={14} />{busy === 'inferring' ? t('roomInfo.readingChat') : t('roomInfo.inferFromChat')}</button>
         <button className="settings-command" type="button" disabled={!dirty || busy !== ''} onClick={() => void save(draft)}>{busy === 'saving' ? t('roomInfo.saving') : t('roomInfo.saveGoal')}</button>
@@ -59,10 +60,11 @@ function ChatGoalEditor({ savedGoal, aiEnabled, onInfer, onSave }: {
   )
 }
 
-export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiEnabled, onInferChatGoal, onSaveChatGoal, agents, agentEditor, agentSettingsError, members, membersLoading, membersError, onClose, onAgentEditorChange, onDefaultAgentChange, onEditAgent, onDeleteAgent, onSaveAgent, onCreateAgent, onInvite, onLeave, learningLanguage, explanationLanguage, languageOptions, defaultLearningLanguageName, defaultExplanationLanguageName, onLearningLanguageChange, onExplanationLanguageChange }: {
+export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiEnabled, spellCheck = false, onInferChatGoal, onSaveChatGoal, agents, agentEditor, agentSettingsError, members, membersLoading, membersError, onClose, onAgentEditorChange, onDefaultAgentChange, onEditAgent, onDeleteAgent, onSaveAgent, onCreateAgent, onInvite, onLeave, learningLanguage, explanationLanguage, languageOptions, defaultLearningLanguageName, defaultExplanationLanguageName, onLearningLanguageChange, onExplanationLanguageChange }: {
   room: Room
   chatGoal: string
   aiEnabled: boolean
+  spellCheck?: boolean
   onInferChatGoal: () => Promise<string>
   onSaveChatGoal: (goal: string) => Promise<boolean>
   agents: ChatAgentCollection
@@ -99,7 +101,7 @@ export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiE
         <div className="room-info-content">
           <div className="room-info-fact"><span>{t('roomInfo.roomId')}</span><strong>{room.id}</strong></div>
           {room.topic && <div className="room-info-fact"><span>{t('roomInfo.topic')}</span><strong>{room.topic}</strong></div>}
-          <ChatGoalEditor key={`${room.id}:${chatGoal}`} savedGoal={chatGoal} aiEnabled={aiEnabled} onInfer={onInferChatGoal} onSave={onSaveChatGoal} />
+          <ChatGoalEditor key={`${room.id}:${chatGoal}`} savedGoal={chatGoal} aiEnabled={aiEnabled} spellCheck={spellCheck} onInfer={onInferChatGoal} onSave={onSaveChatGoal} />
           <section className="room-agent-settings room-tutor-settings" aria-label={t('roomInfo.chatLanguages')}>
             <div className="room-members-heading"><h3>{t('roomInfo.languages')}</h3></div>
             <label className="room-agent-field"><span>{t('roomInfo.languageToLearn')}</span><select aria-label={t('roomInfo.languageToLearn')} value={learningLanguage} onChange={(event) => onLearningLanguageChange(event.target.value)}>

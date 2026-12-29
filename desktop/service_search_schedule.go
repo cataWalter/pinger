@@ -181,3 +181,14 @@ func (s *AppService) sendAttachment(ctx context.Context, roomID, filename string
 	}
 	return client.SendAttachment(ctx, roomID, filename, data)
 }
+
+func (s *AppService) sendThreadAttachment(ctx context.Context, roomID, filename string, data []byte, rootID string) error {
+	if int64(len(data)) > maxAttachmentSize {
+		return fmt.Errorf("attachment exceeds the 50 MiB limit")
+	}
+	client := s.currentClient()
+	if client == nil {
+		return errors.New("Matrix account unavailable")
+	}
+	return client.SendThreadAttachment(ctx, roomID, filename, data, rootID)
+}

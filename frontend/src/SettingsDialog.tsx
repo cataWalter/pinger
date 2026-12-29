@@ -193,7 +193,7 @@ export function SettingsDialog({
         <DialogSurface className="settings-dialog" labelledBy="settings-title" onClose={onClose}>
           <header className="settings-header">
             <div><span className="eyebrow">PINGER</span><h2 id="settings-title">{t('settings.title')}</h2></div>
-            <button className="icon-button" type="button" aria-label="Close settings" title="Close settings" onClick={onClose}><X size={17} aria-hidden="true" /></button>
+            <button className="icon-button" type="button" aria-label={t('settingsLabels.dialog.close')} title={t('settingsLabels.dialog.close')} onClick={onClose}><X size={17} aria-hidden="true" /></button>
           </header>
           <div className="settings-search">
             <Search size={15} aria-hidden="true" />
@@ -201,8 +201,8 @@ export function SettingsDialog({
               ref={searchInputRef}
               type="search"
               value={searchQuery}
-              placeholder="Search settings"
-              aria-label="Search settings"
+              placeholder={t('settingsLabels.dialog.search')}
+              aria-label={t('settingsLabels.dialog.search')}
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="off"
@@ -222,12 +222,12 @@ export function SettingsDialog({
               }}
             />
             {searchQuery ? (
-              <button type="button" className="icon-button" aria-label="Clear settings search" title="Clear search" onClick={() => { setSearchQuery(''); searchInputRef.current?.focus() }}><X size={14} /></button>
+              <button type="button" className="icon-button" aria-label={t('settingsLabels.dialog.clearSearch')} title={t('settingsLabels.dialog.clearSearchTitle')} onClick={() => { setSearchQuery(''); searchInputRef.current?.focus() }}><X size={14} /></button>
             ) : (
-              <kbd className="settings-search-key" aria-hidden="true" title="Press / to search settings">/</kbd>
+              <kbd className="settings-search-key" aria-hidden="true" title={t('settingsLabels.dialog.searchShortcutTitle')}>/</kbd>
             )}
           </div>
-          <nav className="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation={wideLayout ? 'vertical' : 'horizontal'}>
+          <nav className="settings-tabs" role="tablist" aria-label={t('settingsLabels.dialog.sections')} aria-orientation={wideLayout ? 'vertical' : 'horizontal'}>
             {tabs.map((item) => {
               const matches = searchResultsByTab.get(item)?.length ?? 0
               const Icon = SETTINGS_TAB_ICONS[item]
@@ -273,11 +273,11 @@ export function SettingsDialog({
           <SettingsAdvancedRevealContext.Provider value={searchActive || searchTarget?.entry.tab === tab}>
           <div id="settings-panel" className={`settings-content ${searchActive ? 'is-searching' : ''}`} role="tabpanel" aria-labelledby={`settings-tab-${tab.toLowerCase().replace(/\s+/g, '-')}`} tabIndex={0} ref={settingsPanelRef}>
             {searchActive && (
-              <div className="settings-search-results" role="region" aria-label="Settings search results">
+              <div className="settings-search-results" role="region" aria-label={t('settingsLabels.dialog.searchResults')}>
                 <p className="settings-note" role="status">
                   {searchResults.length === 0
-                    ? `No settings match “${searchQuery.trim()}”.`
-                    : `${searchResults.length} ${searchResults.length === 1 ? 'setting matches' : 'settings match'} “${searchQuery.trim()}”.`}
+                    ? t('settingsLabels.dialog.noMatches', { query: searchQuery.trim() })
+                    : t('settingsLabels.dialog.matchCount', { count: searchResults.length, query: searchQuery.trim() })}
                 </p>
                 {Array.from(searchResultsByTab.entries()).map(([group, entries]) => (
                   <section className="settings-search-group" key={group}>
@@ -321,7 +321,7 @@ export function SettingsDialog({
             {tab === 'Account' && (
               <>
                 <AccountSettingsTab profile={profile} preferences={preferences} onPreferenceChange={onPreferenceChange} onLogout={onLogout} />
-                <SettingsAdvanced description="Active devices, encryption keys, and chat networks">
+                <SettingsAdvanced description={t('settingsLabels.dialog.accountAdvanced')}>
                   <DevicesSettingsTab profile={profile} onClose={onClose} />
                   <SecuritySettingsTab profile={profile} />
                   <IntegrationsSettingsTab rooms={rooms} />

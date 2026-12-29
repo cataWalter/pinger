@@ -192,6 +192,8 @@ export const ConversationMessages = memo(function ConversationMessages() {
           store={messageSearchStore}
           rooms={rooms}
           roomsByID={roomsByID}
+          activeRoomID={selectedRoomID}
+          activeRoomName={selectedRoom?.name || selectedRoomID}
           onClose={closeMessageSearch}
           onOpenResult={openSearchResult}
         />
@@ -279,7 +281,19 @@ export const ConversationMessages = memo(function ConversationMessages() {
           {chatTranslation.error && <ErrorNotice message={chatTranslation.error} onDismiss={() => setChatTranslation((current) => current ? { ...current, error: '' } : current)} />}
         </div>}
       </div>
-      {viewedMedia && <MediaViewerDialog roomID={viewedMedia.roomID} message={viewedMedia.message} startTime={viewedMedia.startTime} onClose={closeMediaViewer} onNavigate={navigateMediaViewer} singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)} />}
+      {viewedMedia && (
+        <MediaViewerDialog
+          roomID={viewedMedia.roomID}
+          message={viewedMedia.message}
+          startTime={viewedMedia.startTime}
+          position={viewedMediaIndex >= 0 ? { current: viewedMediaIndex + 1, total: mediaItems.length } : undefined}
+          canNavigatePrevious={viewedMediaIndex > 0 || (viewedMediaIndex === 0 && hasOlder)}
+          canNavigateNext={viewedMediaIndex >= 0 && viewedMediaIndex < mediaItems.length - 1}
+          onClose={closeMediaViewer}
+          onNavigate={navigateMediaViewer}
+          singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)}
+        />
+      )}
       {showScrollToBottom && visibleMessages.length > 0 && <div className="timeline-jump-anchor">
         <button className="timeline-jump-pill" type="button" aria-label={t('workspace.timeline.jumpToLatest')} onClick={() => {
           stickToBottomRef.current = true

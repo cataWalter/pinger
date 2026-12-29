@@ -45,7 +45,7 @@ Desktop client for [gomuks](https://github.com/gomuks) — a Matrix client with 
 **Messaging**
 
 - Right-click a message, or press the Context Menu key or Shift+F10, to open its actions; replying opens a quoted reply composer and reactions show as chips. The compact **context menu** groups message, copy/forward, and AI actions. Your own text messages offer Edit, Delete is separated from everyday actions, and the footer shows when the message was received. Failed sends put Retry sending at the top.
-- **Forward** text messages to any other room; bookmarks and read-state changes are stored locally.
+- **Forward** text messages to any other room; read-state changes are stored locally.
 - In direct chats, your own messages show a **Seen at** timestamp derived from the other person's read receipt.
 - The composer accepts pasted images and files dropped onto the window (50 MiB per attachment), completes `@` mentions from the room member list, suggests emoji for `:shortcodes:`, and optionally replaces emoticons as you type. The composer toolbar holds every formatting action (Bold, Italic, Strike, Code, Link, Heading, lists, Quote, and code block) under captioned icons; each one wraps the selected draft text. On narrow windows the tools wrap onto more lines and drop their captions, and each icon keeps its tooltip.
 - **Voice notes** record straight from the composer with a selectable microphone (up to 4 minutes / 50 MiB); the next voice note can auto-play. Any audio message can be **transcribed with AI** and the transcript inserted into the composer as a draft.

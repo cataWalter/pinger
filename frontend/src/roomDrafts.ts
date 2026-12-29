@@ -17,7 +17,21 @@ export interface RoomDrafts {
   get(roomID: string): string | undefined
   set(roomID: string, text: string): void
   delete(roomID: string): void
+  deleteRoom(roomID: string): void
   clearAccount(): void
+}
+
+export function deleteRoomDraftKeys(rooms: Map<string, RoomDraftEntry> | undefined, roomID: string): boolean {
+  if (!rooms) return false
+  const threadPrefix = `thread:${roomID}:`
+  let changed = rooms.delete(roomID)
+  for (const key of Array.from(rooms.keys())) {
+    if (key.startsWith(threadPrefix)) {
+      rooms.delete(key)
+      changed = true
+    }
+  }
+  return changed
 }
 
 type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -196,6 +210,15 @@ export function useRoomDrafts(accountID: string, persist: boolean, diskCache = f
           return
         }
         if (store.get(accountID)?.delete(roomID)) scheduleSave()
+      },
+      deleteRoom: (roomID) => {
+        if (diskCacheRef.current && persistRef.current) {
+          deleteRoomDraftKeys(store.get(accountID), roomID)
+          const merged = loadRoomDrafts()
+          if (deleteRoomDraftKeys(merged.get(accountID), roomID)) saveRoomDrafts(merged)
+          return
+        }
+        if (deleteRoomDraftKeys(store.get(accountID), roomID)) scheduleSave()
       },
       clearAccount: () => {
         store.delete(accountID)

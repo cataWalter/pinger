@@ -90,4 +90,5 @@ export type LocalAIChatProps = {
   onChatsChanged: () => void
   newChatKind?: LocalAIChatKind
   continueInstructions?: string
+  spellCheck?: boolean
 }

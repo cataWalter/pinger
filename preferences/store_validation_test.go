@@ -176,6 +176,7 @@ func TestDeleteRetiredRemovesRemovedFeatureKeys(t *testing.T) {
 		{GlobalScope, "", "ai.feature.tone_guard.temperature", "0.7"},
 		{AccountScope, accountID, "room.ghostwriter.!room:example.org", "true"},
 		{AccountScope, accountID, "room.tone_guard.!room:example.org", "true"},
+		{AccountScope, accountID, "message.bookmark.%21room%3Aexample.org.%24event", "true"},
 		{GlobalScope, "", "ai.endpoint", `"http://localhost:11434"`},
 		{GlobalScope, "", "ai.provider", `"online"`},
 		{GlobalScope, "", "ai.online.endpoint", `"https://openrouter.ai/api/v1"`},
@@ -205,8 +206,11 @@ func TestDeleteRetiredRemovesRemovedFeatureKeys(t *testing.T) {
 	if _, ok := global["notifications.enabled"]; !ok {
 		t.Fatal("DeleteRetired() removed notifications.enabled")
 	}
-	if len(global) != 2 {
-		t.Fatalf("global preferences = %v, want only the two kept keys", global)
+	if _, ok := global["composer.spellcheck"]; !ok {
+		t.Fatal("DeleteRetired() removed active composer.spellcheck preference")
+	}
+	if len(global) != 3 {
+		t.Fatalf("global preferences = %v, want only the three kept keys", global)
 	}
 	account, err := store.All(AccountScope, accountID)
 	if err != nil {

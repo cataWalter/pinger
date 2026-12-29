@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../bindings/mychat/desktop/models.js'
@@ -9,6 +9,11 @@ const service = vi.hoisted(() => ({
   ThreadMessages: vi.fn(),
   SendThreadReply: vi.fn(),
   SendThreadReplyWithMentions: vi.fn(),
+  React: vi.fn(),
+  RemoveReaction: vi.fn(),
+  EditMessage: vi.fn(),
+  RedactMessage: vi.fn(),
+  SetBooleanPreference: vi.fn(),
 }))
 
 vi.mock('../bindings/mychat/desktop', () => ({ AppService: service }))
@@ -159,5 +164,107 @@ describe('ThreadPanel', () => {
       ['@bob:example.org'],
     ))
     expect(service.SendThreadReply).not.toHaveBeenCalled()
+  })
+
+  it('honors composer.ctrl_enter, composer.spellcheck, and persists thread drafts via roomDrafts', async () => {
+    const user = userEvent.setup()
+    const draftMap = new Map<string, string>([['thread:!room:example.org:$root', 'Saved']])
+    const roomDrafts = {
+      get: (key: string) => draftMap.get(key),
+      set: (key: string, text: string) => { draftMap.set(key, text) },
+      delete: (key: string) => { draftMap.delete(key) },
+      deleteRoom: (roomID: string) => {
+        draftMap.delete(roomID)
+        for (const key of Array.from(draftMap.keys())) {
+          if (key.startsWith(`thread:${roomID}:`)) draftMap.delete(key)
+        }
+      },
+      clearAccount: () => { draftMap.clear() },
+    }
+    service.ThreadMessages.mockResolvedValueOnce([root]).mockResolvedValueOnce([root])
+    service.SendThreadReply.mockResolvedValueOnce(undefined)
+
+    render(
+      <ThreadPanel
+        roomID="!room:example.org"
+        rootID="$root"
+        rootMessage={root}
+        revision={0}
+        currentUserID="@me:example.org"
+        preferences={{ 'composer.ctrl_enter': true, 'composer.spellcheck': true }}
+        roomDrafts={roomDrafts}
+        onClose={vi.fn()}
+      />,
+    )
+
+    const composer = await screen.findByRole('textbox', { name: 'Reply in thread' }) as HTMLTextAreaElement
+    expect(composer.value).toBe('Saved')
+    expect(composer.getAttribute('spellcheck')).toBe('true')
+    expect(composer.getAttribute('autocorrect')).toBe('on')
+
+    await user.type(composer, ' draft{Enter}')
+    expect(service.SendThreadReply).not.toHaveBeenCalled()
+    expect(draftMap.get('thread:!room:example.org:$root')).toBe('Saved draft\n')
+
+    await user.keyboard('{Control>}{Enter}{/Control}')
+    await waitFor(() => expect(service.SendThreadReply).toHaveBeenCalledWith('!room:example.org', 'Saved draft', '$root'))
+    await waitFor(() => expect(draftMap.has('thread:!room:example.org:$root')).toBe(false))
+  })
+
+  it('toggles reactions and supports edit/delete confirmation via context menu', async () => {
+    const user = userEvent.setup()
+    const ownReply = {
+      ...message('$own', 'My reply', 2, '$root'),
+      sender: '@me:example.org',
+      own: true,
+      reactions: { '👍': 1 },
+      reacted: { '👍': false },
+    }
+    service.ThreadMessages.mockResolvedValue([root, ownReply])
+    service.React.mockResolvedValueOnce(undefined)
+    service.EditMessage.mockResolvedValueOnce(undefined)
+    service.RedactMessage.mockResolvedValueOnce(undefined)
+
+    const { container } = render(
+      <ThreadPanel
+        roomID="!room:example.org"
+        rootID="$root"
+        rootMessage={root}
+        revision={0}
+        currentUserID="@me:example.org"
+        preferences={{}}
+        onClose={vi.fn()}
+      />,
+    )
+
+    const reactionChip = await screen.findByRole('button', { name: '👍 1' })
+    await user.click(reactionChip)
+    await waitFor(() => expect(service.React).toHaveBeenCalledWith('!room:example.org', '$own', '👍'))
+
+    const row = container.querySelector('[data-event-id="$own"]')!
+    await user.pointer({ keys: '[MouseRight]', target: row })
+    expect(screen.queryByRole('menuitem', { name: 'Bookmark' })).toBeNull()
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+    const editor = await screen.findByPlaceholderText('Edit message…')
+    await user.clear(editor)
+    await user.type(editor, 'Unsaved draft')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    // Reopening edit resets the draft from the current message body.
+    await user.pointer({ keys: '[MouseRight]', target: row })
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+    const reopenedEditor = await screen.findByPlaceholderText('Edit message…') as HTMLTextAreaElement
+    expect(reopenedEditor.value).toBe('My reply')
+    await user.clear(reopenedEditor)
+    await user.type(reopenedEditor, 'Edited reply')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(service.EditMessage).toHaveBeenCalledWith('!room:example.org', 'Edited reply', '$own'))
+
+    await user.pointer({ keys: '[MouseRight]', target: row })
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    expect(service.RedactMessage).not.toHaveBeenCalled()
+    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete message?' })
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(service.RedactMessage).toHaveBeenCalledWith('!room:example.org', '$own'))
   })
 })

@@ -9,7 +9,7 @@ import { VerificationDialog } from './VerificationDialog'
 import { AppService } from '../bindings/mychat/desktop'
 import type { Room } from '../bindings/mychat/desktop/models.js'
 import { languageName, roomLearningLanguageChoice, roomLearningLanguageKey, roomTutorLanguageChoice, roomTutorLanguageKey } from './aiSettings'
-import { rankQuickSwitcherRooms } from './appShared'
+import { preferenceBoolean, rankQuickSwitcherRooms } from './appShared'
 import { DialogPresence } from './DialogPresence'
 import { useOverlays } from './AppDomainContexts'
 import { useSettings } from './SettingsContext'
@@ -84,7 +84,7 @@ export const AppDialogs = memo(function AppDialogs() {
       />
     </Suspense>}
     {improveDraft && <Suspense fallback={null}>
-      <ImproveDraftDialog session={improveDraft} onGoalChange={setImproveDraftGoal} onRun={() => void runImproveDraft()} onStop={stopImproveReview} onUse={applyImprovedDraft} onClose={closeImproveDraft} />
+      <ImproveDraftDialog session={improveDraft} spellCheck={preferenceBoolean(preferences, 'composer.spellcheck')} onGoalChange={setImproveDraftGoal} onRun={() => void runImproveDraft()} onStop={stopImproveReview} onUse={applyImprovedDraft} onClose={closeImproveDraft} />
     </Suspense>}
     <DialogPresence open={settingsOpen}>
     {settingsOpen && (
@@ -127,6 +127,7 @@ export const AppDialogs = memo(function AppDialogs() {
       room={selectedRoom}
       chatGoal={roomChatGoal}
       aiEnabled={aiEnabled}
+      spellCheck={preferenceBoolean(preferences, 'composer.spellcheck')}
       onInferChatGoal={inferChatGoal}
       onSaveChatGoal={saveChatGoal}
       agents={roomAgents}
@@ -164,6 +165,7 @@ export const AppDialogs = memo(function AppDialogs() {
       members={activeThread.roomID === selectedRoomID ? roomMembers : []}
       membersLoading={activeThread.roomID === selectedRoomID ? roomMembersLoading : false}
       isDirectRoom={Boolean(rooms.find((room) => room.id === activeThread.roomID)?.direct)}
+      roomDrafts={roomDrafts}
       onClose={() => setOpenThread(null)}
     />}
     <DialogPresence open={mediaGalleryOpen && !!selectedRoom}>

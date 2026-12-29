@@ -256,6 +256,15 @@ func (s *AppService) SendThreadReplyWithMentions(roomID, text, rootID string, us
 	return client.SendThreadReplyWithMentions(s.ctx, roomID, text, rootID, userIDs)
 }
 
+// ForwardMedia copies a cached image, video, audio, or file event into another room.
+func (s *AppService) ForwardMedia(sourceRoomID, eventID, targetRoomID, filename string) error {
+	client := s.currentClient()
+	if client == nil {
+		return errNoActiveAccount
+	}
+	return client.ForwardMedia(s.ctx, sourceRoomID, eventID, targetRoomID, filename)
+}
+
 func (s *AppService) EditMessage(roomID, text, eventID string) error {
 	client, err := s.requireClient()
 	if err != nil {

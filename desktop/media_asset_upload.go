@@ -52,6 +52,17 @@ func (handler mediaAssetHandler) uploadAttachment(w http.ResponseWriter, r *http
 		http.Error(w, "video-message duration must be between 1 ms and 3 minutes", http.StatusBadRequest)
 		return
 	}
+	threadRootID := strings.TrimSpace(r.URL.Query().Get("threadRootId"))
+	if threadRootID != "" {
+		if voiceNote || videoMessage {
+			http.Error(w, "thread attachments cannot be voice notes or video messages", http.StatusBadRequest)
+			return
+		}
+		if !strings.HasPrefix(threadRootID, "$") {
+			http.Error(w, "invalid thread root ID", http.StatusBadRequest)
+			return
+		}
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxAttachmentSize)
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -66,6 +77,20 @@ func (handler mediaAssetHandler) uploadAttachment(w http.ResponseWriter, r *http
 	defer clear(data)
 	if len(data) == 0 {
 		http.Error(w, "attachment is empty", http.StatusBadRequest)
+		return
+	}
+	if threadRootID != "" {
+		if handler.sendThreadAttachmentFn == nil {
+			http.Error(w, "Matrix service unavailable", http.StatusInternalServerError)
+			return
+		}
+		if err = handler.sendThreadAttachmentFn(r.Context(), roomID, safeDownloadName(filename), data, threadRootID); err != nil {
+			log.Printf("send Matrix thread attachment: %v", err)
+			http.Error(w, "attachment upload failed", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	if handler.sendAttachmentFn == nil {

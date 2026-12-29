@@ -137,19 +137,19 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   const { acceptInvite, activeAccountID, activeListRoomID, answeredShortcut, appZoom, applyMenuFilter, connectionProblem, declineInvite, filteredRooms, handleMarkAnsweredKeyDown, inviteBusyRoomID, isLastMessageByCurrentUser, listRooms, localAIIconByRoomID, menuFilter, needsReplyCount, preferences, roomButtonActionsRef, roomListRef, roomRefinements, roomScope, roomSearchInputRef, search, selectedRoomID, selectedRoomIDs, selectedRoomListIndex, setPreference, setSearch, setSettingsOpen, snapshot, startLocalAIChat, toggleRoomRefinement } = app
   const { aiEnabled, aiReplyDraftBatch, aiSuggestionBatch, busy, cancelAIDraftBatch, cancelAISuggestionBatch, hasEditTarget, generateNeedsReplyDrafts, generateUnansweredSuggestions, volatileAIDrafts } = app
   const draftBatchTitle = aiReplyDraftBatch.status === 'running'
-    ? `Generating AI drafts: ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}`
+    ? t('uiPolish.sidebarBatch.generatingDrafts', { completed: aiReplyDraftBatch.completed, total: aiReplyDraftBatch.total })
     : aiReplyDraftBatch.failures.length > 0
       ? aiReplyDraftBatch.failures.join('\n')
-      : 'Generate a reply draft for each chat that needs a reply'
-  const draftProgressText = `Drafting ${aiReplyDraftBatch.completed} of ${aiReplyDraftBatch.total}${aiReplyDraftBatch.failures.length > 0 ? ` · ${aiReplyDraftBatch.failures.length} failed` : ''}`
+      : t('uiPolish.sidebarBatch.generateDraftsTitle')
+  const draftProgressText = `${t('uiPolish.sidebarBatch.draftingProgress', { completed: aiReplyDraftBatch.completed, total: aiReplyDraftBatch.total })}${aiReplyDraftBatch.failures.length > 0 ? t('uiPolish.sidebarBatch.draftingProgressFailed', { failed: aiReplyDraftBatch.failures.length }) : ''}`
   const draftProgressPercent = aiReplyDraftBatch.total > 0 ? Math.round((aiReplyDraftBatch.completed / aiReplyDraftBatch.total) * 100) : 0
   const draftProgressValueText = `${draftProgressText} (${draftProgressPercent}%)`
   const suggestionBatchTitle = aiSuggestionBatch.status === 'running'
-    ? `Generating AI suggestions: ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total}`
+    ? t('uiPolish.sidebarBatch.generatingSuggestions', { completed: aiSuggestionBatch.completed, total: aiSuggestionBatch.total })
     : aiSuggestionBatch.failures.length > 0
       ? aiSuggestionBatch.failures.join('\n')
-      : 'Generate ten suggested replies for each unanswered chat'
-  const suggestionProgressText = `Drafting ${aiSuggestionBatch.completed} of ${aiSuggestionBatch.total}${aiSuggestionBatch.failures.length > 0 ? ` · ${aiSuggestionBatch.failures.length} failed` : ''}`
+      : t('uiPolish.sidebarBatch.generateSuggestionsTitle')
+  const suggestionProgressText = `${t('uiPolish.sidebarBatch.draftingProgress', { completed: aiSuggestionBatch.completed, total: aiSuggestionBatch.total })}${aiSuggestionBatch.failures.length > 0 ? t('uiPolish.sidebarBatch.draftingProgressFailed', { failed: aiSuggestionBatch.failures.length }) : ''}`
   const suggestionProgressPercent = aiSuggestionBatch.total > 0 ? Math.round((aiSuggestionBatch.completed / aiSuggestionBatch.total) * 100) : 0
   const suggestionProgressValueText = `${suggestionProgressText} (${suggestionProgressPercent}%)`
   const activeDraftBatch = aiReplyDraftBatch.status === 'running' ? 'draft' : aiSuggestionBatch.status === 'running' ? 'suggestion' : null
@@ -158,8 +158,8 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
   const activeBatchPercent = activeBatchTotal > 0 ? Math.round((activeBatchCompleted / activeBatchTotal) * 100) : 0
   const activeBatchText = activeDraftBatch === 'draft' ? draftProgressText : suggestionProgressText
   const activeBatchValueText = activeDraftBatch === 'draft' ? draftProgressValueText : suggestionProgressValueText
-  const activeBatchLabel = activeDraftBatch === 'draft' ? 'AI reply drafts' : 'AI suggested replies'
-  const activeBatchCancelLabel = activeDraftBatch === 'draft' ? 'Cancel AI reply draft generation' : 'Cancel AI suggested replies generation'
+  const activeBatchLabel = t(activeDraftBatch === 'draft' ? 'uiPolish.sidebarBatch.aiReplyDrafts' : 'uiPolish.sidebarBatch.aiSuggestedReplies')
+  const activeBatchCancelLabel = t(activeDraftBatch === 'draft' ? 'uiPolish.sidebarBatch.cancelDrafts' : 'uiPolish.sidebarBatch.cancelSuggestions')
   const aiDraftPreview = (room: Room) => {
     if (!isNeedsReplyRoom(room)) return undefined
     return getVolatileAIDraft(volatileAIDrafts, activeAccountID, room.id)?.text.replace(/\s+/g, ' ').trim() || undefined

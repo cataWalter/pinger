@@ -46,16 +46,24 @@ export function useMessageDispatch(app: ReturnType<typeof useSessionActions>) {
   async function confirmMessageForward() {
     if (!forwardingMessage || forwardBusy) return
     const destination = rooms.find((candidate) => candidate.id === forwardTargetRoomID)
+    if (!destination) return
+    const hasMedia = Boolean(forwardingMessage.mediaUri && !forwardingMessage.decryptionError)
     const body = displayMessageBody(forwardingMessage).trim()
-    if (!destination || !body) return
+    if (!hasMedia && !body) return
     setForwardBusy(true)
     setForwardError('')
     try {
-      const sender = forwardingMessage.senderName || forwardingMessage.sender || i18n.t('errors.unknownSender')
-      const forwardedText = `Forwarded from ${sender}:\n\n${body}`
-      await dispatchMessage({ roomID: destination.id, text: forwardedText, replyTo: null, mentionUserIDs: [] })
-      setForwardingMessage(null)
-      markRoomSentLocally(destination.id, forwardedText)
+      if (hasMedia) {
+        await AppService.ForwardMedia(selectedRoomID, forwardingMessage.id, destination.id, body)
+        setForwardingMessage(null)
+        markRoomSentLocally(destination.id, body || 'matrix-attachment')
+      } else {
+        const sender = forwardingMessage.senderName || forwardingMessage.sender || i18n.t('errors.unknownSender')
+        const forwardedText = `Forwarded from ${sender}:\n\n${body}`
+        await dispatchMessage({ roomID: destination.id, text: forwardedText, replyTo: null, mentionUserIDs: [] })
+        setForwardingMessage(null)
+        markRoomSentLocally(destination.id, forwardedText)
+      }
     } catch (sendError) {
       setForwardError(describeSendError(sendError))
     } finally {

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
-import { Copy, Download, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Download, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Message } from '../bindings/mychat/desktop/models.js'
 import { matrixMediaPreviewURL, matrixMediaURL, matrixMXCMediaURL } from './ChatMediaRenderer'
 import { DialogSurface } from './DialogSurface'
 import { ErrorNotice } from './ErrorNotice'
+import { activeLocale } from './i18n'
 import { mediaGalleryCategory } from './mediaGallery'
 import { describeError } from './messages'
 import { clampMediaPan, clampMediaZoom, MAX_MEDIA_ZOOM, MIN_MEDIA_ZOOM, stepMediaZoom, zoomAroundPointer, type MediaNavigation, type MediaPoint } from './mediaViewer'
@@ -91,12 +92,16 @@ export function SavedMediaPath({ path, onError }: { path: string; onError: (mess
   )
 }
 
-export function MediaViewerDialog({ roomID, message, onClose, onNavigate, singleKeyShortcuts = true, startTime = 0 }: {
+export function MediaViewerDialog({ roomID, message, onClose, onNavigate, position, canNavigatePrevious, canNavigateNext, singleKeyShortcuts = true, startTime = 0 }: {
   roomID: string
   message: Message
   onClose: () => void
   // Omitted when the viewer has no sequence to move through, so the arrow keys do nothing.
   onNavigate?: (target: MediaNavigation) => void
+  // Optional 1-based position in the current timeline/gallery sequence.
+  position?: { current: number; total: number }
+  canNavigatePrevious?: boolean
+  canNavigateNext?: boolean
   // Plain +, =, - and 0 zoom only when single-key shortcuts are enabled. Defaults to the preference default.
   singleKeyShortcuts?: boolean
   // Seconds into a video to start from, so playback can continue from an inline player.
@@ -106,6 +111,15 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
   const filename = mediaFilename(message)
   const isVideo = mediaGalleryCategory(message) === 'videos'
   const mediaNoun = t(isVideo ? 'workspaceDialogTools.video' : 'workspaceDialogTools.image')
+  const showPrev = Boolean(onNavigate && (canNavigatePrevious ?? (position && position.current > 1)))
+  const showNext = Boolean(onNavigate && (canNavigateNext ?? (position && position.current < position.total)))
+  const senderLabel = message.senderName || message.sender || ''
+  const dateLabel = message.timestamp > 0
+    ? new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(message.timestamp))
+    : ''
+  const metaCaption = senderLabel && dateLabel
+    ? t('uiPolish.mediaViewer.sentBy', { sender: senderLabel, date: dateLabel })
+    : senderLabel || dateLabel
   const sources = mediaViewerSources(roomID, message)
   const [attempt, setAttempt] = useState(0)
   const [reload, setReload] = useState(0)
@@ -360,8 +374,14 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
     <div className="media-viewer-scrim" role="presentation" onClick={onClose} onKeyDown={handleKeyDown}>
       <DialogSurface className="media-viewer" label={t('workspaceDialogTools.previewFilename', { filename })} onClose={onClose} onClick={(event) => event.stopPropagation()}>
         <header className="media-viewer-toolbar">
-          <strong>{isVideo ? filename : t('workspace.dialogs.mediaImage')}</strong>
+          <div className="media-viewer-heading">
+            <strong title={filename}>{isVideo ? filename : (filename || t('workspace.dialogs.mediaImage'))}</strong>
+            {metaCaption && <span className="media-viewer-caption">{metaCaption}</span>}
+          </div>
           <div>
+            {position && position.total > 0 && (
+              <span className="media-viewer-position" aria-live="polite">{t('uiPolish.mediaViewer.position', { current: position.current, total: position.total })}</span>
+            )}
             {!isVideo && <>
               <button className="icon-button" type="button" title={t('workspaceDialogTools.zoomOut')} aria-label={t('workspaceDialogTools.zoomOut')} disabled={view.zoom <= MIN_MEDIA_ZOOM} onClick={() => updateZoom((zoom) => stepMediaZoom(zoom, 'out'))}><ZoomOut size={15} /></button>
               <button className="media-viewer-zoom" type="button" title={t('workspaceDialogTools.resetZoom')} aria-label={t('workspaceDialogTools.resetZoom')} onClick={() => updateZoom(() => MIN_MEDIA_ZOOM)}>{Math.round(view.zoom * 100)}%</button>
@@ -383,6 +403,18 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
           onPointerUp={endPointerDrag}
           onPointerCancel={endPointerDrag}
         >
+          {onNavigate && (showPrev || showNext) && (
+            <button
+              className="media-viewer-nav is-prev"
+              type="button"
+              aria-label={t('uiPolish.mediaViewer.previous')}
+              title={t('uiPolish.mediaViewer.previous')}
+              disabled={!showPrev}
+              onClick={() => onNavigate('previous')}
+            >
+              <ChevronLeft size={20} />
+            </button>
+          )}
           {failed || !src
             ? <div className="media-viewer-error">
               <ErrorNotice message={t(isVideo ? 'workspaceDialogTools.videoCouldNotPlay' : 'workspaceDialogTools.imageCouldNotLoad')} />
@@ -407,9 +439,22 @@ export function MediaViewerDialog({ roomID, message, onClose, onNavigate, single
                 draggable={false}
                 onError={handleMediaError}
                 onDoubleClick={(event) => updateZoom((zoom) => zoom > MIN_MEDIA_ZOOM ? MIN_MEDIA_ZOOM : 2, pointerFromCenter(wrapRef.current, event.clientX, event.clientY))}
-                style={{ maxWidth: '100%', maxHeight: 'calc(100vh - 108px)', transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.zoom})` }}
+                style={{ maxWidth: '100%', maxHeight: 'calc(100vh - 136px)', transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.zoom})` }}
               />}
+          {onNavigate && (showPrev || showNext) && (
+            <button
+              className="media-viewer-nav is-next"
+              type="button"
+              aria-label={t('uiPolish.mediaViewer.next')}
+              title={t('uiPolish.mediaViewer.next')}
+              disabled={!showNext}
+              onClick={() => onNavigate('next')}
+            >
+              <ChevronRight size={20} />
+            </button>
+          )}
         </div>
+        <footer className="media-viewer-hint">{t('uiPolish.mediaViewer.keyboardHint')}</footer>
       </DialogSurface>
     </div>,
     document.body,

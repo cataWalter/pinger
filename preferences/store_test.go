@@ -143,21 +143,6 @@ func TestValidateImageEnginePreferences(t *testing.T) {
 	}
 }
 
-func TestValidateMessageBookmarkPreference(t *testing.T) {
-	const key = "message.bookmark.%21room%3Aexample.org.%24event%3Aexample.org"
-	for _, value := range []bool{true, false} {
-		if err := Validate(key, value); err != nil {
-			t.Errorf("Validate(%q, %t) error = %v", key, value, err)
-		}
-	}
-	if err := Validate("message.bookmark.", true); err == nil {
-		t.Fatal("Validate() accepted a bookmark preference without a message ID")
-	}
-	if err := Validate(key, "true"); err == nil {
-		t.Fatal("Validate() accepted a non-boolean bookmark preference")
-	}
-}
-
 func TestValidateLocalAIChatPreference(t *testing.T) {
 	for _, prefix := range []string{"ai.local_chat.favorite.", "ai.local_chat.pinned."} {
 		key := prefix + "chat-1"

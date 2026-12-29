@@ -7,79 +7,9 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
-	"log"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
-	"sync"
-	"time"
 )
-
-// unreadReactionCountTimeout bounds each per-room reaction count so a slow DB cannot stall sync.
-const unreadReactionCountTimeout = 2 * time.Second
-
-const unreadReactionQueryWorkers = 4
-
-type preparedSyncNotification struct {
-	eventID      string
-	notification Notification
-}
-
-func (c *Client) queryUnreadReactionCounts(syncEvent *jsoncmd.SyncComplete, self id.UserID) map[id.RoomID]database.UnreadCounts {
-	counts := make(map[id.RoomID]database.UnreadCounts)
-	if c.engine == nil || self == "" {
-		return counts
-	}
-	var roomIDs []id.RoomID
-	for roomID, syncRoom := range syncEvent.Rooms {
-		if syncRoom != nil && syncRoom.Meta != nil && !syncRoom.Meta.UnreadCounts.IsZero() {
-			roomIDs = append(roomIDs, roomID)
-		}
-	}
-	if len(roomIDs) == 0 {
-		return counts
-	}
-	if len(roomIDs) == 1 {
-		ctx, cancel := context.WithTimeout(context.Background(), unreadReactionCountTimeout)
-		roomCounts, err := c.unreadReactionCounts(ctx, roomIDs[0], self)
-		cancel()
-		if err != nil {
-			log.Printf("count unread reactions in room %s: %v", roomIDs[0], err)
-			return counts
-		}
-		counts[roomIDs[0]] = roomCounts
-		return counts
-	}
-
-	jobs := make(chan id.RoomID, len(roomIDs))
-	for _, roomID := range roomIDs {
-		jobs <- roomID
-	}
-	close(jobs)
-
-	workers := min(unreadReactionQueryWorkers, len(roomIDs))
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	wg.Add(workers)
-	for range workers {
-		go func() {
-			defer wg.Done()
-			for roomID := range jobs {
-				ctx, cancel := context.WithTimeout(context.Background(), unreadReactionCountTimeout)
-				roomCounts, err := c.unreadReactionCounts(ctx, roomID, self)
-				cancel()
-				if err != nil {
-					log.Printf("count unread reactions in room %s: %v", roomID, err)
-					continue
-				}
-				mu.Lock()
-				counts[roomID] = roomCounts
-				mu.Unlock()
-			}
-		}()
-	}
-	wg.Wait()
-	return counts
-}
 
 func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 	roomAvatars := c.directRoomAvatars(syncEvent)
@@ -189,43 +119,7 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 			}
 		}
 		if notify {
-			for _, notification := range syncRoom.Notifications {
-				if notification.Event == nil {
-					continue
-				}
-				if c.engine != nil && c.engine.Account != nil && notification.Event.Sender == c.engine.Account.UserID {
-					continue
-				}
-				eventID := notification.Event.ID.String()
-				if eventID == "" {
-					continue
-				}
-				if _, seen := notifiedSnapshot[eventID]; seen {
-					continue
-				}
-				notifiedSnapshot[eventID] = struct{}{}
-				if message, ok := messageFromEvent(notification.Event); ok {
-					profiled := []Message{message}
-					c.populateMessageProfiles(context.Background(), key, profiled)
-					message = profiled[0]
-					sender := message.SenderName
-					if sender == "" {
-						sender = message.Sender
-					}
-					pendingNotifs = append(pendingNotifs, preparedSyncNotification{
-						eventID: eventID,
-						notification: Notification{
-							RoomID:       key,
-							Room:         room.Name,
-							Sender:       sender,
-							SenderAvatar: message.Avatar,
-							Body:         message.Body,
-							Mention:      notification.Highlight,
-							Category:     notificationCategory(room.Direct, notification.Highlight),
-						},
-					})
-				}
-			}
+			pendingNotifs = append(pendingNotifs, c.collectSyncNotifications(key, room.Name, room.Direct, syncRoom, notifiedSnapshot)...)
 		}
 		// gomuks decides which event is a room's preview server-side
 		// (room.preview_event_rowid, using the same eligibility rules the
@@ -385,79 +279,22 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 		reloadTimelineRooms = append(reloadTimelineRooms, reloadRooms...)
 	}
 
-	// Commit prepared state under a single short write lock.
-	c.mu.Lock()
-	if c.invites == nil {
-		c.invites = make(map[string]Invite)
-	}
-	if c.rooms == nil {
-		c.rooms = make(map[string]Room)
-	}
-	for key, invite := range preparedInvites {
-		c.invites[key] = invite
-	}
-	for _, key := range clearedInvites {
-		delete(c.invites, key)
-	}
-	for key, room := range preparedRooms {
-		c.rooms[key] = room
-	}
-	for key, edit := range previewEdits {
-		if room, ok := c.rooms[key]; ok && room.Preview == edit.from {
-			room.Preview = edit.to
-			c.rooms[key] = room
-		}
-	}
-	for key, evts := range localEventsToRemove {
-		for _, evt := range evts {
-			c.removeLocalMessageLocked(key, evt)
-		}
-	}
-	if len(pendingNotifs) > 0 {
-		if c.notifiedEvents == nil {
-			c.notifiedEvents = make(map[string]struct{}, len(pendingNotifs))
-		}
-		for _, n := range pendingNotifs {
-			if _, seen := c.notifiedEvents[n.eventID]; seen {
-				continue
-			}
-			c.notifiedEvents[n.eventID] = struct{}{}
-			c.pendingNotifications = append(c.pendingNotifications, n.notification)
-		}
-	}
-	if incomingMessage {
-		c.pendingIncomingMessage = true
-	}
-	if len(reloadTimelineRooms) > 0 {
-		if c.pendingTimelineRooms == nil {
-			c.pendingTimelineRooms = make(map[string]struct{})
-		}
-		for _, roomKey := range reloadTimelineRooms {
-			c.pendingTimelineRooms[roomKey] = struct{}{}
-		}
-	}
-	if len(newMessageItems) > 0 {
-		c.pendingMessages = append(c.pendingMessages, newMessageItems...)
-	}
-	if len(editedItems) > 0 {
-		c.pendingEditedMessages = append(c.pendingEditedMessages, editedItems...)
-	}
-	if len(redactionItems) > 0 {
-		c.pendingRedactions = append(c.pendingRedactions, redactionItems...)
-	}
-	if len(reactionItems) > 0 {
-		c.pendingReactionDeltas = append(c.pendingReactionDeltas, reactionItems...)
-	}
-	if len(syncedReceipts) > 0 {
-		c.pendingReceipts = append(c.pendingReceipts, syncedReceipts...)
-	}
-	for _, roomID := range syncEvent.LeftRooms {
-		key := roomID.String()
-		delete(c.rooms, key)
-		delete(c.invites, key)
-		c.forgetRoomMediaEncryptionLocked(key)
-	}
-	c.mu.Unlock()
+	c.commitSyncBatch(syncCommitBatch{
+		preparedInvites:     preparedInvites,
+		clearedInvites:      clearedInvites,
+		preparedRooms:       preparedRooms,
+		previewEdits:        previewEdits,
+		localEventsToRemove: localEventsToRemove,
+		pendingNotifs:       pendingNotifs,
+		incomingMessage:     incomingMessage,
+		reloadTimelineRooms: reloadTimelineRooms,
+		newMessageItems:     newMessageItems,
+		editedItems:         editedItems,
+		redactionItems:      redactionItems,
+		reactionItems:       reactionItems,
+		syncedReceipts:      syncedReceipts,
+		leftRooms:           syncEvent.LeftRooms,
+	})
 
 	if notify && len(changed) > 0 {
 		c.publish(changed, "")

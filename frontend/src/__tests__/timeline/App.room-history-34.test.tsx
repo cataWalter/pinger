@@ -130,7 +130,7 @@ describe('room history updates', () => {
     expect(within(menu).queryByRole('menuitem', { name: 'Set reminder for message' })).toBeNull()
     expect(within(menu).getByRole('menuitem', { name: 'Add reaction' })).toBeTruthy()
     expect(within(menu).getByRole('menuitem', { name: 'Copy message' })).toBeTruthy()
-    expect(within(menu).getByRole('menuitem', { name: 'Bookmark message' })).toBeTruthy()
+    expect(within(menu).queryByRole('menuitem', { name: 'Bookmark message' })).toBeNull()
     expect(within(menu).getByRole('menuitem', { name: 'Mark room as unread' })).toBeTruthy()
     expect(within(menu).getByRole('menuitem', { name: 'Copy message with timestamp' })).toBeTruthy()
     expect(within(menu).getByRole('menuitem', { name: 'Forward message' })).toBeTruthy()
@@ -164,20 +164,6 @@ describe('room history updates', () => {
     expect(await screen.findByText('Reply text')).toBeTruthy()
     const preview = container.querySelector('[data-event-id="$reply"] .reply-preview')
     expect(preview?.textContent).toContain('Original message unavailable')
-  })
-
-  it('persists a bookmark toggle for a message', async () => {
-    const user = userEvent.setup()
-    const { container } = render(<App />)
-    expect(await screen.findByText('latest message')).toBeTruthy()
-
-    openMessageMenu(container)
-    await user.click(await screen.findByRole('menuitem', { name: 'Bookmark message' }))
-
-    const key = `message.bookmark.${encodeURIComponent(room.id)}.${encodeURIComponent('$latest')}`
-    await waitFor(() => expect(harness.service.SetBooleanPreference).toHaveBeenCalledWith(key, true))
-    openMessageMenu(container)
-    expect(await screen.findByRole('menuitem', { name: 'Remove message bookmark' })).toBeTruthy()
   })
 
   it('marks the current room unread from the message menu', async () => {
@@ -215,20 +201,45 @@ describe('room history updates', () => {
     openMessageMenu(container)
     await user.click(await screen.findByRole('menuitem', { name: 'Forward message' }))
     const dialog = await screen.findByRole('dialog', { name: 'Forward message' })
-    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Forward destination' }), secondRoom.id)
+    const search = within(dialog).getByRole('searchbox', { name: 'Search rooms' })
+    await user.type(search, 'Second')
+    const listbox = within(dialog).getByRole('listbox', { name: 'Forward destination' })
+    await user.click(within(listbox).getByRole('option', { name: /Second room/ }))
     await user.click(within(dialog).getByRole('button', { name: 'Forward' }))
 
     await waitFor(() => expect(harness.service.SendMessage).toHaveBeenCalledWith(secondRoom.id, 'Forwarded from Alice:\n\nlatest message'))
   })
 
-  it('disables text forwarding for media messages', async () => {
-    harness.service.History.mockResolvedValue({
+  it('forwards a Matrix media message to another room', async () => {
+    const user = userEvent.setup()
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    harness.service.History.mockResolvedValueOnce({
       messages: [{ ...message('$latest', 'image caption', 300), mediaUri: 'mxc://example.org/image', mediaType: 'm.image', mediaMime: 'image/png' }],
       before: '',
       hasMore: false,
     })
+    harness.service.ForwardMedia.mockResolvedValueOnce(undefined)
     const { container } = render(<App />)
     expect(await screen.findByText('image caption')).toBeTruthy()
+
+    openMessageMenu(container)
+    await user.click(await screen.findByRole('menuitem', { name: 'Forward message' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Forward message' })
+    expect(within(dialog).getByText('Attachment: image caption')).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Forward' }))
+
+    await waitFor(() => expect(harness.service.ForwardMedia).toHaveBeenCalledWith(room.id, '$latest', secondRoom.id, 'image caption'))
+  })
+
+  it('disables forwarding for undecryptable media messages', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, secondRoom] })
+    harness.service.History.mockResolvedValue({
+      messages: [{ ...message('$latest', 'image caption', 300), mediaUri: 'mxc://example.org/image', mediaType: 'm.image', mediaMime: 'image/png', decryptionError: 'bad key' }],
+      before: '',
+      hasMore: false,
+    })
+    const { container } = render(<App />)
+    expect(await screen.findByText("This message couldn't be opened. Ask the sender to resend it.")).toBeTruthy()
 
     openMessageMenu(container)
 

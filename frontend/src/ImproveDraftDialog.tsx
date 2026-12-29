@@ -7,6 +7,7 @@ import { ErrorNotice } from './ErrorNotice'
 
 export type ImproveDraftDialogProps = {
   session: ImproveDraftSession
+  spellCheck?: boolean
   onGoalChange: (goal: string) => void
   onRun: () => void
   onStop: () => void
@@ -15,7 +16,7 @@ export type ImproveDraftDialogProps = {
 }
 
 // ImproveDraftDialog shows the draft goal, the improved versions, and the open questions. Choosing a version only fills the composer; nothing is sent. It is lazy-loaded by App.
-export function ImproveDraftDialog({ session, onGoalChange, onRun, onStop, onUse, onClose }: ImproveDraftDialogProps) {
+export function ImproveDraftDialog({ session, spellCheck = false, onGoalChange, onRun, onStop, onUse, onClose }: ImproveDraftDialogProps) {
   const { t } = useTranslation()
   const busy = session.goalLoading || session.reviewing
   const hasVariants = session.variants.length > 0
@@ -33,7 +34,7 @@ export function ImproveDraftDialog({ session, onGoalChange, onRun, onStop, onUse
           </section>
           <section className="improve-draft-section">
             <span className="eyebrow">{t('workspace.improveDraft.goal')}</span>
-            <textarea aria-label={t('workspaceAccessible.draftGoal')} maxLength={MAX_CHAT_GOAL_LENGTH} rows={3} spellCheck={false} disabled={session.goalLoading} placeholder={t('workspace.improveDraft.goalPlaceholder')} value={session.goal} onChange={(event) => onGoalChange(event.target.value)} />
+            <textarea aria-label={t('workspaceAccessible.draftGoal')} maxLength={MAX_CHAT_GOAL_LENGTH} rows={3} spellCheck={spellCheck} disabled={session.goalLoading} placeholder={t('workspace.improveDraft.goalPlaceholder')} value={session.goal} onChange={(event) => onGoalChange(event.target.value)} />
             {session.goalLoading && <p className="improve-draft-status" role="status"><span className="loading-mark" />{t('workspace.improveDraft.inferringGoal')}</p>}
           </section>
           {session.reviewing && <p className="improve-draft-status" role="status"><span className="loading-mark" />{t('workspace.improveDraft.reviewing')}</p>}

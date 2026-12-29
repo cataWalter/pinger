@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Bell } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { playNotificationSound, preferenceBoolean, preferenceNumber, preferenceString } from './appShared'
 import { PreferenceRange, PreferenceToggle, SettingRow, SettingsGroup, SettingsSection, type PreferenceTabProps } from './SettingsControls'
 
 const toneKeys: Array<[string, string]> = [
-  ['Direct message tone', 'notifications.sound_direct'],
-  ['Mention tone', 'notifications.sound_mention'],
-  ['Group message tone', 'notifications.sound_group'],
+  ['settingsLabels.notifications.directTone', 'notifications.sound_direct'],
+  ['settingsLabels.notifications.mentionTone', 'notifications.sound_mention'],
+  ['settingsLabels.notifications.groupTone', 'notifications.sound_group'],
 ]
 
 export function NotificationsSettingsTab({ preferences, onPreferenceChange }: PreferenceTabProps) {
+  const { t } = useTranslation()
   const [notificationPermission, setNotificationPermission] = useState('unsupported')
 
   useEffect(() => {
@@ -62,93 +64,98 @@ export function NotificationsSettingsTab({ preferences, onPreferenceChange }: Pr
   }
 
   const permissionText = notificationPermission === 'granted'
-    ? 'Allowed'
+    ? t('settingsExtra.notifications.permissionAllowed')
     : notificationPermission === 'denied'
-      ? 'Blocked by the system. Open Notification Settings to allow alerts.'
+      ? t('settingsExtra.notifications.permissionDenied')
       : notificationPermission === 'unsupported'
-        ? 'Native notifications are unavailable. On macOS, launch the bundled Pinger.app; on Linux or Windows, use a desktop session with notifications enabled.'
-        : 'Permission needed for desktop alerts.'
+        ? t('settingsExtra.notifications.permissionUnsupported')
+        : t('settingsExtra.notifications.permissionNeeded')
   const permissionAction = notificationPermission === 'granted'
-    ? 'Allowed'
+    ? t('settingsExtra.notifications.permissionAllowed')
     : notificationPermission === 'denied'
-      ? 'Open Settings'
+      ? t('settingsLabels.notifications.openSettings')
       : notificationPermission === 'unsupported'
-        ? 'Unavailable'
-        : 'Enable'
+        ? t('settingsLabels.notifications.unavailable')
+        : t('settingsLabels.notifications.enable')
 
   return (
-    <SettingsSection title="Notifications" description="Alerts use your operating system's native notification service. macOS requests permission; Windows and Linux follow system notification settings.">
-      <SettingsGroup title="System">
-        <SettingRow label="System permission" hint={permissionText} className="notification-permission" interactive={false}>
+    <SettingsSection title={t('settingsLabels.notifications.title')} description={t('settingsLabels.notifications.description')}>
+      <SettingsGroup title={t('settingsLabels.notifications.systemGroup')}>
+        <SettingRow label={t('settingsLabels.notifications.systemPermission')} hint={permissionText} className="notification-permission" interactive={false}>
           <button className="settings-command" type="button" disabled={notificationPermission === 'granted' || notificationPermission === 'unsupported'} onClick={() => void enableSystemNotifications()}><Bell size={14} />{permissionAction}</button>
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Alerts">
-        <PreferenceToggle label="Enable notifications" checked={preferenceBoolean(preferences, 'notifications.enabled', true)} onChange={(value) => {
+      <SettingsGroup title={t('settingsLabels.notifications.alertsGroup')}>
+        <PreferenceToggle label={t('settingsLabels.notifications.enableNotifications')} checked={preferenceBoolean(preferences, 'notifications.enabled', true)} onChange={(value) => {
           onPreferenceChange('notifications.enabled', value)
           if (value) void enableSystemNotifications()
         }} />
-        <PreferenceToggle label="Notify while Pinger is focused" checked={!preferenceBoolean(preferences, 'notifications.only_when_unfocused', true)} onChange={(value) => onPreferenceChange('notifications.only_when_unfocused', !value)} />
-        <PreferenceToggle label="Direct message alerts" checked={preferenceBoolean(preferences, 'notifications.direct', true)} onChange={(value) => onPreferenceChange('notifications.direct', value)} />
-        <PreferenceToggle label="Mention alerts" checked={preferenceBoolean(preferences, 'notifications.mentions', true)} onChange={(value) => onPreferenceChange('notifications.mentions', value)} />
-        <PreferenceToggle label="Group message alerts" checked={preferenceBoolean(preferences, 'notifications.group')} onChange={(value) => onPreferenceChange('notifications.group', value)} />
-        <PreferenceToggle label="Show needs reply count on app icon" checked={preferenceBoolean(preferences, 'notifications.badge', true)} onChange={(value) => onPreferenceChange('notifications.badge', value)} />
-        <SettingRow label="Notification content" hint="Control what appears outside the app.">
-          <select aria-label="Notification content" value={preferenceString(preferences, 'notifications.privacy', 'Sender and message preview')} onChange={(event) => onPreferenceChange('notifications.privacy', event.target.value)}>
-            {['Sender and message preview', 'Sender only', 'Hidden content'].map((value) => <option key={value}>{value}</option>)}
+        <PreferenceToggle label={t('settingsLabels.notifications.notifyFocused')} checked={!preferenceBoolean(preferences, 'notifications.only_when_unfocused', true)} onChange={(value) => onPreferenceChange('notifications.only_when_unfocused', !value)} />
+        <PreferenceToggle label={t('settingsLabels.notifications.directAlerts')} checked={preferenceBoolean(preferences, 'notifications.direct', true)} onChange={(value) => onPreferenceChange('notifications.direct', value)} />
+        <PreferenceToggle label={t('settingsLabels.notifications.mentionAlerts')} checked={preferenceBoolean(preferences, 'notifications.mentions', true)} onChange={(value) => onPreferenceChange('notifications.mentions', value)} />
+        <PreferenceToggle label={t('settingsLabels.notifications.groupAlerts')} checked={preferenceBoolean(preferences, 'notifications.group')} onChange={(value) => onPreferenceChange('notifications.group', value)} />
+        <PreferenceToggle label={t('settingsLabels.notifications.showBadge')} checked={preferenceBoolean(preferences, 'notifications.badge', true)} onChange={(value) => onPreferenceChange('notifications.badge', value)} />
+        <SettingRow label={t('settingsLabels.notifications.content')} hint={t('settingsLabels.notifications.contentHint')}>
+          <select aria-label={t('settingsLabels.notifications.content')} value={preferenceString(preferences, 'notifications.privacy', 'Sender and message preview')} onChange={(event) => onPreferenceChange('notifications.privacy', event.target.value)}>
+            <option value="Sender and message preview">{t('settingsLabels.notifications.contentPreview')}</option>
+            <option value="Sender only">{t('settingsLabels.notifications.contentSender')}</option>
+            <option value="Hidden content">{t('settingsLabels.notifications.contentHidden')}</option>
           </select>
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Sound">
-        <PreferenceToggle label="Play a notification sound" checked={preferenceBoolean(preferences, 'notifications.sound')} onChange={(value) => onPreferenceChange('notifications.sound', value)} />
-        <SettingRow label="Notification and message volume" hint="Adjust notification and chat sound levels.">
-          <PreferenceRange label="Notification and message volume" min={0} max={100} step={5} value={preferenceNumber(preferences, 'notifications.volume', 50)} onChange={(value) => onPreferenceChange('notifications.volume', value)} />
+      <SettingsGroup title={t('settingsLabels.notifications.soundGroup')}>
+        <PreferenceToggle label={t('settingsLabels.notifications.playSound')} checked={preferenceBoolean(preferences, 'notifications.sound')} onChange={(value) => onPreferenceChange('notifications.sound', value)} />
+        <SettingRow label={t('settingsLabels.notifications.volume')} hint={t('settingsLabels.notifications.volumeHint')}>
+          <PreferenceRange label={t('settingsLabels.notifications.volume')} min={0} max={100} step={5} value={preferenceNumber(preferences, 'notifications.volume', 50)} onChange={(value) => onPreferenceChange('notifications.volume', value)} />
         </SettingRow>
-        {toneKeys.map(([label, key]) => (
-          <SettingRow key={key} label={label} hint="Sound played for this kind of alert.">
-            <select aria-label={label} value={preferenceString(preferences, key, 'Chime')} onChange={(event) => {
-              const tone = event.currentTarget.value
-              void onPreferenceChange(key, tone)
-              playNotificationSound(preferenceNumber(preferences, 'notifications.volume', 50), tone)
-            }}>
-              {['Chime', 'Pulse', 'Soft', 'Silent'].map((value) => <option key={value}>{value}</option>)}
-            </select>
-          </SettingRow>
-        ))}
-        <p className="settings-note">Banners play the system notification sound. Only Silent, a volume of 0, or the sound toggle mutes them; the other tones do not change it. Focus or Do Not Disturb can also silence banners.</p>
-        <SettingRow label="Sound effects" hint="Chat sounds play while Pinger is focused.">
-          <select aria-label="Sound effects" value={preferenceString(preferences, 'sounds.effects', 'Off')} onChange={(event) => onPreferenceChange('sounds.effects', event.target.value)}>
-            <option value="Off">Off</option>
-            <option value="Sent messages">Sent messages</option>
-            <option value="Incoming and sent messages">Incoming and sent messages</option>
+        {toneKeys.map(([labelKey, key]) => {
+          const label = t(labelKey)
+          return (
+            <SettingRow key={key} label={label} hint={t('settingsLabels.notifications.toneHint')}>
+              <select aria-label={label} value={preferenceString(preferences, key, 'Chime')} onChange={(event) => {
+                const tone = event.currentTarget.value
+                void onPreferenceChange(key, tone)
+                playNotificationSound(preferenceNumber(preferences, 'notifications.volume', 50), tone)
+              }}>
+                {([['Chime', 'toneChime'], ['Pulse', 'tonePulse'], ['Soft', 'toneSoft'], ['Silent', 'toneSilent']] as const).map(([value, toneKey]) => <option key={value} value={value}>{t(`settingsLabels.notifications.${toneKey}`)}</option>)}
+              </select>
+            </SettingRow>
+          )
+        })}
+        <p className="settings-note">{t('settingsExtra.notifications.bannerSoundNote')}</p>
+        <SettingRow label={t('settingsLabels.notifications.soundEffects')} hint={t('settingsLabels.notifications.soundEffectsHint')}>
+          <select aria-label={t('settingsLabels.notifications.soundEffects')} value={preferenceString(preferences, 'sounds.effects', 'Off')} onChange={(event) => onPreferenceChange('sounds.effects', event.target.value)}>
+            <option value="Off">{t('settingsLabels.notifications.off')}</option>
+            <option value="Sent messages">{t('settingsLabels.notifications.sentMessages')}</option>
+            <option value="Incoming and sent messages">{t('settingsLabels.notifications.incomingAndSent')}</option>
           </select>
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Timing">
-        <SettingRow label="Batch new messages" hint="Combine messages from the same room into one alert.">
-          <select aria-label="Batch new messages" value={preferenceString(preferences, 'notifications.batch_seconds', '0')} onChange={(event) => onPreferenceChange('notifications.batch_seconds', event.target.value)}>
-            <option value="0">Off</option>
-            <option value="3">3 seconds</option>
-            <option value="10">10 seconds</option>
-            <option value="30">30 seconds</option>
+      <SettingsGroup title={t('settingsLabels.notifications.timingGroup')}>
+        <SettingRow label={t('settingsLabels.notifications.batchMessages')} hint={t('settingsLabels.notifications.batchMessagesHint')}>
+          <select aria-label={t('settingsLabels.notifications.batchMessages')} value={preferenceString(preferences, 'notifications.batch_seconds', '0')} onChange={(event) => onPreferenceChange('notifications.batch_seconds', event.target.value)}>
+            <option value="0">{t('settingsLabels.notifications.off')}</option>
+            <option value="3">{t('settingsLabels.notifications.seconds', { count: 3 })}</option>
+            <option value="10">{t('settingsLabels.notifications.seconds', { count: 10 })}</option>
+            <option value="30">{t('settingsLabels.notifications.seconds', { count: 30 })}</option>
           </select>
         </SettingRow>
-        <SettingRow label="Repeat unread reminder" hint="Remind you once about a room that is still unread.">
-          <select aria-label="Repeat unread reminder" value={preferenceString(preferences, 'notifications.repeat_minutes', '0')} onChange={(event) => onPreferenceChange('notifications.repeat_minutes', event.target.value)}>
-            <option value="0">Off</option>
-            <option value="5">After 5 minutes</option>
-            <option value="15">After 15 minutes</option>
-            <option value="60">After 60 minutes</option>
+        <SettingRow label={t('settingsLabels.notifications.repeatUnread')} hint={t('settingsLabels.notifications.repeatUnreadHint')}>
+          <select aria-label={t('settingsLabels.notifications.repeatUnread')} value={preferenceString(preferences, 'notifications.repeat_minutes', '0')} onChange={(event) => onPreferenceChange('notifications.repeat_minutes', event.target.value)}>
+            <option value="0">{t('settingsLabels.notifications.off')}</option>
+            <option value="5">{t('settingsLabels.notifications.afterMinutes', { count: 5 })}</option>
+            <option value="15">{t('settingsLabels.notifications.afterMinutes', { count: 15 })}</option>
+            <option value="60">{t('settingsLabels.notifications.afterMinutes', { count: 60 })}</option>
           </select>
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="One-time codes">
-        <PreferenceToggle label="Notify one-time codes immediately" checked={preferenceBoolean(preferences, 'notifications.otp_immediate', true)} onChange={(value) => onPreferenceChange('notifications.otp_immediate', value)} />
-        <PreferenceToggle label="Copy one-time codes automatically" checked={preferenceBoolean(preferences, 'notifications.otp_copy')} onChange={(value) => onPreferenceChange('notifications.otp_copy', value)} />
+      <SettingsGroup title={t('settingsLabels.notifications.otpGroup')}>
+        <PreferenceToggle label={t('settingsLabels.notifications.otpImmediate')} checked={preferenceBoolean(preferences, 'notifications.otp_immediate', true)} onChange={(value) => onPreferenceChange('notifications.otp_immediate', value)} />
+        <PreferenceToggle label={t('settingsLabels.notifications.otpCopy')} checked={preferenceBoolean(preferences, 'notifications.otp_copy')} onChange={(value) => onPreferenceChange('notifications.otp_copy', value)} />
       </SettingsGroup>
     </SettingsSection>
   )

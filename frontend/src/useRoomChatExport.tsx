@@ -24,7 +24,7 @@ export function useRoomChatExport(app: ReturnType<typeof useComposerSnippets> & 
     setLeavingRoom(true)
     try {
       await AppService.LeaveRoom(roomID)
-      roomDrafts.delete(roomID)
+      roomDrafts.deleteRoom(roomID)
       setSnapshot((current) => current ? { ...current, rooms: (current.rooms ?? []).filter((room) => room.id !== roomID) } : current)
       setSelectedRoomID((current) => current === roomID ? remainingRooms[0]?.id ?? '' : current)
       setRoomInfoOpen(false)

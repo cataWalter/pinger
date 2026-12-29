@@ -36,7 +36,7 @@
 }
 
 .app-shell[data-content-blur='true'] :is(
-  .message-row .message-body-wrap > :not(.message-meta):not(.message-seen-status):not(.message-reactions):not(.message-actions),
+  .message-row .message-body-wrap > :not(.message-meta):not(.message-seen-status):not(.message-reactions),
   .message-translation,
   .room-name-text,
   .room-preview-text,
@@ -56,7 +56,7 @@
 }
 
 .app-shell[data-content-blur='true'] :is(
-  .message-row:not(:hover):not(:focus-within) .message-body-wrap > :not(.message-meta):not(.message-seen-status):not(.message-reactions):not(.message-actions),
+  .message-row:not(:hover):not(:focus-within) .message-body-wrap > :not(.message-meta):not(.message-seen-status):not(.message-reactions),
   .message-row:not(:hover):not(:focus-within) :is(.message-translation, .message-sender-name, .message-sender-avatar),
   .room-button:not(:hover):not(:focus-visible) :is(.room-name-text, .room-preview-text, .room-avatar),
   .conversation-header:not(:hover):not(:focus-within) .conversation-room-avatar,

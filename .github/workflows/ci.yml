@@ -57,6 +57,7 @@ jobs:
         run: |
           npm run icons
           npm run icons:check
+          npm run icons:menu:check
           npm run test:coverage
           npm run bench
           npm run lint
@@ -83,18 +84,24 @@ jobs:
           mkdir -p coverage
           go test -coverprofile=coverage/desktop.out -tags "sqlite_fts5 goolm" ./desktop
           go test -coverprofile=coverage/matrix.out -tags "sqlite_fts5 goolm" ./matrix
+          go test -coverprofile=coverage/preferences.out -tags "sqlite_fts5 goolm" ./preferences
+          go test -coverprofile=coverage/migration.out -tags "sqlite_fts5 goolm" ./migration
+          go test -coverprofile=coverage/sqliteutil.out -tags "sqlite_fts5 goolm" ./sqliteutil
           {
             echo "## Test coverage"
             echo
             echo "| Package | Coverage |"
             echo "| --- | ---: |"
             coverage_failed=0
-            for package in desktop matrix; do
+            for package in desktop matrix preferences migration sqliteutil; do
               percent=$(go tool cover -func="coverage/$package.out" | tail -n 1 | awk '{print $NF}')
-              minimum=59.8
-              if [ "$package" = matrix ]; then
-                minimum=61.3
-              fi
+              case "$package" in
+                desktop) minimum=59.8 ;;
+                matrix) minimum=61.3 ;;
+                preferences) minimum=65.0 ;;
+                migration) minimum=58.0 ;;
+                sqliteutil) minimum=65.0 ;;
+              esac
               echo "coverage gate: $package=$percent minimum=${minimum}%" >&2
               echo "| \`$package\` | $percent |"
               if ! awk -v actual="$percent" -v minimum="$minimum" 'BEGIN {gsub("%", "", actual); exit !(actual + 0 >= minimum)}'; then
@@ -165,6 +172,7 @@ jobs:
         working-directory: frontend
         run: |
           npm run icons
+          npm run icons:menu:check
           npm run icons:check
           npm run build
 
@@ -199,6 +207,7 @@ jobs:
         working-directory: frontend
         run: |
           npm run icons
+          npm run icons:menu:check
           npm run icons:check
           npm run build
 
@@ -248,6 +257,7 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: |
+          npm run icons:menu:check
           npm run icons
           npm run icons:check
           npm run build

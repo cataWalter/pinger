@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RefreshCw, Sparkles, X } from 'lucide-react'
 import { MAX_CHAT_GOAL_LENGTH } from './aiPrompts'
 import { isApplePlatform } from './dom'
@@ -65,6 +66,7 @@ function replyShortcut(index: number) {
 
 // SuggestedRepliesPicker lists AI reply options above the composer. Choosing one fills the draft and never sends it.
 export function SuggestedRepliesPicker({ state, hasDraft, explanationLanguage, chatGoal, onSaveChatGoal, onUse, onRegenerate, onClose }: SuggestedRepliesPickerProps) {
+  const { t } = useTranslation()
   const [pending, setPending] = useState<string | null>(null)
   const [editingGoal, setEditingGoal] = useState(false)
   const [goalDraft, setGoalDraft] = useState('')
@@ -74,8 +76,8 @@ export function SuggestedRepliesPicker({ state, hasDraft, explanationLanguage, c
   const ready = state.status === 'ready'
   const options = state.suggestions
   const showOptions = pending === null && options.length > 0 && state.status !== 'error'
-  const goalLabel = !chatGoal && state.inferredGoal ? 'Inferred goal' : 'Goal'
-  const goalText = chatGoal || state.inferredGoal || (loading ? 'Inferring from the chat…' : 'Not clear from the chat.')
+  const goalLabel = t(!chatGoal && state.inferredGoal ? 'uiPolish.suggestedReplies.inferredGoal' : 'uiPolish.suggestedReplies.goal')
+  const goalText = chatGoal || state.inferredGoal || t(loading ? 'uiPolish.suggestedReplies.inferringGoal' : 'uiPolish.suggestedReplies.unclearGoal')
 
   const choose = useCallback((text: string) => {
     if (hasDraft) {

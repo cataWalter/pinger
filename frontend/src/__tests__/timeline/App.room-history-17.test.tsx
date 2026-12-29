@@ -186,6 +186,17 @@ describe('room history updates', () => {
     expect(composer.getAttribute('autocapitalize')).toBe('off')
   })
 
+  it('enables spelling and autocorrect in the composer when configured', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'composer.spellcheck': true } })
+    render(<App />)
+
+    expect(await screen.findByText('latest message')).toBeTruthy()
+    const composer = await screen.findByRole('textbox', { name: 'Message' })
+    expect(composer.getAttribute('spellcheck')).toBe('true')
+    expect(composer.getAttribute('autocorrect')).toBe('on')
+    expect(composer.getAttribute('autocapitalize')).toBe('sentences')
+  })
+
   it('moves focus from the empty composer to the message list when configured', async () => {
     harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'composer.arrow_up_focus_timeline': true } })
     render(<App />)

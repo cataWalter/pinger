@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, RotateCw } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { accentPresets, isAccentHex } from './accent'
@@ -10,6 +11,7 @@ import { PreferenceRange, PreferenceToggle, SettingRow, SettingsGroup, SettingsS
 import { ErrorNotice } from './ErrorNotice'
 
 export function AppearanceSettingsTab({ preferences, onPreferenceChange }: PreferenceTabProps) {
+  const { t } = useTranslation()
   const [restarting, setRestarting] = useState(false)
   const [restartError, setRestartError] = useState('')
   const lowSpecEnabled = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
@@ -32,9 +34,9 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
   const resolvedThemeID = themeIdForPreference(theme, systemPrefersDark)
   const activeTheme = findThemeByName(theme)
   const themeDescription = activeTheme
-    ? `${activeTheme.name} is a ${activeTheme.mode} theme.`
+    ? t('settingsExtra.appearance.themeModeDescription', { name: activeTheme.name, mode: activeTheme.mode })
     : theme === SYSTEM_THEME_NAME
-      ? 'System default follows your OS preference.'
+      ? t('settingsExtra.appearance.themeSystemDescription')
       : ''
   const fontSize = preferenceString(preferences, 'appearance.font_size', 'Medium')
   const accentPreference = preferenceString(preferences, 'appearance.accent_color', '')
@@ -43,20 +45,20 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
   const activeWallpaper = chatWallpapers.find((wallpaper) => wallpaper.name === preferenceString(preferences, 'appearance.chat_wallpaper', 'None')) ?? chatWallpapers[0]
 
   return (
-    <SettingsSection title="Appearance">
-      <SettingsGroup title="Theme">
-        <SettingRow label="Theme" hint={`Choose the conversation surface. ${themeDescription}`}>
-          <select aria-label="Theme" value={theme} onChange={(event) => onPreferenceChange('appearance.theme', event.target.value)}>
+    <SettingsSection title={t('settingsLabels.appearance.title')}>
+      <SettingsGroup title={t('settingsLabels.appearance.themeGroup')}>
+        <SettingRow label={t('settingsLabels.appearance.theme')} hint={t('settingsExtra.appearance.themeHint', { description: themeDescription })}>
+          <select aria-label={t('settingsLabels.appearance.theme')} value={theme} onChange={(event) => onPreferenceChange('appearance.theme', event.target.value)}>
             <option value={SYSTEM_THEME_NAME}>{SYSTEM_THEME_NAME}</option>
             {appearanceThemes.map((entry) => <option key={entry.id} value={entry.name}>{entry.name} ({entry.mode})</option>)}
           </select>
         </SettingRow>
-        <div className="theme-previews" role="group" aria-label="Theme previews">
+        <div className="theme-previews" role="group" aria-label={t('settingsLabels.appearance.themePreviews')}>
           {appearanceThemes.map((entry) => {
             const palette = themePaletteFor(entry.id)
             const entryAccent = defaultAccentForTheme(entry.id)
             const entryBubble = entry.id === 'light' || entry.id === 'dark' ? entryAccent.base : entry.bubbleColor
-            return <button key={entry.id} className={`theme-preview${theme === entry.name ? ' is-selected' : ''}`} type="button" aria-label={`${entry.name} theme`} aria-pressed={theme === entry.name} onClick={() => onPreferenceChange('appearance.theme', entry.name)}>
+            return <button key={entry.id} className={`theme-preview${theme === entry.name ? ' is-selected' : ''}`} type="button" aria-label={t('settingsLabels.appearance.themeOption', { name: entry.name })} aria-pressed={theme === entry.name} onClick={() => onPreferenceChange('appearance.theme', entry.name)}>
               <span className="theme-preview-art" aria-hidden="true" style={{
                 '--p-bg': palette.canvas,
                 '--p-sb': palette.sidebar,
@@ -79,34 +81,34 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
             </button>
           })}
         </div>
-        <SettingRow label="Font size" hint="Adjust room and message text.">
-          <select aria-label="Font size" value={fontSize} onChange={(event) => onPreferenceChange('appearance.font_size', event.target.value)}>
-            {['Small', 'Medium', 'Large'].map((value) => <option key={value}>{value}</option>)}
+        <SettingRow label={t('settingsLabels.appearance.fontSize')} hint={t('settingsLabels.appearance.fontSizeHint')}>
+          <select aria-label={t('settingsLabels.appearance.fontSize')} value={fontSize} onChange={(event) => onPreferenceChange('appearance.font_size', event.target.value)}>
+            {([['Small', 'small'], ['Medium', 'medium'], ['Large', 'large']] as const).map(([value, key]) => <option key={value} value={value}>{t(`settingsLabels.appearance.${key}`)}</option>)}
           </select>
         </SettingRow>
-        <SettingRow label="App zoom" hint="Scale the full interface.">
-          <PreferenceRange label="App zoom" min={75} max={125} step={5} value={preferenceNumber(preferences, 'appearance.zoom', 100, 75, 125)} onChange={(value) => onPreferenceChange('appearance.zoom', value)} />
+        <SettingRow label={t('settingsLabels.appearance.zoom')} hint={t('settingsLabels.appearance.zoomHint')}>
+          <PreferenceRange label={t('settingsLabels.appearance.zoom')} min={75} max={125} step={5} value={preferenceNumber(preferences, 'appearance.zoom', 100, 75, 125)} onChange={(value) => onPreferenceChange('appearance.zoom', value)} />
         </SettingRow>
-        <PreferenceToggle label="Use pointer cursor on clickable controls" checked={preferenceBoolean(preferences, 'appearance.pointer_cursor', true)} onChange={(value) => onPreferenceChange('appearance.pointer_cursor', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.pointerCursor')} checked={preferenceBoolean(preferences, 'appearance.pointer_cursor', true)} onChange={(value) => onPreferenceChange('appearance.pointer_cursor', value)} />
       </SettingsGroup>
 
-      <SettingsGroup title="Colors and backgrounds">
-        <SettingRow label="Outgoing message color" hint="Choose a color for your messages.">
-          <input className="color-input" type="color" value={safeBubbleColor} onChange={(event) => onPreferenceChange('appearance.bubble_color', event.target.value)} aria-label="Outgoing message color" />
+      <SettingsGroup title={t('settingsLabels.appearance.colorsGroup')}>
+        <SettingRow label={t('settingsLabels.appearance.bubbleColor')} hint={t('settingsLabels.appearance.bubbleColorHint')}>
+          <input className="color-input" type="color" value={safeBubbleColor} onChange={(event) => onPreferenceChange('appearance.bubble_color', event.target.value)} aria-label={t('settingsLabels.appearance.bubbleColor')} />
         </SettingRow>
-        <SettingRow label="Theme accent" hint="Choose an accent. Message color follows it until you pick one." className="accent-setting-row" interactive={false}>
-          <div className="accent-palette" role="group" aria-label="Theme accent color">
-            {accentPresets.map((palette) => <button key={palette.name} className="accent-swatch" type="button" aria-label={`${palette.name} accent color`} aria-pressed={activeAccentPalette.name === palette.name} title={palette.name} style={{ '--swatch': palette.base } as CSSProperties} onClick={() => onPreferenceChange('appearance.accent_color', palette.name)}>
+        <SettingRow label={t('settingsLabels.appearance.accent')} hint={t('settingsLabels.appearance.accentHint')} className="accent-setting-row" interactive={false}>
+          <div className="accent-palette" role="group" aria-label={t('settingsLabels.appearance.accentGroup')}>
+            {accentPresets.map((palette) => <button key={palette.name} className="accent-swatch" type="button" aria-label={t('settingsLabels.appearance.accentOption', { name: palette.name })} aria-pressed={activeAccentPalette.name === palette.name} title={palette.name} style={{ '--swatch': palette.base } as CSSProperties} onClick={() => onPreferenceChange('appearance.accent_color', palette.name)}>
               {activeAccentPalette.name === palette.name && <Check size={14} />}
             </button>)}
-            <label className={`accent-swatch accent-swatch-custom${isAccentHex(accentPreference) ? ' is-selected' : ''}`} title="Custom color" style={{ '--swatch': activeAccentPalette.base } as CSSProperties}>
-              <input type="color" value={activeAccentPalette.base} aria-label="Custom accent color" onChange={(event) => onPreferenceChange('appearance.accent_color', event.target.value)} />
+            <label className={`accent-swatch accent-swatch-custom${isAccentHex(accentPreference) ? ' is-selected' : ''}`} title={t('settingsLabels.appearance.customColor')} style={{ '--swatch': activeAccentPalette.base } as CSSProperties}>
+              <input type="color" value={activeAccentPalette.base} aria-label={t('settingsLabels.appearance.customAccent')} onChange={(event) => onPreferenceChange('appearance.accent_color', event.target.value)} />
               {isAccentHex(accentPreference) && <Check size={14} />}
             </label>
           </div>
         </SettingRow>
         {hasCustomColors && (
-          <SettingRow label="Theme colors" hint="Restore this theme's default accent and message bubble." interactive={false}>
+          <SettingRow label={t('settingsLabels.appearance.themeColors')} hint={t('settingsLabels.appearance.themeColorsHint')} interactive={false}>
             <button
               className="settings-command"
               type="button"
@@ -115,58 +117,59 @@ export function AppearanceSettingsTab({ preferences, onPreferenceChange }: Prefe
                 if (explicitBubble) void onPreferenceChange('appearance.bubble_color', '')
               }}
             >
-              Use theme colors
+              {t('settingsLabels.appearance.useThemeColors')}
             </button>
           </SettingRow>
         )}
-        <SettingRow label="Chat wallpaper" hint="Add a subtle background to conversations." className="accent-setting-row" interactive={false}>
-          <div className="wallpaper-picker" role="group" aria-label="Chat wallpaper">
-            {chatWallpapers.map((wallpaper) => <button key={wallpaper.name} className="wallpaper-swatch" data-wallpaper={wallpaper.name.toLowerCase()} type="button" aria-label={`${wallpaper.name} wallpaper`} aria-pressed={activeWallpaper.name === wallpaper.name} title={wallpaper.name} onClick={() => onPreferenceChange('appearance.chat_wallpaper', wallpaper.name)}>
+        <SettingRow label={t('settingsLabels.appearance.wallpaper')} hint={t('settingsLabels.appearance.wallpaperHint')} className="accent-setting-row" interactive={false}>
+          <div className="wallpaper-picker" role="group" aria-label={t('settingsLabels.appearance.wallpaper')}>
+            {chatWallpapers.map((wallpaper) => <button key={wallpaper.name} className="wallpaper-swatch" data-wallpaper={wallpaper.name.toLowerCase()} type="button" aria-label={t('settingsLabels.appearance.wallpaperOption', { name: wallpaper.name })} aria-pressed={activeWallpaper.name === wallpaper.name} title={wallpaper.name} onClick={() => onPreferenceChange('appearance.chat_wallpaper', wallpaper.name)}>
               {activeWallpaper.name === wallpaper.name && <Check size={13} />}
             </button>)}
           </div>
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Room list">
-        <PreferenceToggle label="Show room previews" checked={preferenceBoolean(preferences, 'sidebar.show_previews', true)} onChange={(value) => onPreferenceChange('sidebar.show_previews', value)} />
-        <PreferenceToggle label="Show unread counts" checked={preferenceBoolean(preferences, 'sidebar.show_unread_counts', true)} onChange={(value) => onPreferenceChange('sidebar.show_unread_counts', value)} />
-        <PreferenceToggle label="Compact chat list" checked={preferenceBoolean(preferences, 'sidebar.compact_chat_list')} onChange={(value) => onPreferenceChange('sidebar.compact_chat_list', value)} />
-        <PreferenceToggle label="Show network labels in the chat list" checked={preferenceBoolean(preferences, 'sidebar.network_icons')} onChange={(value) => onPreferenceChange('sidebar.network_icons', value)} />
-        <SettingRow label="Favorite chats" hint="List favorite rooms first, or only mark them with a star.">
-          <select aria-label="Favorite chats" value={preferenceString(preferences, 'sidebar.pinned_style', 'Top of list')} onChange={(event) => onPreferenceChange('sidebar.pinned_style', event.target.value)}>
-            {['Top of list', 'Star only'].map((value) => <option key={value}>{value}</option>)}
+      <SettingsGroup title={t('settingsLabels.appearance.roomListGroup')}>
+        <PreferenceToggle label={t('settingsLabels.appearance.showPreviews')} checked={preferenceBoolean(preferences, 'sidebar.show_previews', true)} onChange={(value) => onPreferenceChange('sidebar.show_previews', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.showUnreadCounts')} checked={preferenceBoolean(preferences, 'sidebar.show_unread_counts', true)} onChange={(value) => onPreferenceChange('sidebar.show_unread_counts', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.compactList')} checked={preferenceBoolean(preferences, 'sidebar.compact_chat_list')} onChange={(value) => onPreferenceChange('sidebar.compact_chat_list', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.networkLabels')} checked={preferenceBoolean(preferences, 'sidebar.network_icons')} onChange={(value) => onPreferenceChange('sidebar.network_icons', value)} />
+        <SettingRow label={t('settingsLabels.appearance.favoriteChats')} hint={t('settingsLabels.appearance.favoriteChatsHint')}>
+          <select aria-label={t('settingsLabels.appearance.favoriteChats')} value={preferenceString(preferences, 'sidebar.pinned_style', 'Top of list')} onChange={(event) => onPreferenceChange('sidebar.pinned_style', event.target.value)}>
+            <option value="Top of list">{t('settingsLabels.appearance.topOfList')}</option>
+            <option value="Star only">{t('settingsLabels.appearance.starOnly')}</option>
           </select>
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Messages">
-        <PreferenceToggle label="Animate new messages" checked={preferenceBoolean(preferences, 'appearance.message_animations', true)} onChange={(value) => onPreferenceChange('appearance.message_animations', value)} />
-        <PreferenceToggle label="Show message timestamps" checked={preferenceBoolean(preferences, 'appearance.show_timestamps', true)} onChange={(value) => onPreferenceChange('appearance.show_timestamps', value)} />
-        <PreferenceToggle label="Hide images and videos" checked={preferenceBoolean(preferences, 'appearance.hide_images_and_videos')} onChange={(value) => onPreferenceChange('appearance.hide_images_and_videos', value)} />
-        <PreferenceToggle label="Show link previews" checked={preferenceBoolean(preferences, 'messages.url_previews', true)} onChange={(value) => onPreferenceChange('messages.url_previews', value)} />
-        <PreferenceToggle label="Show link previews in encrypted rooms" checked={preferenceBoolean(preferences, 'messages.url_previews_encrypted')} onChange={(value) => onPreferenceChange('messages.url_previews_encrypted', value)} />
-        <PreferenceToggle label="Hide deleted messages" checked={preferenceBoolean(preferences, 'appearance.hide_deleted_messages')} onChange={(value) => onPreferenceChange('appearance.hide_deleted_messages', value)} />
-        <PreferenceToggle label="Balance message line wrapping" checked={preferenceBoolean(preferences, 'appearance.balanced_text')} onChange={(value) => onPreferenceChange('appearance.balanced_text', value)} />
-        <PreferenceToggle label="Use a 24-hour clock" checked={preferenceBoolean(preferences, 'appearance.time_24_hour')} onChange={(value) => onPreferenceChange('appearance.time_24_hour', value)} />
-        <PreferenceToggle label="Use relative timestamps" checked={preferenceBoolean(preferences, 'appearance.relative_timestamps')} onChange={(value) => onPreferenceChange('appearance.relative_timestamps', value)} />
+      <SettingsGroup title={t('settingsLabels.appearance.messagesGroup')}>
+        <PreferenceToggle label={t('settingsLabels.appearance.animateMessages')} checked={preferenceBoolean(preferences, 'appearance.message_animations', true)} onChange={(value) => onPreferenceChange('appearance.message_animations', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.showTimestamps')} checked={preferenceBoolean(preferences, 'appearance.show_timestamps', true)} onChange={(value) => onPreferenceChange('appearance.show_timestamps', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.hideMedia')} checked={preferenceBoolean(preferences, 'appearance.hide_images_and_videos')} onChange={(value) => onPreferenceChange('appearance.hide_images_and_videos', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.urlPreviews')} checked={preferenceBoolean(preferences, 'messages.url_previews', true)} onChange={(value) => onPreferenceChange('messages.url_previews', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.urlPreviewsEncrypted')} checked={preferenceBoolean(preferences, 'messages.url_previews_encrypted')} onChange={(value) => onPreferenceChange('messages.url_previews_encrypted', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.hideDeleted')} checked={preferenceBoolean(preferences, 'appearance.hide_deleted_messages')} onChange={(value) => onPreferenceChange('appearance.hide_deleted_messages', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.balancedText')} checked={preferenceBoolean(preferences, 'appearance.balanced_text')} onChange={(value) => onPreferenceChange('appearance.balanced_text', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.time24Hour')} checked={preferenceBoolean(preferences, 'appearance.time_24_hour')} onChange={(value) => onPreferenceChange('appearance.time_24_hour', value)} />
+        <PreferenceToggle label={t('settingsLabels.appearance.relativeTimestamps')} checked={preferenceBoolean(preferences, 'appearance.relative_timestamps')} onChange={(value) => onPreferenceChange('appearance.relative_timestamps', value)} />
       </SettingsGroup>
 
-      <SettingsGroup title="Performance">
-        <PreferenceToggle label="Low-spec mode" checked={lowSpecEnabled} onChange={(value) => {
+      <SettingsGroup title={t('settingsLabels.appearance.performanceGroup')}>
+        <PreferenceToggle label={t('settingsLabels.appearance.lowSpec')} checked={lowSpecEnabled} onChange={(value) => {
           setRestartError('')
           onPreferenceChange(LOW_SPEC_PREFERENCE, value)
         }} />
-        <p className="settings-note">Minimizes CPU, RAM, and GPU usage: keeps fewer rooms and messages in memory, skips heavy markdown highlighting, audio waveform decoding, wallpapers, link previews, and background language detection, and loads images only when opened. Restart Pinger to apply native GPU and backdrop changes.</p>
-        <PreferenceToggle label="Low-RAM disk cache mode" checked={diskCacheEnabled} onChange={(value) => {
+        <p className="settings-note">{t('settingsExtra.appearance.lowSpecNote')}</p>
+        <PreferenceToggle label={t('settingsLabels.appearance.diskCache')} checked={diskCacheEnabled} onChange={(value) => {
           setRestartError('')
           onPreferenceChange(DISK_CACHE_PREFERENCE, value)
         }} />
-        <p className="settings-note">For low-RAM and HDD PCs: keeps cached data on disk until needed in RAM. Stores link previews and SQLite temporary data on disk, caps SQLite page cache and disables memory-mapped I/O, streams media directly from disk, aggressively trims off-screen rooms, messages, drafts, and bitmaps, and returns unused memory to the OS.</p>
+        <p className="settings-note">{t('settingsExtra.appearance.diskCacheNote')}</p>
         {needsRestart && (
           <button className="settings-command" type="button" disabled={restarting} onClick={() => void restartForLowSpec()}>
             <RotateCw size={15} />
-            {restarting ? 'Restarting Pinger…' : 'Restart Pinger to apply performance changes'}
+            {restarting ? t('settingsExtra.appearance.restarting') : t('settingsExtra.appearance.restartAction')}
           </button>
         )}
         {restartError && <ErrorNotice message={restartError} onDismiss={() => setRestartError('')} />}

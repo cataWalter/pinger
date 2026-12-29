@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AppService } from '../bindings/mychat/desktop'
 import { type AppBuildInfo, type Room, type UpdateStatus } from '../bindings/mychat/desktop/models.js'
 import { activeLocale } from './i18n'
@@ -56,6 +57,7 @@ export function HelpSettingsTab({ onTabChange }: { onTabChange: (tab: SettingsTa
 }
 
 function AboutPinger() {
+  const { t } = useTranslation()
   const [version, setVersion] = useState('')
   const [buildInfo, setBuildInfo] = useState<AppBuildInfo | null>(null)
   const [update, setUpdate] = useState<UpdateStatus | null>(null)
@@ -87,21 +89,38 @@ function AboutPinger() {
   }
 
   const published = update?.publishedAt ? Date.parse(update.publishedAt) : NaN
+  const publishedSuffix = Number.isNaN(published)
+    ? ''
+    : t('settingsExtra.about.publishedSuffix', {
+      date: new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'medium' }).format(new Date(published)),
+    })
   const commit = buildInfo?.commit
     ? buildInfo.commit === 'unknown' ? 'unknown' : buildInfo.commit.slice(0, 7)
     : 'Loading…'
   return (
     <>
       <div className="account-details"><span>Application</span><strong>Pinger</strong><span>Version</span><strong>{version || 'Loading…'}</strong><span>Commit</span><strong>{commit}</strong><span>Build date</span><strong>{buildInfo?.buildDate || 'Loading…'}</strong><span>Matrix engine</span><strong>gomuks</strong><span>License</span><strong>AGPL-3.0-or-later</strong></div>
-      <button className="settings-command" type="button" disabled={checking} onClick={() => void checkForUpdates()}>{checking ? 'Checking…' : 'Check for updates'}</button>
+      <button className="settings-command" type="button" disabled={checking} onClick={() => void checkForUpdates()}>{checking ? t('settingsExtra.about.checking') : t('settingsExtra.about.checkForUpdates')}</button>
       {updateError && <ErrorNotice message={updateError} onDismiss={() => setUpdateError('')} />}
       {update && (
         <div className="update-status" role="status">
           <p>{update.message}</p>
-          {update.latestVersion && <p className="settings-note">{`Latest release ${update.latestVersion}${Number.isNaN(published) ? '' : ` · published ${new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'medium' }).format(new Date(published))}`}`}</p>}
-          {update.updateAvailable && <p className="settings-note">Pinger does not install updates itself. Download the new version from the release page.</p>}
-          {update.releaseNotes && <details><summary>Release notes</summary><pre className="release-notes">{update.releaseNotes}</pre></details>}
-          <a className="settings-link" href={update.releaseUrl} target="_blank" rel="noreferrer">View release</a>
+          {update.latestVersion && <p className="settings-note">{t('settingsExtra.about.latestRelease', { version: update.latestVersion, published: publishedSuffix })}</p>}
+          {update.updateAvailable && (
+            <>
+              <p className="settings-note">{t('settingsExtra.about.manualInstallNote')}</p>
+              <dl className="account-details update-commands">
+                <dt>{t('settingsExtra.about.updateHomebrew')}</dt>
+                <dd><code>brew upgrade --cask pinger</code></dd>
+                <dt>{t('settingsExtra.about.updateWinget')}</dt>
+                <dd><code>winget upgrade cataWalter.Pinger</code></dd>
+                <dt>{t('settingsExtra.about.updateApt')}</dt>
+                <dd><code>sudo apt update && sudo apt upgrade pinger</code></dd>
+              </dl>
+            </>
+          )}
+          {update.releaseNotes && <details><summary>{t('settingsExtra.about.releaseNotes')}</summary><pre className="release-notes">{update.releaseNotes}</pre></details>}
+          <a className="settings-link" href={update.releaseUrl} target="_blank" rel="noreferrer">{t('settingsExtra.about.viewRelease')}</a>
         </div>
       )}
       <a className="settings-link" href="https://github.com/cataWalter/pinger" target="_blank" rel="noreferrer">Project repository</a>

@@ -26,12 +26,13 @@ type mediaAssetSource interface {
 }
 
 type mediaAssetHandler struct {
-	currentClient    func() mediaAssetSource
-	cacheEpoch       func() int64
-	stagedDrops      *stagedDroppedFileStore
-	exportRoomKeysFn func(context.Context, string) ([]byte, error)
-	importRoomKeysFn func(context.Context, string, []byte) (RoomKeyImportResult, error)
-	sendAttachmentFn func(context.Context, string, string, []byte, bool, bool, int64) error
+	currentClient          func() mediaAssetSource
+	cacheEpoch             func() int64
+	stagedDrops            *stagedDroppedFileStore
+	exportRoomKeysFn       func(context.Context, string) ([]byte, error)
+	importRoomKeysFn       func(context.Context, string, []byte) (RoomKeyImportResult, error)
+	sendAttachmentFn       func(context.Context, string, string, []byte, bool, bool, int64) error
+	sendThreadAttachmentFn func(context.Context, string, string, []byte, string) error
 }
 
 func newMediaAssetHandler(service *AppService) http.Handler {
@@ -65,6 +66,7 @@ func newMediaAssetHandler(service *AppService) http.Handler {
 		imported, total, err := client.ImportRoomKeys(ctx, passphrase, data)
 		return RoomKeyImportResult{Imported: imported, Total: total}, err
 	}
+	handler.sendThreadAttachmentFn = service.sendThreadAttachment
 	handler.sendAttachmentFn = service.sendAttachment
 	return handler
 }

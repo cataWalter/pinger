@@ -203,7 +203,7 @@
   color: var(--muted);
 }
 
-.message-reactions, .reaction-picker, .message-actions {
+.message-reactions, .reaction-picker {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -220,15 +220,6 @@
   border: var(--bd-line);
   font-size: 0.6875rem;
   cursor: pointer;
-}
-
-.message-action.is-danger:hover:not(:disabled) {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
-}
-
-.message-action:disabled {
-  display: none;
 }
 
 .reaction-picker button {

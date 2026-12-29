@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEventHandler, type MouseEventHandler, type ReactNode } from 'react'
+import { useEffect, useRef, type DragEventHandler, type KeyboardEventHandler, type MouseEventHandler, type ReactNode } from 'react'
 
 // Dialogs inside a DialogPresence that is fading out no longer count as open.
 function openDialogElements(): HTMLElement[] {
@@ -36,9 +36,11 @@ export interface DialogSurfaceProps {
   label?: string
   onClose: () => void
   onClick?: MouseEventHandler<HTMLElement>
+  onDragOver?: DragEventHandler<HTMLElement>
+  onDrop?: DragEventHandler<HTMLElement>
 }
 
-export function DialogSurface({ children, className, role = 'dialog', labelledBy, label, onClose, onClick }: DialogSurfaceProps) {
+export function DialogSurface({ children, className, role = 'dialog', labelledBy, label, onClose, onClick, onDragOver, onDrop }: DialogSurfaceProps) {
   const dialogRef = useRef<HTMLElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -109,6 +111,8 @@ export function DialogSurface({ children, className, role = 'dialog', labelledBy
       aria-label={label}
       tabIndex={-1}
       onClick={onClick}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
     >
       {children}
     </section>

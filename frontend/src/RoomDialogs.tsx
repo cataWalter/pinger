@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpRight, RotateCcw, X } from 'lucide-react'
+import { ArrowUpRight, RotateCcw, Search, X } from 'lucide-react'
 import type { Message, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
-import { MediaViewerDialog } from './MediaViewerDialog'
+import { MediaViewerDialog, mediaFilename } from './MediaViewerDialog'
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { roomTranscriptionLanguage } from './aiLanguages'
 import { LOW_SPEC_PREFERENCE } from './preferences'
 import { ErrorNotice } from './ErrorNotice'
 import {
+  Avatar,
   MEDIA_GALLERY_FILTERS,
   MessageMedia,
   displayMessageBody,
@@ -20,6 +21,7 @@ import {
   mediaGallerySenders,
   preferenceBoolean,
   preferenceString,
+  rankQuickSwitcherRooms,
   refineMediaGalleryItems,
   type MediaGalleryDateRange,
   type MediaGalleryFilter,
@@ -37,6 +39,45 @@ export function ForwardMessageDialog({ message, destinations, targetRoomID, busy
   onConfirm: () => void
 }) {
   const { t } = useTranslation()
+  const [query, setQuery] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
+  const filteredDestinations = useMemo(() => rankQuickSwitcherRooms(destinations, query), [destinations, query])
+  const activeIndex = filteredDestinations.findIndex((room) => room.id === targetRoomID)
+  const effectiveIndex = activeIndex >= 0 ? activeIndex : 0
+  const activeOptionID = filteredDestinations.length > 0 ? `forward-room-option-${effectiveIndex}` : undefined
+  const activeRoomID = filteredDestinations[effectiveIndex]?.id ?? ''
+  const hasMedia = Boolean(message.mediaUri && !message.decryptionError)
+  const previewText = hasMedia ? t('uiPolish.forward.mediaLabel', { name: mediaFilename(message) }) : displayMessageBody(message)
+
+  useEffect(() => {
+    const active = listRef.current?.querySelector<HTMLElement>('.forward-message-option.is-selected')
+    if (active && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' })
+  }, [activeRoomID, filteredDestinations.length])
+
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (filteredDestinations.length === 0) return
+      const next = (effectiveIndex + (event.key === 'ArrowDown' ? 1 : -1) + filteredDestinations.length) % filteredDestinations.length
+      onTargetChange(filteredDestinations[next].id)
+      return
+    }
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      const selected = filteredDestinations[effectiveIndex]
+      if (selected && !busy) {
+        if (selected.id !== targetRoomID) onTargetChange(selected.id)
+        onConfirm()
+      }
+      return
+    }
+    if (event.key === 'Escape' && query) {
+      event.preventDefault()
+      event.stopPropagation()
+      setQuery('')
+    }
+  }
+
   return (
     <DialogScrim variant="modal" onDismiss={onClose}>
       <DialogSurface className="dialog-modal-card forward-message-dialog" labelledBy="forward-message-title" onClose={onClose}>
@@ -45,10 +86,57 @@ export function ForwardMessageDialog({ message, destinations, targetRoomID, busy
           <button className="icon-button" type="button" aria-label={t('workspace.dialogs.closeForward')} title={t('workspace.dialogs.closeForward')} onClick={onClose}><X size={16} /></button>
         </header>
         <div className="room-info-content forward-message-content">
-          <div className="forward-message-preview">{displayMessageBody(message)}</div>
-          <label className="forward-message-destination"><span>{t('workspace.dialogs.sendTo')}</span><select aria-label={t('workspace.dialogs.forwardDestination')} value={targetRoomID} onChange={(event) => onTargetChange(event.target.value)}>
-            {destinations.map((room) => <option key={room.id} value={room.id}>{room.name || room.id}</option>)}
-          </select></label>
+          <div className="forward-message-preview">{previewText}</div>
+          <div className="forward-message-destination">
+            <span>{t('workspace.dialogs.sendTo')}</span>
+            <label className="forward-message-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                autoFocus
+                value={query}
+                placeholder={t('uiPolish.forward.searchPlaceholder')}
+                aria-label={t('uiPolish.forward.searchLabel')}
+                aria-controls="forward-message-listbox"
+                aria-activedescendant={activeOptionID}
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="off"
+                onChange={(event) => {
+                  const nextQuery = event.target.value
+                  setQuery(nextQuery)
+                  const nextRooms = rankQuickSwitcherRooms(destinations, nextQuery)
+                  if (nextRooms.length > 0 && !nextRooms.some((room) => room.id === targetRoomID)) {
+                    onTargetChange(nextRooms[0].id)
+                  }
+                }}
+                onKeyDown={handleSearchKeyDown}
+              />
+            </label>
+            <div id="forward-message-listbox" ref={listRef} className="forward-message-list" role="listbox" aria-label={t('workspace.dialogs.forwardDestination')}>
+              {filteredDestinations.length === 0 ? (
+                <p className="forward-message-empty">{t('uiPolish.forward.noMatches')}</p>
+              ) : filteredDestinations.map((room, index) => (
+                <button
+                  key={room.id}
+                  id={`forward-room-option-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={room.id === targetRoomID}
+                  className={`forward-message-option${room.id === targetRoomID ? ' is-selected' : ''}`}
+                  onClick={() => onTargetChange(room.id)}
+                  onDoubleClick={() => {
+                    onTargetChange(room.id)
+                    if (!busy) onConfirm()
+                  }}
+                >
+                  <Avatar uri={room.avatar} label={room.name || room.id} className="forward-message-avatar" deferLoad />
+                  <span className="forward-message-option-name">{room.name || room.id}</span>
+                  {room.bridge && <small className="forward-message-bridge">{room.bridge}</small>}
+                </button>
+              ))}
+            </div>
+          </div>
           {error && <ErrorNotice message={error} />}
         </div>
         <div className="forward-message-actions">
@@ -151,7 +239,19 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
         </div>
       </DialogSurface>
     </DialogScrim>
-    {viewed && <MediaViewerDialog roomID={roomID} message={viewed} startTime={viewer?.startTime ?? 0} onClose={() => setViewer(null)} onNavigate={navigateViewer} singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)} />}
+    {viewed && (
+      <MediaViewerDialog
+        roomID={roomID}
+        message={viewed}
+        startTime={viewer?.startTime ?? 0}
+        position={viewedIndex >= 0 ? { current: viewedIndex + 1, total: viewerItems.length } : undefined}
+        canNavigatePrevious={viewedIndex > 0}
+        canNavigateNext={viewedIndex >= 0 && viewedIndex < viewerItems.length - 1}
+        onClose={() => setViewer(null)}
+        onNavigate={navigateViewer}
+        singleKeyShortcuts={preferenceBoolean(preferences, 'shortcuts.single_keys', true)}
+      />
+    )}
     </>
   )
 }

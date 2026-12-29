@@ -28,6 +28,7 @@ export const ConversationWorkspace = memo(function ConversationWorkspace() {
         onChatsChanged={localAIChatList.reload}
         newChatKind={localAINewChatKind}
         continueInstructions={aiInstructions('continue_conversation')}
+        spellCheck={preferenceBoolean(preferences, 'composer.spellcheck')}
       />}
       {localAIChatOpen ? null : <>
         <div className="conversation-thread">

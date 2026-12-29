@@ -75,19 +75,6 @@
   border-radius: 4px 14px 14px 14px;
 }
 
-.message-actions {
-  border: var(--bd-line);
-  padding: 3px;
-  width: max-content;
-  max-width: 100%;
-  align-self: flex-start;
-  gap: 2px;
-  margin-top: 4px;
-  background: var(--paper);
-  border-radius: 6px;
-  box-shadow: var(--shadow-sm);
-}
-
 .reaction-chip, .media-download, .media-load {
   transition: var(--tx-ui);
 }
@@ -229,28 +216,6 @@
   line-height: 1.4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.message-row.is-own .message-actions {
-  justify-content: flex-end;
-  margin-left: auto;
-}
-
-.message-action {
-  display: grid;
-  place-items: center;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  width: 28px;
-  height: 28px;
-  color: var(--muted);
-  border-radius: 4px;
-}
-
-.message-action:hover:not(:disabled) {
-  color: var(--accent);
-  background: var(--surface-hover);
 }
 
 .reaction-chip, .reaction-picker button {

@@ -416,7 +416,10 @@ describe('browser regression: timeline scrolling', () => {
     const searchInput = await screen.findByRole('textbox', { name: 'Search local message history' })
     fireEvent.change(searchInput, { target: { value: 'Needle' } })
     fireEvent.submit(searchInput.closest('form')!)
-    fireEvent.click((await screen.findByText('Needle search match here')).closest('button')!)
+    const matchButton = await screen.findByRole('button', { name: `Open message in ${targetRoom.name}` })
+    expect(matchButton.textContent).toContain('Needle search match here')
+    expect(matchButton.querySelector('mark')?.textContent).toBe('Needle')
+    fireEvent.click(matchButton)
 
     await waitFor(() => expect(container.querySelector('[data-event-id="$hit-3"]')).not.toBeNull(), { timeout: 5000 })
     const timeline = screen.getByRole('region', { name: 'Message timeline' })

@@ -101,7 +101,7 @@ describe('conversation unread navigation', () => {
     fireEvent.keyDown(timelineRegion(container), { key: 'u' })
 
     await waitFor(() => expect(document.getElementById('app-announcer')?.textContent).toBe('No unread messages'))
-    expect(screen.queryByRole('button', { name: /\d+ new messages?/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^\d+ new messages?$/ })).toBeNull()
   })
 
   it('moves focus to the first unread message and hides the jump pill after it is seen', async () => {
@@ -112,14 +112,14 @@ describe('conversation unread navigation', () => {
     expect(await screen.findByText('latest message')).toBeTruthy()
     await waitFor(() => expect(container.querySelector('.unread-divider')).toBeTruthy())
 
-    const pill = await screen.findByRole('button', { name: /\d+ new messages?/ })
+    const pill = await screen.findByRole('button', { name: /^\d+ new messages?$/ })
     expect(pill.getAttribute('aria-keyshortcuts')).toBe('U')
 
     fireEvent.keyDown(timelineRegion(container), { key: 'u' })
 
     await waitFor(() => expect((document.activeElement as HTMLElement | null)?.dataset.eventId).toBe('$latest'))
     expect(document.getElementById('app-announcer')?.textContent ?? '').not.toContain('No unread messages')
-    await waitFor(() => expect(screen.queryByRole('button', { name: /\d+ new messages?/ })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^\d+ new messages?$/ })).toBeNull())
   })
 
   it('jumps to the first unread message from the pill', async () => {
@@ -131,7 +131,7 @@ describe('conversation unread navigation', () => {
     expect(await screen.findByText('latest message')).toBeTruthy()
     await waitFor(() => expect(container.querySelector('.unread-divider')).toBeTruthy())
 
-    await user.click(await screen.findByRole('button', { name: /\d+ new messages?/ }))
+    await user.click(await screen.findByRole('button', { name: /^\d+ new messages?$/ }))
 
     await waitFor(() => expect((document.activeElement as HTMLElement | null)?.dataset.eventId).toBe('$latest'))
   })

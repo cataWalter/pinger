@@ -14,13 +14,14 @@ function defaultReactionChoices(saved: string) {
 }
 
 function CustomQuickReactionsRow({ value, onCommit }: { value: string; onCommit: (value: string) => void }) {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState(value)
   const [error, setError] = useState('')
   return (
-    <SettingRow label="Custom quick reactions" hint={error ? <ErrorNotice message={error} onDismiss={() => setError('')} /> : 'Up to 6 emoji, separated by spaces.'}>
+    <SettingRow label={t('settingsLabels.general.customQuickReactions')} hint={error ? <ErrorNotice message={error} onDismiss={() => setError('')} /> : t('settingsLabels.general.customQuickReactionsHint')}>
       <input
         type="text"
-        aria-label="Custom quick reactions"
+        aria-label={t('settingsLabels.general.customQuickReactions')}
         aria-invalid={Boolean(error)}
         spellCheck={false}
         autoCorrect="off"
@@ -67,7 +68,7 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
   function saveArchiveAge(draft: string) {
     const days = Number(draft)
     if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      setArchiveAgeError('Use a whole number from 1 to 3650 days.')
+      setArchiveAgeError(t('settingsLabels.general.inactiveAgeError'))
       return
     }
     const value = String(days)
@@ -78,7 +79,7 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
 
   return (
     <SettingsSection title={t('settings.general')}>
-      <SettingsGroup title="Language">
+      <SettingsGroup title={t('settingsLabels.general.languageGroup')}>
         <SettingRow label={t('settings.language')} hint={t('settings.languageHint')}>
           <select aria-label={t('settings.language')} value={preferenceString(preferences, 'general.language', 'system')} onChange={(event) => onPreferenceChange('general.language', event.target.value)}>
             {languageOptions.map((option) => <option key={option.value} value={option.value}>{t(option.labelKey)}</option>)}
@@ -87,84 +88,85 @@ export function GeneralSettingsTab({ preferences, onPreferenceChange, audioInput
         <p className="settings-note" role="note">{t('settings.translationNotice')}</p>
       </SettingsGroup>
 
-      <SettingsGroup title="Window">
-        <PreferenceToggle label="Launch Pinger at login" checked={preferenceBoolean(preferences, 'system.launch_at_startup')} onChange={(value) => onPreferenceChange('system.launch_at_startup', value)} />
-        <PreferenceToggle label="Minimize to tray when closing the window" checked={preferenceBoolean(preferences, 'window.minimize_to_tray', true)} onChange={(value) => onPreferenceChange('window.minimize_to_tray', value)} />
-        <PreferenceToggle label="Start minimized" checked={preferenceBoolean(preferences, 'window.start_minimized')} onChange={(value) => onPreferenceChange('window.start_minimized', value)} />
-        <PreferenceToggle label="Quit Pinger when the window closes" checked={preferenceBoolean(preferences, 'window.quit_on_close')} onChange={(value) => onPreferenceChange('window.quit_on_close', value)} />
-        <PreferenceToggle label="Show menu bar icon" checked={preferenceBoolean(preferences, 'window.menu_bar_icon', true)} onChange={(value) => onPreferenceChange('window.menu_bar_icon', value)} />
+      <SettingsGroup title={t('settingsLabels.general.windowGroup')}>
+        <PreferenceToggle label={t('settingsLabels.general.launchAtLogin')} checked={preferenceBoolean(preferences, 'system.launch_at_startup')} onChange={(value) => onPreferenceChange('system.launch_at_startup', value)} />
+        <PreferenceToggle label={t('settingsLabels.general.minimizeToTray')} checked={preferenceBoolean(preferences, 'window.minimize_to_tray', true)} onChange={(value) => onPreferenceChange('window.minimize_to_tray', value)} />
+        <PreferenceToggle label={t('settingsLabels.general.startMinimized')} checked={preferenceBoolean(preferences, 'window.start_minimized')} onChange={(value) => onPreferenceChange('window.start_minimized', value)} />
+        <PreferenceToggle label={t('settingsLabels.general.quitOnClose')} checked={preferenceBoolean(preferences, 'window.quit_on_close')} onChange={(value) => onPreferenceChange('window.quit_on_close', value)} />
+        <PreferenceToggle label={t('settingsLabels.general.showMenuBarIcon')} checked={preferenceBoolean(preferences, 'window.menu_bar_icon', true)} onChange={(value) => onPreferenceChange('window.menu_bar_icon', value)} />
       </SettingsGroup>
 
-      <SettingsGroup title="Downloads">
-        <SettingRow label="Download folder" hint={downloadFolder || 'Downloads folder in your home directory'} interactive={false}>
+      <SettingsGroup title={t('settingsLabels.general.downloadsGroup')}>
+        <SettingRow label={t('settingsLabels.general.downloadFolder')} hint={downloadFolder || t('settingsLabels.general.defaultDownloadFolder')} interactive={false}>
           <span>
-            <button type="button" className="settings-command" onClick={() => void chooseDownloadFolder()}>Choose…</button>
-            {downloadFolder && <button type="button" className="settings-command" onClick={() => onPreferenceChange('downloads.folder', '')}>Use default</button>}
+            <button type="button" className="settings-command" onClick={() => void chooseDownloadFolder()}>{t('settingsLabels.general.choose')}</button>
+            {downloadFolder && <button type="button" className="settings-command" onClick={() => onPreferenceChange('downloads.folder', '')}>{t('settingsLabels.general.useDefault')}</button>}
           </span>
         </SettingRow>
         {downloadError && <ErrorNotice message={downloadError} onDismiss={() => setDownloadError('')} />}
-        <PreferenceToggle label="Ask where to save each download" checked={preferenceBoolean(preferences, 'downloads.ask_each_time')} onChange={(value) => onPreferenceChange('downloads.ask_each_time', value)} />
+        <PreferenceToggle label={t('settingsLabels.general.askEachTime')} checked={preferenceBoolean(preferences, 'downloads.ask_each_time')} onChange={(value) => onPreferenceChange('downloads.ask_each_time', value)} />
       </SettingsGroup>
 
-      <SettingsGroup title="Messages and reactions">
-        <PreferenceToggle label="Show quick reaction picker" checked={preferenceBoolean(preferences, 'reactions.quick_enabled', true)} onChange={(value) => onPreferenceChange('reactions.quick_enabled', value)} />
-        <SettingRow label="Default reaction" hint="Sent directly when the quick picker is turned off.">
-          <select aria-label="Default reaction" value={preferenceString(preferences, 'reactions.default_emoji', '👍')} onChange={(event) => onPreferenceChange('reactions.default_emoji', event.target.value)}>
+      <SettingsGroup title={t('settingsLabels.general.reactionsGroup')}>
+        <PreferenceToggle label={t('settingsLabels.general.showQuickPicker')} checked={preferenceBoolean(preferences, 'reactions.quick_enabled', true)} onChange={(value) => onPreferenceChange('reactions.quick_enabled', value)} />
+        <SettingRow label={t('settingsLabels.general.defaultReaction')} hint={t('settingsLabels.general.defaultReactionHint')}>
+          <select aria-label={t('settingsLabels.general.defaultReaction')} value={preferenceString(preferences, 'reactions.default_emoji', '👍')} onChange={(event) => onPreferenceChange('reactions.default_emoji', event.target.value)}>
             {defaultReactionChoices(preferenceString(preferences, 'reactions.default_emoji', '👍')).map((emoji) => <option key={emoji} value={emoji}>{emoji}</option>)}
           </select>
         </SettingRow>
-        <SettingRow label="Quick reaction set" hint="Use the built-in frequent set or your own emoji.">
-          <select aria-label="Quick reaction set" value={preferenceString(preferences, 'reactions.quick_source', 'Frequent')} onChange={(event) => onPreferenceChange('reactions.quick_source', event.target.value)}>
-            <option value="Frequent">Frequent</option>
-            <option value="Custom">Custom</option>
+        <SettingRow label={t('settingsLabels.general.quickReactionSet')} hint={t('settingsLabels.general.quickReactionSetHint')}>
+          <select aria-label={t('settingsLabels.general.quickReactionSet')} value={preferenceString(preferences, 'reactions.quick_source', 'Frequent')} onChange={(event) => onPreferenceChange('reactions.quick_source', event.target.value)}>
+            <option value="Frequent">{t('settingsLabels.general.frequent')}</option>
+            <option value="Custom">{t('settingsLabels.general.custom')}</option>
           </select>
         </SettingRow>
         <CustomQuickReactionsRow value={preferenceString(preferences, 'reactions.custom_emojis', '')} onCommit={(value) => onPreferenceChange('reactions.custom_emojis', value)} />
       </SettingsGroup>
 
-      <SettingsGroup title="Inbox">
-        <SettingRow label="After changing a room's read state" hint="Choose where to go after marking a room read or unread.">
-          <select aria-label="After changing a room's read state" value={preferenceString(preferences, 'inbox.after_read', 'stay')} onChange={(event) => onPreferenceChange('inbox.after_read', event.target.value)}>
-            <option value="stay">Stay in the current room</option>
-            <option value="next_visible">Next visible room</option>
-            <option value="next_unread">Next unread room</option>
-            <option value="none">Clear selection</option>
+      <SettingsGroup title={t('settingsLabels.general.inboxGroup')}>
+        <SettingRow label={t('settingsLabels.general.afterRead')} hint={t('settingsLabels.general.afterReadHint')}>
+          <select aria-label={t('settingsLabels.general.afterRead')} value={preferenceString(preferences, 'inbox.after_read', 'stay')} onChange={(event) => onPreferenceChange('inbox.after_read', event.target.value)}>
+            <option value="stay">{t('settingsLabels.general.stayInRoom')}</option>
+            <option value="next_visible">{t('settingsLabels.general.nextVisible')}</option>
+            <option value="next_unread">{t('settingsLabels.general.nextUnread')}</option>
+            <option value="none">{t('settingsLabels.general.clearSelection')}</option>
           </select>
         </SettingRow>
-        <SettingRow label="After archiving a room" hint="Choose what opens after the selected room is archived.">
-          <select aria-label="After archiving a room" value={preferenceString(preferences, 'archive.next_room', 'next_visible')} onChange={(event) => onPreferenceChange('archive.next_room', event.target.value)}>
-            <option value="next_visible">Next visible room</option>
-            <option value="next_unread">Next unread room</option>
-            <option value="none">Clear selection</option>
+        <SettingRow label={t('settingsLabels.general.afterArchive')} hint={t('settingsLabels.general.afterArchiveHint')}>
+          <select aria-label={t('settingsLabels.general.afterArchive')} value={preferenceString(preferences, 'archive.next_room', 'next_visible')} onChange={(event) => onPreferenceChange('archive.next_room', event.target.value)}>
+            <option value="next_visible">{t('settingsLabels.general.nextVisible')}</option>
+            <option value="next_unread">{t('settingsLabels.general.nextUnread')}</option>
+            <option value="none">{t('settingsLabels.general.clearSelection')}</option>
           </select>
         </SettingRow>
-        <PreferenceToggle label="Automatically archive inactive rooms" checked={preferenceBoolean(preferences, 'archive.automatic')} onChange={(value) => onPreferenceChange('archive.automatic', value)} />
-        <SettingRow label="Inactive room age" hint="Archive rooms without activity for this long.">
-          <input type="number" min="1" max="3650" step="1" value={archiveAgeDraft} aria-label="Inactive room age" aria-invalid={Boolean(archiveAgeError)} onChange={(event) => { setArchiveAgeDraft(event.target.value); setArchiveAgeError('') }} onBlur={() => saveArchiveAge(archiveAgeDraft)} />
+        <PreferenceToggle label={t('settingsLabels.general.autoArchive')} checked={preferenceBoolean(preferences, 'archive.automatic')} onChange={(value) => onPreferenceChange('archive.automatic', value)} />
+        <SettingRow label={t('settingsLabels.general.inactiveAge')} hint={t('settingsLabels.general.inactiveAgeHint')}>
+          <input type="number" min="1" max="3650" step="1" value={archiveAgeDraft} aria-label={t('settingsLabels.general.inactiveAge')} aria-invalid={Boolean(archiveAgeError)} onChange={(event) => { setArchiveAgeDraft(event.target.value); setArchiveAgeError('') }} onBlur={() => saveArchiveAge(archiveAgeDraft)} />
         </SettingRow>
         {archiveAgeError && <ErrorNotice message={archiveAgeError} onDismiss={() => setArchiveAgeError('')} />}
-        <button className="settings-command" type="button" onClick={() => void onArchiveInactiveRooms()}><Archive size={15} />Archive inactive rooms</button>
+        <button className="settings-command" type="button" onClick={() => void onArchiveInactiveRooms()}><Archive size={15} />{t('settingsLabels.general.archiveInactive')}</button>
       </SettingsGroup>
 
-      <SettingsGroup title="Voice">
-        <SettingRow label="Voice-note microphone" hint="Choose the input used for recording.">
-          <select value={selectedAudioInputDeviceId} aria-label="Voice-note microphone" onChange={(event) => onPreferenceChange('audio.input_device', event.target.value)}>
-            <option value="">System default</option>
-            {audioInputDevices.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || `Microphone ${index + 1}`}</option>)}
+      <SettingsGroup title={t('settingsLabels.general.voiceGroup')}>
+        <SettingRow label={t('settingsLabels.general.microphone')} hint={t('settingsLabels.general.microphoneHint')}>
+          <select value={selectedAudioInputDeviceId} aria-label={t('settingsLabels.general.microphone')} onChange={(event) => onPreferenceChange('audio.input_device', event.target.value)}>
+            <option value="">{t('settingsLabels.general.systemDefault')}</option>
+            {audioInputDevices.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || t('settingsLabels.general.microphoneIndex', { index: index + 1 })}</option>)}
           </select>
         </SettingRow>
-        <PreferenceToggle label="Auto-play next voice note" checked={preferenceBoolean(preferences, 'voice.autoplay_next')} onChange={(value) => onPreferenceChange('voice.autoplay_next', value)} />
+        <PreferenceToggle label={t('settingsLabels.general.autoplayNext')} checked={preferenceBoolean(preferences, 'voice.autoplay_next')} onChange={(value) => onPreferenceChange('voice.autoplay_next', value)} />
       </SettingsGroup>
     </SettingsSection>
   )
 }
 
 export function HistorySettingsTab({ preferences, onPreferenceChange }: PreferenceTabProps) {
+  const { t } = useTranslation()
   return (
-    <SettingsSection title="Message history">
-      <SettingsGroup title="Loading">
-        <SettingRow label="Messages to load" hint="Load this many recent messages when opening a room.">
-          <select aria-label="Messages to load" value={preferenceString(preferences, 'history.initial_messages', '100')} onChange={(event) => onPreferenceChange('history.initial_messages', event.target.value)}>
+    <SettingsSection title={t('settingsLabels.general.historyTitle')}>
+      <SettingsGroup title={t('settingsLabels.general.loadingGroup')}>
+        <SettingRow label={t('settingsLabels.general.messagesToLoad')} hint={t('settingsLabels.general.messagesToLoadHint')}>
+          <select aria-label={t('settingsLabels.general.messagesToLoad')} value={preferenceString(preferences, 'history.initial_messages', '100')} onChange={(event) => onPreferenceChange('history.initial_messages', event.target.value)}>
             {['25', '50', '100', '250', '500', '1000'].map((value) => <option key={value} value={value}>{Number(value).toLocaleString()}</option>)}
           </select>
         </SettingRow>

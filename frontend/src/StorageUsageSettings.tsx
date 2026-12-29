@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { HardDrive } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type MediaCacheUsage, type MediaCleanupResult, type RoomStorage, type StorageUsage } from '../bindings/mychat/desktop/models.js'
@@ -15,6 +16,7 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
   preferences?: Record<string, unknown>
   onPreferenceChange?: (key: string, value: string) => void
 } = {}) {
+  const { t } = useTranslation()
   const maxCacheSize = preferenceString(preferences, 'storage.media_max_size_mb', '')
   const maxCacheAge = preferenceString(preferences, 'storage.media_max_age_days', '')
   const [storage, setStorage] = useState<{ database: StorageUsage; media: MediaCacheUsage } | null>(null)
@@ -31,12 +33,12 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
         const pending = await AppService.AccountCleanupPending()
         if (active) setCleanupPending(pending)
       } catch {
-        if (active) setCleanupStatus('Could not check previous account cleanup.')
+        if (active) setCleanupStatus(t('settingsExtra.storage.cleanupCheckFailed'))
       }
     }
     void readCleanupStatus()
     return () => { active = false }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     let active = true
@@ -70,7 +72,7 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
         setCleanupStatus('')
         const pending = await AppService.RetryAccountCleanup()
         setCleanupPending(pending)
-        setCleanupStatus(pending ? 'Cleanup is still pending. Try again after checking access to local storage.' : 'Previous account data was cleaned up.')
+        setCleanupStatus(t(pending ? 'settingsExtra.storage.cleanupStillPending' : 'settingsExtra.storage.cleanupDone'))
       } else if (action === 'clear') await AppService.ClearMediaCache()
       else await AppService.OptimizeDatabase()
       await refreshStorage()
@@ -84,13 +86,13 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
   return (
     <SettingsSection title="Local storage">
       {cleanupPending && <>
-        <p className="settings-note">Some local data from previous accounts could not be removed. Your active account is unaffected.</p>
+        <p className="settings-note">{t('settingsExtra.storage.cleanupPendingNote')}</p>
         <button className="settings-command" type="button" disabled={storageAction !== ''} onClick={() => void runStorageAction('account-cleanup')}>
           <HardDrive size={15} />{storageAction === 'account-cleanup' ? 'Retrying cleanup...' : 'Retry previous account cleanup'}
         </button>
       </>}
       {cleanupStatus && <p className="settings-note" role="status">{cleanupStatus}</p>}
-      {storageLoading && <p className="settings-note">Reading storage usage…</p>}
+      {storageLoading && <p className="settings-note">{t('settingsExtra.storage.readingUsage')}</p>}
       {storageError && <ErrorNotice message={storageError} onDismiss={() => setStorageError('')} />}
       {storage && <div className="storage-summary">
         <div><HardDrive size={16} /><span>Matrix database</span><strong>{formatBytes(storage.database.databaseBytes)}</strong></div>
@@ -99,7 +101,7 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
       </div>}
       <button className="settings-command" type="button" disabled={storageLoading || storageAction !== ''} onClick={() => void runStorageAction('clear')}><HardDrive size={15} />{storageAction === 'clear' ? 'Clearing cache…' : 'Clear media cache'}</button>
       <button className="settings-command" type="button" disabled={storageLoading || storageAction !== ''} onClick={() => void runStorageAction('optimize')}><HardDrive size={15} />{storageAction === 'optimize' ? 'Optimizing database…' : 'Optimize database'}</button>
-      <p className="settings-note">Clearing the media cache does not remove messages or encryption keys.</p>
+      <p className="settings-note">{t('settingsExtra.storage.clearMediaNote')}</p>
       <ProfileBackupSettings />
       {onPreferenceChange && <>
         <SettingRow label="Media cache size limit" hint="Automatically trim oldest cached media files when total size exceeds this limit.">
@@ -131,6 +133,7 @@ export function StorageSettingsTab({ preferences = {}, onPreferenceChange }: {
 }
 
 export function ChatStorageSettings() {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RoomStorage[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -184,10 +187,10 @@ export function ChatStorageSettings() {
   return (
     <div className="chat-storage">
       <h4>Storage by chat</h4>
-      <p className="settings-note">Text sizes are approximate. Cleanup removes cached media files only; messages are not removed.</p>
-      {loading && <p className="settings-note">Reading chat storage…</p>}
+      <p className="settings-note">{t('settingsExtra.storage.chatStorageNote')}</p>
+      {loading && <p className="settings-note">{t('settingsExtra.storage.readingChatStorage')}</p>}
       {error && <ErrorNotice message={error} onDismiss={() => setError('')} />}
-      {!loading && !error && rows.length === 0 && <p className="settings-note">No chats have stored messages on this device yet.</p>}
+      {!loading && !error && rows.length === 0 && <p className="settings-note">{t('settingsExtra.storage.noChatMessages')}</p>}
       {rows.length > 0 && (
         <table className="storage-table" aria-label="Storage used by each chat">
           <thead>
@@ -226,7 +229,7 @@ export function ChatStorageSettings() {
         </select></label>
         <button className="settings-command is-danger" type="submit" disabled={busy || loading}>{busy ? 'Clearing…' : 'Clear matching media'}</button>
       </form>
-      {cleanupResult && <p className="settings-note" role="status">{`Removed ${cleanupResult.files.toLocaleString()} cached files (${formatBytes(cleanupResult.bytes)}).`}</p>}
+      {cleanupResult && <p className="settings-note" role="status">{t('settingsExtra.storage.cleanupResult', { files: cleanupResult.files.toLocaleString(), bytes: formatBytes(cleanupResult.bytes) })}</p>}
       {pendingClear && createPortal(
         <ConfirmDialog
           title="Remove cached media?"

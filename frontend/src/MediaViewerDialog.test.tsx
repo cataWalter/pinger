@@ -100,3 +100,20 @@ describe('MediaViewerDialog videos', () => {
     expect(video!.currentTime).toBeCloseTo(42)
   })
 })
+
+describe('MediaViewerDialog navigation and metadata', () => {
+  it('shows position, sender/date caption, mouse navigation buttons, and keyboard hint', () => {
+    const onNavigate = vi.fn()
+    const message = mediaMessage({ senderName: 'Alice', timestamp: Date.UTC(2026, 5, 1, 12, 0) })
+    renderViewer(message, { onNavigate, position: { current: 2, total: 5 }, canNavigatePrevious: true, canNavigateNext: true })
+
+    expect(screen.getByText('2 / 5')).toBeTruthy()
+    expect(screen.getByText('photo.png')).toBeTruthy()
+    expect(screen.getByText(/Alice ·/)).toBeTruthy()
+    expect(screen.getByText(/← \/ →/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous item' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next item' }))
+    expect(onNavigate.mock.calls).toEqual([['previous'], ['next']])
+  })
+})

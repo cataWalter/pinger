@@ -1,19 +1,19 @@
 import { useRef, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpRight, Clock3, CircleDot, Copy, MessagesSquare, Pencil, Reply, RotateCcw, Languages, Smile, Sparkles, Star, Trash2, ListChecks } from 'lucide-react'
+import { ArrowUpRight, Clock3, CircleDot, Copy, MessagesSquare, Pencil, Reply, RotateCcw, Languages, Smile, Sparkles, Trash2, ListChecks } from 'lucide-react'
 import { AppService, LanguageTutorService } from '../bindings/mychat/desktop'
 import { type Message, type TutorAnalysis } from '../bindings/mychat/desktop/models.js'
 import { activeLocale } from './i18n'
 import { MAX_AGENT_COLLECTION_LENGTH, MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_CHAT_AGENTS, buildExplainPrompt, buildReplyPrompt, serializeChatAgents, type ChatAgentCollection, type ChatAgentProfile } from './aiPrompts'
 import { AI_ACTION_SHORTCUTS, languageName, resolveChatLearningLanguage, resolveChatTutorLanguage, resolveLanguageRoles } from './aiSettings'
-import { type MessageMenuItem, describeError, displayMessageBody, isOwnMessage, preferenceBoolean, mergeTimelineMessages, timelineMessageID, incomingSinceOwnMessage } from './appShared'
+import { type MessageMenuItem, describeError, displayMessageBody, isOwnMessage, mergeTimelineMessages, timelineMessageID, incomingSinceOwnMessage } from './appShared'
 import { deleteVolatileAIDraft, getVolatileAIDraft } from './volatileAIDrafts'
 import { extractMentionBindingsFromMessage } from './mentions'
 import type { useMenuActions } from './useMenuActions'
 
 export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
   const { t } = useTranslation()
-  const { agentEditor, aiEnabled, aiInstructions, analyzeWithLanguageTutor, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, copyMessage, hasAIConversationContext, hasOlder, loadingOlderRef, markRoomUnread, messages, newAIRequestID, olderCursor, openMessageForward, openThreadPanel, preferences, preferencesRef, promptMessages, retryMessage, roomAgents, roomAgentsPreferenceKey, roomChatGoal, roomChatGoalKey, rooms, runAIRequest, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setChatTranslation, setComposeText, setEditTarget, setHasOlder, setLoadingOlder, setMentionBindings, setMentionStart, setMessages, setOlderCursor, setPreference, setRedactTarget, setReplyTarget, snapshot, startReaction, suggestRepliesForRoom, timelineHeightBeforePrepend, timelineRef, workspaceGenerationRef } = app
+  const { agentEditor, aiEnabled, aiInstructions, analyzeWithLanguageTutor, cancelAIRequest, chatTranslationAIRequestRef, chatTranslationRequestRef, copyMessage, hasAIConversationContext, hasOlder, loadingOlderRef, markRoomUnread, messages, newAIRequestID, olderCursor, openMessageForward, openThreadPanel, preferencesRef, promptMessages, retryMessage, roomAgents, roomAgentsPreferenceKey, roomChatGoal, roomChatGoalKey, rooms, runAIRequest, selectedRoomID, selectedRoomRef, setAgentEditor, setAgentSettingsError, setChatTranslation, setComposeText, setEditTarget, setHasOlder, setLoadingOlder, setMentionBindings, setMentionStart, setMessages, setOlderCursor, setPreference, setRedactTarget, setReplyTarget, snapshot, startReaction, suggestRepliesForRoom, timelineHeightBeforePrepend, timelineRef, workspaceGenerationRef } = app
   const { activeAccountID, setVolatileAIDrafts, volatileAIDrafts } = app
 
   async function translateRecentMessages() {
@@ -156,11 +156,10 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
     const isTextMessage = (!message.mediaType || message.mediaType === 'm.text') && !message.mediaUri && !message.mediaMime
     const ownMessage = isOwnMessage(message, snapshot?.profile.userId ?? '')
     const body = displayMessageBody(message).trim()
-    const bookmarkKey = `message.bookmark.${encodeURIComponent(selectedRoomID)}.${encodeURIComponent(message.id)}`
-    const bookmarked = preferenceBoolean(preferences, bookmarkKey)
     const room = rooms.find((candidate) => candidate.id === selectedRoomID)
     const canMarkUnread = Boolean(room && room.unread === 0 && !room.markedUnread)
     const canForward = rooms.some((candidate) => candidate.id !== selectedRoomID)
+    const forwardableMedia = Boolean(message.mediaUri && !message.decryptionError)
     const receivedAt = message.timestamp > 0
       ? new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.timestamp))
       : t('workspace.messageMenu.unknownTime')
@@ -169,12 +168,11 @@ export function useMessageAIActions(app: ReturnType<typeof useMenuActions>) {
       { key: 'reply', label: t('workspace.messageMenu.reply'), ariaLabel: t('workspace.messageMenu.replyTo', { sender: message.senderName || message.sender }), icon: <Reply size={14} />, disabled: unsent, run: () => { setEditTarget(null); setReplyTarget(message) } },
       { key: 'thread', label: t('workspace.messageMenu.thread'), ariaLabel: t('workspace.messageMenu.thread'), icon: <MessagesSquare size={14} />, disabled: !manageable, run: () => openThreadPanel(message.threadRootId || message.id) },
       { key: 'react', label: t('workspace.messageMenu.react'), ariaLabel: t('workspace.messageMenu.addReaction'), icon: <Smile size={14} />, disabled: unsent, run: () => startReaction(message) },
-      { key: 'bookmark', label: t(bookmarked ? 'workspace.messageMenu.removeBookmark' : 'workspace.messageMenu.bookmark'), ariaLabel: t(bookmarked ? 'workspaceAccessible.removeBookmarkMessage' : 'workspaceAccessible.bookmarkMessage'), icon: <Star size={14} fill={bookmarked ? 'currentColor' : 'none'} />, disabled: !manageable, run: () => void setPreference(bookmarkKey, !bookmarked) },
       { key: 'mark-unread', label: t('workspace.messageMenu.markUnread'), ariaLabel: t('workspaceAccessible.markRoomUnread'), icon: <CircleDot size={14} />, disabled: !canMarkUnread, run: () => void markRoomUnread(selectedRoomID) },
       ...(canManageOwnMessage && isTextMessage ? [{ key: 'edit', label: t('workspace.messageMenu.edit'), ariaLabel: t('workspaceAccessible.editMessage'), icon: <Pencil size={13} />, run: () => editMessage(message) }] : []),
       { key: 'copy', label: t('workspace.messageMenu.copy'), ariaLabel: t('workspace.messageMenu.copy'), icon: <Copy size={14} />, disabled: !body, separatorBefore: true, run: () => void copyMessage(message) },
       { key: 'copy-timestamp', label: t('workspace.messageMenu.copyTimestamp'), ariaLabel: t('workspaceAccessible.copyMessageWithTimestamp'), icon: <Clock3 size={14} />, disabled: !body, run: () => void copyMessage(message, true) },
-      { key: 'forward', label: t('workspace.messageMenu.forward'), ariaLabel: t('workspaceAccessible.forwardMessage'), icon: <ArrowUpRight size={14} />, disabled: !manageable || !body || !isTextMessage || !canForward, run: () => openMessageForward(message) },
+      { key: 'forward', label: t('workspace.messageMenu.forward'), ariaLabel: t('workspaceAccessible.forwardMessage'), icon: <ArrowUpRight size={14} />, disabled: !manageable || !canForward || (!body && !forwardableMedia) || Boolean(message.decryptionError), run: () => openMessageForward(message) },
       { key: 'language-tutor', label: t('workspace.messageMenu.analyze'), ariaLabel: t('workspaceAccessible.analyzeMessageWithLanguageTutor'), icon: <Languages size={14} />, disabled: !aiEnabled || !body || Boolean(message.redacted), separatorBefore: true, run: () => void analyzeWithLanguageTutor(body, 'message') },
       { key: 'ai-reply', label: t('workspace.messageMenu.draftReply'), ariaLabel: t('workspace.messageMenu.draftReply'), primaryShiftKey: AI_ACTION_SHORTCUTS.draftReply.key, icon: <Reply size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => draftAIReply(message) },
       { key: 'ai-suggest-replies', label: t('workspace.messageMenu.suggestReplies'), ariaLabel: t('workspaceAccessible.suggestTenRepliesWithAI'), primaryShiftKey: AI_ACTION_SHORTCUTS.suggestReplies.key, icon: <ListChecks size={14} />, disabled: !aiEnabled || !manageable || !message.body, run: () => void suggestRepliesForRoom(selectedRoomID) },

@@ -83,6 +83,7 @@ export const settingsEntries: SettingsEntry[] = [
   { id: 'notifications.sound-effects', tab: 'Notifications', title: 'Sound effects', description: 'Chat sounds play while Pinger is focused.', keywords: 'sound effects incoming outgoing received sent message' },
 
   { id: 'keyboard.ctrl-enter', tab: 'Keyboard', title: 'Use Ctrl + Enter to send', description: 'Send a message with Ctrl + Enter.', keywords: 'send enter composer' },
+  { id: 'keyboard.spellcheck', tab: 'Keyboard', title: 'Check spelling while typing', description: 'Enable browser spellcheck in message composers.', keywords: 'spellcheck spelling autocorrect composer typing' },
   { id: 'keyboard.keep-drafts', tab: 'Keyboard', title: 'Keep unsent drafts after restarting', description: 'Save unsent messages on this device so they return after Pinger restarts. Turning this off removes saved drafts. On by default.', keywords: 'draft unsent message restore save persist composer' },
   { id: 'keyboard.emoji-autocomplete', tab: 'Keyboard', title: 'Suggest emoji for :shortcodes:', description: 'Complete :shortcodes: as you type.', keywords: 'emoji autocomplete shortcode' },
   { id: 'keyboard.emoticon-replacement', tab: 'Keyboard', title: 'Replace emoticons as you type', description: 'Turn :-) into an emoji while typing and when sending. On by default.', keywords: 'emoticon emoji replace' },

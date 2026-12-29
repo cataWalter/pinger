@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clearStoredRoomDrafts, loadRoomDrafts, MAX_STORED_DRAFT_LENGTH, MAX_STORED_DRAFTS, ROOM_DRAFTS_STORAGE_KEY, saveRoomDrafts, type RoomDraftStore } from './roomDrafts'
+import { clearStoredRoomDrafts, deleteRoomDraftKeys, loadRoomDrafts, MAX_STORED_DRAFT_LENGTH, MAX_STORED_DRAFTS, ROOM_DRAFTS_STORAGE_KEY, saveRoomDrafts, type RoomDraftStore } from './roomDrafts'
 
 function memoryStorage(initial?: string) {
   const values = new Map<string, string>()
@@ -86,5 +86,19 @@ describe('room drafts storage', () => {
     expect(() => clearStoredRoomDrafts(failing)).not.toThrow()
     expect(loadRoomDrafts(null).size).toBe(0)
     expect(saveRoomDrafts(new Map(), null)).toBe(false)
+  })
+
+  it('deletes a room draft and its thread drafts without touching other rooms', () => {
+    const rooms = new Map([
+      ['!a:x', { text: 'Room A', updatedAt: 1 }],
+      ['thread:!a:x:$root1', { text: 'Thread 1', updatedAt: 2 }],
+      ['thread:!a:x:$root2', { text: 'Thread 2', updatedAt: 3 }],
+      ['!a:x2', { text: 'Other room with prefix', updatedAt: 4 }],
+      ['thread:!a:x2:$root1', { text: 'Other thread', updatedAt: 5 }],
+    ])
+    expect(deleteRoomDraftKeys(rooms, '!a:x')).toBe(true)
+    expect([...rooms.keys()]).toEqual(['!a:x2', 'thread:!a:x2:$root1'])
+    expect(deleteRoomDraftKeys(rooms, '!missing:x')).toBe(false)
+    expect(deleteRoomDraftKeys(undefined, '!a:x')).toBe(false)
   })
 })

@@ -35,6 +35,7 @@ export const harness = {
     EditMessage: vi.fn(),
     EditMessageWithMentions: vi.fn(),
     SendMessageWithMentions: vi.fn(),
+    ForwardMedia: vi.fn(),
     SaveMedia: vi.fn(),
     RevealFile: vi.fn(),
     React: vi.fn(),

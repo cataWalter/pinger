@@ -78,6 +78,54 @@
   margin: 0 18px 12px;
 }
 
+.thread-panel-status {
+  margin: 0 18px 8px;
+}
+
+.thread-attach-button {
+  align-self: flex-end;
+  flex: 0 0 auto;
+}
+
+.thread-message-edit {
+  display: grid;
+  gap: 6px;
+}
+
+.thread-message-edit textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 6px 8px;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--bd-line);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.thread-message-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.thread-message-edit-actions button {
+  padding: 4px 10px;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--bd-line);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+.thread-message-edit-actions button.is-primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
 .improve-draft-dialog {
   width: min(640px, calc(100vw - 32px));
   max-height: min(760px, calc(100vh - 48px));

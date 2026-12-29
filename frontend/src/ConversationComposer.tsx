@@ -151,9 +151,9 @@ export const ConversationComposer = memo(function ConversationComposer() {
         <textarea
           ref={composerInputRef}
           value={composeText}
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
+          spellCheck={preferenceBoolean(preferencesRef.current, 'composer.spellcheck')}
+          autoCorrect={preferenceBoolean(preferencesRef.current, 'composer.spellcheck') ? 'on' : 'off'}
+          autoCapitalize={preferenceBoolean(preferencesRef.current, 'composer.spellcheck') ? 'sentences' : 'off'}
           onChange={(event) => {
             const rawValue = event.currentTarget.value
             const rawCursor = event.currentTarget.selectionStart

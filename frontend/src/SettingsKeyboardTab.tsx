@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, FileText, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import { parseCustomEmoticonReplacements, type EmoticonReplacement } from './composerText'
 import { AI_ACTION_SHORTCUTS } from './aiSettings'
@@ -10,6 +11,7 @@ type KeyboardSettingsTabProps = PreferenceTabProps & {
 }
 
 export function KeyboardSettingsTab({ preferences, onPreferenceChange, onManageSnippets }: KeyboardSettingsTabProps) {
+  const { t } = useTranslation()
   const [customEmoticonDraft, setCustomEmoticonDraft] = useState<EmoticonReplacement[]>(() => parseCustomEmoticonReplacements(preferenceString(preferences, 'emoji.emoticon_replacements', '')))
   const [customEmoticonStatus, setCustomEmoticonStatus] = useState('')
   const [shortcutSearchQuery, setShortcutSearchQuery] = useState('')
@@ -92,76 +94,77 @@ export function KeyboardSettingsTab({ preferences, onPreferenceChange, onManageS
     const invalid = replacements.some(([symbol, emoji]) =>
       !symbol || !emoji || /\s/.test(symbol) || /\s/.test(emoji) || [...symbol].length > 16 || [...emoji].length > 16)
     if (invalid || replacements.length > 64 || new Set(symbols).size !== symbols.length) {
-      setCustomEmoticonStatus('Use unique symbols and one non-empty emoji per row, with no spaces.')
+      setCustomEmoticonStatus(t('settingsExtra.keyboard.invalidEmoticons'))
       return
     }
     const saved = await onPreferenceChange('emoji.emoticon_replacements', JSON.stringify(replacements))
-    setCustomEmoticonStatus(saved ? 'Custom emoji replacements saved.' : 'Could not save custom emoji replacements.')
+    setCustomEmoticonStatus(t(saved ? 'settingsExtra.keyboard.emoticonsSaved' : 'settingsExtra.keyboard.emoticonsSaveFailed'))
   }
 
   async function resetCustomEmoticons() {
     const saved = await onPreferenceChange('emoji.emoticon_replacements', '[]')
     if (!saved) {
-      setCustomEmoticonStatus('Could not restore built-in emoji replacements.')
+      setCustomEmoticonStatus(t('settingsExtra.keyboard.emoticonsResetFailed'))
       return
     }
     setCustomEmoticonDraft([])
-    setCustomEmoticonStatus('Built-in emoji replacements restored.')
+    setCustomEmoticonStatus(t('settingsExtra.keyboard.emoticonsRestored'))
   }
 
   return (
-    <SettingsSection title="Keyboard" description="Composer behavior, emoji replacement, and the full shortcut reference.">
-      <SettingsGroup title="Single-key shortcuts">
-        <PreferenceToggle label="Enable single-key shortcuts (N, U, A, F, R, J, K and the answered key)" checked={singleKeysEnabled} onChange={(value) => onPreferenceChange('shortcuts.single_keys', value)} />
-        {!singleKeysEnabled && <p className="settings-note" role="status">Single-key shortcuts are off. Use the message and room menus instead. Ctrl / ⌘ shortcuts still work.</p>}
-        <SettingRow label="Mark answered shortcut" hint="Use one letter to mark the selected room answered.">
-          <input className="shortcut-input" type="text" maxLength={1} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={preferenceString(preferences, 'shortcuts.mark_answered', 'E')} aria-label="Mark answered shortcut" onChange={(event) => { const value = event.target.value.toUpperCase(); if (value) onPreferenceChange('shortcuts.mark_answered', value) }} />
+    <SettingsSection title={t('settingsLabels.keyboard.title')} description={t('settingsLabels.keyboard.description')}>
+      <SettingsGroup title={t('settingsLabels.keyboard.singleKeysGroup')}>
+        <PreferenceToggle label={t('settingsLabels.keyboard.enableSingleKeys')} checked={singleKeysEnabled} onChange={(value) => onPreferenceChange('shortcuts.single_keys', value)} />
+        {!singleKeysEnabled && <p className="settings-note" role="status">{t('settingsExtra.keyboard.singleKeysOff')}</p>}
+        <SettingRow label={t('settingsLabels.keyboard.markAnswered')} hint={t('settingsLabels.keyboard.markAnsweredHint')}>
+          <input className="shortcut-input" type="text" maxLength={1} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={preferenceString(preferences, 'shortcuts.mark_answered', 'E')} aria-label={t('settingsLabels.keyboard.markAnswered')} onChange={(event) => { const value = event.target.value.toUpperCase(); if (value) onPreferenceChange('shortcuts.mark_answered', value) }} />
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Composer">
-        <PreferenceToggle label="Use Ctrl + Enter to send" checked={preferenceBoolean(preferences, 'composer.ctrl_enter')} onChange={(value) => onPreferenceChange('composer.ctrl_enter', value)} />
-        <PreferenceToggle label="Keep unsent drafts after restarting" checked={preferenceBoolean(preferences, 'composer.keep_drafts', true)} onChange={(value) => onPreferenceChange('composer.keep_drafts', value)} />
-        <PreferenceToggle label="Use Up to focus the message list when the composer is empty" checked={preferenceBoolean(preferences, 'composer.arrow_up_focus_timeline')} onChange={(value) => onPreferenceChange('composer.arrow_up_focus_timeline', value)} />
-        <PreferenceToggle label="Include timestamps when copying messages" checked={preferenceBoolean(preferences, 'clipboard.copy_timestamp')} onChange={(value) => onPreferenceChange('clipboard.copy_timestamp', value)} />
+      <SettingsGroup title={t('settingsLabels.keyboard.composerGroup')}>
+        <PreferenceToggle label={t('settingsLabels.keyboard.ctrlEnter')} checked={preferenceBoolean(preferences, 'composer.ctrl_enter')} onChange={(value) => onPreferenceChange('composer.ctrl_enter', value)} />
+        <PreferenceToggle label={t('uiPolish.keyboard.spellcheck')} checked={preferenceBoolean(preferences, 'composer.spellcheck')} onChange={(value) => onPreferenceChange('composer.spellcheck', value)} />
+        <PreferenceToggle label={t('settingsLabels.keyboard.keepDrafts')} checked={preferenceBoolean(preferences, 'composer.keep_drafts', true)} onChange={(value) => onPreferenceChange('composer.keep_drafts', value)} />
+        <PreferenceToggle label={t('settingsLabels.keyboard.arrowUpTimeline')} checked={preferenceBoolean(preferences, 'composer.arrow_up_focus_timeline')} onChange={(value) => onPreferenceChange('composer.arrow_up_focus_timeline', value)} />
+        <PreferenceToggle label={t('settingsLabels.keyboard.copyTimestamp')} checked={preferenceBoolean(preferences, 'clipboard.copy_timestamp')} onChange={(value) => onPreferenceChange('clipboard.copy_timestamp', value)} />
       </SettingsGroup>
 
-      <SettingsGroup title="Emoji and text">
-        <PreferenceToggle label="Suggest emoji for :shortcodes:" checked={preferenceBoolean(preferences, 'emoji.autocomplete')} onChange={(value) => onPreferenceChange('emoji.autocomplete', value)} />
-        <PreferenceToggle label="Replace emoticons as you type" checked={preferenceBoolean(preferences, 'emoji.replace_emoticons', true)} onChange={(value) => onPreferenceChange('emoji.replace_emoticons', value)} />
+      <SettingsGroup title={t('settingsLabels.keyboard.emojiGroup')}>
+        <PreferenceToggle label={t('settingsLabels.keyboard.emojiAutocomplete')} checked={preferenceBoolean(preferences, 'emoji.autocomplete')} onChange={(value) => onPreferenceChange('emoji.autocomplete', value)} />
+        <PreferenceToggle label={t('settingsLabels.keyboard.replaceEmoticons')} checked={preferenceBoolean(preferences, 'emoji.replace_emoticons', true)} onChange={(value) => onPreferenceChange('emoji.replace_emoticons', value)} />
         <div className="emoticon-replacement-editor" id="emoticon-replacement-editor">
           <div>
-            <strong>Custom emoji replacements</strong>
-            <p className="settings-note">Add a symbol and emoji pair. Custom pairs override built-in faces such as `:)`.</p>
+            <strong>{t('settingsLabels.keyboard.customReplacements')}</strong>
+            <p className="settings-note">{t('settingsExtra.keyboard.customEmoticonNote')}</p>
           </div>
-          {customEmoticonDraft.length === 0 && <p className="settings-note">No custom replacements.</p>}
+          {customEmoticonDraft.length === 0 && <p className="settings-note">{t('settingsExtra.keyboard.noCustomReplacements')}</p>}
           {customEmoticonDraft.map(([symbol, emoji], index) => (
             <div className="emoticon-replacement-row" key={index}>
-              <label><span>Symbol</span><input type="text" maxLength={16} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={symbol} aria-label={`Symbol for replacement ${index + 1}`} onChange={(event) => updateCustomEmoticon(index, 0, event.target.value)} /></label>
+              <label><span>{t('settingsLabels.keyboard.symbol')}</span><input type="text" maxLength={16} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={symbol} aria-label={t('settingsLabels.keyboard.symbolFor', { index: index + 1 })} onChange={(event) => updateCustomEmoticon(index, 0, event.target.value)} /></label>
               <span className="emoticon-replacement-arrow" aria-hidden="true">→</span>
-              <label><span>Emoji</span><input type="text" maxLength={16} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={emoji} aria-label={`Emoji for replacement ${index + 1}`} onChange={(event) => updateCustomEmoticon(index, 1, event.target.value)} /></label>
-              <button type="button" className="icon-button" aria-label={`Remove replacement ${index + 1}`} title="Remove replacement" onClick={() => { setCustomEmoticonDraft((current) => current.filter((_, pairIndex) => pairIndex !== index)); setCustomEmoticonStatus('') }}><Trash2 size={14} /></button>
+              <label><span>{t('settingsLabels.keyboard.emoji')}</span><input type="text" maxLength={16} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={emoji} aria-label={t('settingsLabels.keyboard.emojiFor', { index: index + 1 })} onChange={(event) => updateCustomEmoticon(index, 1, event.target.value)} /></label>
+              <button type="button" className="icon-button" aria-label={t('settingsLabels.keyboard.removeReplacementFor', { index: index + 1 })} title={t('settingsLabels.keyboard.removeReplacement')} onClick={() => { setCustomEmoticonDraft((current) => current.filter((_, pairIndex) => pairIndex !== index)); setCustomEmoticonStatus('') }}><Trash2 size={14} /></button>
             </div>
           ))}
           <div className="emoticon-replacement-actions">
-            <button className="settings-command" type="button" disabled={customEmoticonDraft.length >= 64} onClick={() => { setCustomEmoticonDraft((current) => [...current, ['', '']]); setCustomEmoticonStatus('') }}><Plus size={14} />Add mapping</button>
-            <button className="settings-command" type="button" onClick={() => void saveCustomEmoticons()}><Check size={14} />Save mappings</button>
-            <button className="settings-command" type="button" onClick={() => void resetCustomEmoticons()}><RotateCcw size={14} />Reset built-ins</button>
+            <button className="settings-command" type="button" disabled={customEmoticonDraft.length >= 64} onClick={() => { setCustomEmoticonDraft((current) => [...current, ['', '']]); setCustomEmoticonStatus('') }}><Plus size={14} />{t('settingsLabels.keyboard.addMapping')}</button>
+            <button className="settings-command" type="button" onClick={() => void saveCustomEmoticons()}><Check size={14} />{t('settingsLabels.keyboard.saveMappings')}</button>
+            <button className="settings-command" type="button" onClick={() => void resetCustomEmoticons()}><RotateCcw size={14} />{t('settingsLabels.keyboard.resetBuiltIns')}</button>
           </div>
           {customEmoticonStatus && <p className="settings-note" role="status">{customEmoticonStatus}</p>}
         </div>
-        <button className="settings-command" type="button" onClick={onManageSnippets}><FileText size={15} />Manage text snippets</button>
-        <p className="settings-note">Expand personal shortcuts while composing. Snippets are stored on this device.</p>
+        <button className="settings-command" type="button" onClick={onManageSnippets}><FileText size={15} />{t('settingsLabels.keyboard.manageSnippets')}</button>
+        <p className="settings-note">{t('settingsExtra.keyboard.snippetsNote')}</p>
       </SettingsGroup>
 
-      <SettingsAdvanced description="Search every keyboard shortcut.">
+      <SettingsAdvanced description={t('settingsLabels.keyboard.shortcutsDescription')}>
         <div className="settings-search shortcut-search">
           <Search size={15} />
           <input
             type="search"
             value={shortcutSearchQuery}
-            placeholder="Find a shortcut"
-            aria-label="Search keyboard shortcuts"
+            placeholder={t('settingsLabels.keyboard.findShortcut')}
+            aria-label={t('settingsLabels.keyboard.searchShortcuts')}
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
@@ -174,10 +177,10 @@ export function KeyboardSettingsTab({ preferences, onPreferenceChange, onManageS
             }}
           />
           {shortcutSearchQuery && (
-            <button type="button" className="icon-button" aria-label="Clear shortcut search" title="Clear search" onClick={() => setShortcutSearchQuery('')}><X size={14} /></button>
+            <button type="button" className="icon-button" aria-label={t('settingsLabels.keyboard.clearShortcutSearch')} title={t('settingsLabels.dialog.clearSearchTitle')} onClick={() => setShortcutSearchQuery('')}><X size={14} /></button>
           )}
         </div>
-        <dl className="keyboard-shortcut-list" aria-label="Keyboard shortcuts">
+        <dl className="keyboard-shortcut-list" aria-label={t('settingsLabels.keyboard.shortcutsLabel')}>
           {filteredKeyboardShortcuts.map(([keys, description]) => (
             <div className="keyboard-shortcut-row" key={description}>
               <dt>{description}</dt>
@@ -185,7 +188,7 @@ export function KeyboardSettingsTab({ preferences, onPreferenceChange, onManageS
             </div>
           ))}
         </dl>
-        {normalizedShortcutSearch && filteredKeyboardShortcuts.length === 0 && <p className="settings-note" role="status">No shortcuts match “{shortcutSearchQuery.trim()}”.</p>}
+        {normalizedShortcutSearch && filteredKeyboardShortcuts.length === 0 && <p className="settings-note" role="status">{t('settingsExtra.keyboard.noShortcutsMatch', { query: shortcutSearchQuery.trim() })}</p>}
       </SettingsAdvanced>
     </SettingsSection>
   )

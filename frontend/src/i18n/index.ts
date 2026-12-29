@@ -6,9 +6,12 @@ import es from './es'
 import fr from './fr'
 import it from './it'
 
-const [{ settingsAI }, { aiPanels }] = await Promise.all([
+const [{ settingsAI }, { aiPanels }, { settingsExtra }, { uiPolish }, { settingsLabels }] = await Promise.all([
   import('./settingsAI'),
   import('./aiPanels'),
+  import('./settingsExtra'),
+  import('./uiPolish'),
+  import('./settingsLabels'),
 ])
 
 const supportedLanguages = ['en', 'it', 'es', 'de', 'fr'] as const
@@ -27,11 +30,11 @@ void i18n
   .use(initReactI18next)
   .init({
     resources: {
-      en: { translation: { ...en, ...settingsAI.en, ...aiPanels.en } },
-      it: { translation: { ...it, ...settingsAI.it, ...aiPanels.it } },
-      es: { translation: { ...es, ...settingsAI.es, ...aiPanels.es } },
-      de: { translation: { ...de, ...settingsAI.de, ...aiPanels.de } },
-      fr: { translation: { ...fr, ...settingsAI.fr, ...aiPanels.fr } },
+      en: { translation: { ...en, ...settingsAI.en, ...aiPanels.en, ...settingsExtra.en, ...uiPolish.en, ...settingsLabels.en } },
+      it: { translation: { ...it, ...settingsAI.it, ...aiPanels.it, ...settingsExtra.it, ...uiPolish.it, ...settingsLabels.it } },
+      es: { translation: { ...es, ...settingsAI.es, ...aiPanels.es, ...settingsExtra.es, ...uiPolish.es, ...settingsLabels.es } },
+      de: { translation: { ...de, ...settingsAI.de, ...aiPanels.de, ...settingsExtra.de, ...uiPolish.de, ...settingsLabels.de } },
+      fr: { translation: { ...fr, ...settingsAI.fr, ...aiPanels.fr, ...settingsExtra.fr, ...uiPolish.fr, ...settingsLabels.fr } },
     },
     lng: 'en',
     fallbackLng: 'en',

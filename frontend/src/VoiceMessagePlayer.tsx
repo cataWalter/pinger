@@ -231,19 +231,19 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
   return (
     <div className="voice-player" role="group" aria-label={label} aria-busy={loading}>
       <div className="audio-player-bar">
-        <button className="audio-play-button" type="button" aria-label={loading ? 'Loading audio' : playing ? 'Pause audio' : 'Play audio'} aria-pressed={playing} title={loading ? 'Loading audio' : playing ? 'Pause audio' : 'Play audio'} disabled={loading} onClick={() => void togglePlayback()}>
+        <button className="audio-play-button" type="button" aria-label={i18n.t(loading ? 'settingsLabels.voice.loading' : playing ? 'settingsLabels.voice.pause' : 'settingsLabels.voice.play')} aria-pressed={playing} title={i18n.t(loading ? 'settingsLabels.voice.loading' : playing ? 'settingsLabels.voice.pause' : 'settingsLabels.voice.play')} disabled={loading} onClick={() => void togglePlayback()}>
           {loading ? <Loader2 className="audio-loading-icon" size={15} /> : playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
         </button>
         <div
           className={peaks ? 'voice-waveform' : 'voice-waveform is-placeholder'}
           role="slider"
           tabIndex={canSeek ? 0 : -1}
-          aria-label={`Seek ${label}`}
+          aria-label={i18n.t('settingsLabels.voice.seek', { label })}
           aria-disabled={!canSeek}
           aria-valuemin={0}
           aria-valuemax={duration}
           aria-valuenow={Math.min(currentTime, duration)}
-          aria-valuetext={`${formatAudioTime(currentTime)} of ${formatAudioTime(duration)}`}
+          aria-valuetext={i18n.t('settingsLabels.voice.timeOf', { current: formatAudioTime(currentTime), total: formatAudioTime(duration) })}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={endScrub}
@@ -259,7 +259,7 @@ export function VoiceMessagePlayer({ label, waveformKey, durationMs, sizeBytes, 
           ))}
         </div>
         <span className="audio-time audio-clock">{formatAudioTime(currentTime)} / {formatAudioTime(duration)}</span>
-        <button className="voice-speed" type="button" aria-label={`Playback speed ${rate}x`} aria-live="polite" title="Playback speed" onClick={cycleRate}>{rate}x</button>
+        <button className="voice-speed" type="button" aria-label={i18n.t('settingsLabels.voice.speedLabel', { rate })} aria-live="polite" title={i18n.t('settingsLabels.voice.speedTitle')} onClick={cycleRate}>{rate}x</button>
       </div>
       <audio
         ref={audioRef}
