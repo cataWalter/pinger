@@ -62,7 +62,7 @@ func (c *Client) populateEditHistories(ctx context.Context, roomID string, event
 	}
 	sort.Slice(eventIDs, func(i, j int) bool { return eventIDs[i] < eventIDs[j] })
 
-	editRowsByOriginal, err := c.engine.DB.Event.GetEditRowIDs(ctx, id.RoomID(roomID), eventIDs...)
+	editRowsByOriginal, err := c.getEditRowIDs(ctx, id.RoomID(roomID), eventIDs...)
 	if err != nil {
 		return err
 	}

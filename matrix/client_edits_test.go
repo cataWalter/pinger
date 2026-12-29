@@ -26,7 +26,7 @@ func TestMessageFromEventIncludesEditRedactionAndDecryptionStatus(t *testing.T) 
 	}{
 		{
 			name:       "edited",
-			event:      &database.Event{ID: "$edited", Type: event.EventMessage.Type, Content: json.RawMessage(`{"body":"updated"}`), LastEditRowID: &editedRow},
+			event:      &database.Event{ID: "$edited", Type: event.EventMessage.Type, Content: json.RawMessage(`{"body":"updated"}`), LastEditRowID: editedRow},
 			wantBody:   "updated",
 			wantEdited: true,
 		},

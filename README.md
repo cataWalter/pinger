@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/cataWalter/pinger/actions/workflows/ci.yml/badge.svg)](https://github.com/cataWalter/pinger/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cataWalter/pinger)](https://github.com/cataWalter/pinger/releases)
-[![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![Go 1.27+](https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
 [![Wails v3](https://img.shields.io/badge/Wails-v3.1.0-ff5e14)](https://wails.io)
 [![License: AGPL-3.0+](https://img.shields.io/badge/license-AGPL--3.0%2B-blue.svg)](#license)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](#run-locally)
@@ -187,7 +187,7 @@ Pinger connects directly to Beeper's Matrix homeserver at `https://matrix.beeper
 
 ### Prerequisites
 
-- [Go 1.26.12](https://go.dev/dl/); scripts and tasks explicitly select this toolchain
+- [Go 1.27.5](https://go.dev/dl/); scripts and tasks explicitly select this toolchain
 - [Node.js 22+](https://nodejs.org/) with npm
 - Wails CLI **v3.1.0** (must match `go.mod`):
   `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`
@@ -267,7 +267,7 @@ npm --prefix frontend run test:browser
 npm --prefix frontend run lint
 npm --prefix frontend run build
 npm --prefix frontend audit --audit-level=moderate
-export GOTOOLCHAIN=go1.26.12
+export GOTOOLCHAIN=go1.27.5
 sh scripts/ci/project-go-packages.sh go test -tags "sqlite_fts5 goolm"
 go test -race -count=1 -tags "sqlite_fts5 goolm" ./desktop ./matrix ./preferences
 sh scripts/ci/project-go-packages.sh go vet -tags "sqlite_fts5 goolm"

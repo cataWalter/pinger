@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GOTOOLCHAIN: go1.26.12
+  GOTOOLCHAIN: go1.27.5
 
 jobs:
   metadata:

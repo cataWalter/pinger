@@ -27,7 +27,7 @@ func (c *Client) MarkRead(ctx context.Context, roomID, eventID string) error {
 	c.mu.RLock()
 	markedUnread := c.rooms[roomID].MarkedUnread
 	c.mu.RUnlock()
-	if err = c.engine.MarkRead(ctx, id.RoomID(roomID), id.EventID(eventID), event.ReceiptTypeRead); err != nil && !isMissingMatrixReadTargetError(err) {
+	if err = c.engine.MarkRead(ctx, id.RoomID(roomID), id.EventID(eventID), event.ReceiptTypeRead, ""); err != nil && !isMissingMatrixReadTargetError(err) {
 		return fmt.Errorf("mark Matrix room as read: %w", err)
 	}
 	if markedUnread {

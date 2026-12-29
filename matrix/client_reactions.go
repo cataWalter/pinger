@@ -3,6 +3,7 @@ package matrix
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -10,6 +11,54 @@ import (
 	"maunium.net/go/mautrix/id"
 	"strings"
 )
+
+func (c *Client) getReactions(ctx context.Context, roomID id.RoomID, eventIDs ...id.EventID) (map[id.EventID]*database.GetReactionsResult, error) {
+	result := make(map[id.EventID]*database.GetReactionsResult, len(eventIDs))
+	if len(eventIDs) == 0 {
+		return result, nil
+	}
+	for _, evtID := range eventIDs {
+		result[evtID] = &database.GetReactionsResult{Counts: make(map[string]int)}
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(eventIDs)), ",")
+	args := make([]any, 0, len(eventIDs)+1)
+	args = append(args, roomID)
+	for _, evtID := range eventIDs {
+		args = append(args, evtID)
+	}
+	query := fmt.Sprintf(`
+		SELECT relates_to, event_id, sender, content, COALESCE(send_error, '')
+		FROM event
+		WHERE room_id = ?
+			AND type = 'm.reaction'
+			AND relation_type = 'm.annotation'
+			AND redacted_by IS NULL
+			AND relates_to IN (%s)
+	`, placeholders)
+	rows, err := c.engine.DB.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var evt database.Event
+		var content []byte
+		if scanErr := rows.Scan(&evt.RelatesTo, &evt.ID, &evt.Sender, &content, &evt.SendError); scanErr != nil {
+			return nil, scanErr
+		}
+		evt.Content = json.RawMessage(content)
+		dest := result[evt.RelatesTo]
+		if dest == nil {
+			dest = &database.GetReactionsResult{Counts: make(map[string]int)}
+			result[evt.RelatesTo] = dest
+		}
+		dest.Events = append(dest.Events, &evt)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
 
 // populateOwnReactions sets reaction counts and the current user's reactions from stored reaction events.
 func (c *Client) populateOwnReactions(ctx context.Context, roomID string, messages []Message) error {
@@ -22,7 +71,7 @@ func (c *Client) populateOwnReactions(ctx context.Context, roomID string, messag
 	if len(eventIDs) == 0 {
 		return nil
 	}
-	reactions, err := c.engine.DB.Event.GetReactions(ctx, id.RoomID(roomID), eventIDs...)
+	reactions, err := c.getReactions(ctx, id.RoomID(roomID), eventIDs...)
 	if err != nil {
 		return err
 	}

@@ -17,7 +17,7 @@ const reactionRemovalTTL = 2 * time.Minute
 func (c *Client) ownReactionIDs(ctx context.Context, roomID string, eventID id.EventID, emoji string) ([]id.EventID, error) {
 	userID := c.engine.Account.UserID
 	removed := c.removedReactionIDs()
-	reactions, err := c.engine.DB.Event.GetReactions(ctx, id.RoomID(roomID), eventID)
+	reactions, err := c.getReactions(ctx, id.RoomID(roomID), eventID)
 	if err != nil {
 		return nil, err
 	}

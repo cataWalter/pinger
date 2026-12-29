@@ -268,7 +268,7 @@ func fetchURLPreviewWithStore(ctx context.Context, cli *mautrix.Client, store ur
 	}
 	reqCtx, cancel := context.WithTimeout(ctx, urlPreviewTimeout)
 	defer cancel()
-	response, err := cli.GetURLPreview(reqCtx, previewURL)
+	response, err := cli.GetURLPreview(reqCtx, previewURL, false)
 	if err != nil {
 		var httpErr mautrix.HTTPError
 		if errors.As(err, &httpErr) && httpErr.Response != nil {

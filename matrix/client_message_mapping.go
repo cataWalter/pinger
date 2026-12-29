@@ -2,6 +2,7 @@ package matrix
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -32,6 +33,16 @@ func (info *mediaContentInfo) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// UnmarshalJSONFrom overrides the embedded event.FileInfo.UnmarshalJSONFrom so
+// Go 1.27's encoding/json still populates ThumbnailFile with FLOE fields.
+func (info *mediaContentInfo) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	raw, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	return info.UnmarshalJSON(raw)
+}
+
 // mediaContent is a media message body, such as one image in an album.
 type mediaContent struct {
 	MsgType  string              `json:"msgtype"`
@@ -41,6 +52,9 @@ type mediaContent struct {
 	Info     *mediaContentInfo   `json:"info"`
 	FileName string              `json:"filename"`
 }
+
+// MsgBeeperGallery is the Beeper gallery message type removed from mautrix v0.34.
+const MsgBeeperGallery event.MessageType = "com.beeper.gallery"
 
 func messageFromEvent(evt *database.Event) (Message, bool) {
 	if evt == nil {
@@ -60,7 +74,7 @@ func messageFromEvent(evt *database.Event) (Message, bool) {
 			Sender:       evt.Sender.String(),
 			ThreadRootID: threadRoot,
 			Timestamp:    evt.Timestamp.Time,
-			Edited:       evt.LastEditRowID != nil,
+			Edited:       evt.LastEditRowID != 0,
 			Redacted:     true,
 		}, true
 	}
@@ -114,7 +128,7 @@ func messageFromEvent(evt *database.Event) (Message, bool) {
 		mediaURI = string(content.File.URL)
 	}
 	var galleryMedia []MediaAttachment
-	if content.MsgType == string(event.MsgBeeperGallery) {
+	if content.MsgType == string(MsgBeeperGallery) {
 		// The timeline row has one inline media slot, so display the first image in an album.
 		// Every other album item is kept in galleryMedia so exports include it.
 		inlineSet := false
@@ -192,7 +206,7 @@ func messageFromEvent(evt *database.Event) (Message, bool) {
 			body = "Audio"
 		case string(event.MsgFile):
 			body = "File"
-		case string(event.MsgBeeperGallery):
+		case string(MsgBeeperGallery):
 			body = "Media album"
 		}
 	}
@@ -204,7 +218,7 @@ func messageFromEvent(evt *database.Event) (Message, bool) {
 	}
 	mediaMessage := mediaURI != "" || mediaType == string(event.MsgImage) ||
 		mediaType == string(event.MsgVideo) || mediaType == string(event.MsgAudio) ||
-		mediaType == string(event.MsgFile) || mediaType == string(event.MsgBeeperGallery) ||
+		mediaType == string(event.MsgFile) || mediaType == string(MsgBeeperGallery) ||
 		evtType == event.EventSticker.Type
 	if mediaMessage {
 		log.Printf("Matrix media mapped: msgtype=%q uri_present=%t mime=%q encrypted=%t inline_candidate=%t dimensions=%dx%d",

@@ -286,7 +286,7 @@ func suggestedRepliesIsMedia(message matrix.Message) bool {
 		return true
 	}
 	switch event.MessageType(message.MediaType) {
-	case event.MsgImage, event.MsgVideo, event.MsgAudio, event.MsgFile, event.MsgBeeperGallery:
+	case event.MsgImage, event.MsgVideo, event.MsgAudio, event.MsgFile, matrix.MsgBeeperGallery:
 		return true
 	}
 	return false

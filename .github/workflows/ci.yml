@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  GOTOOLCHAIN: go1.26.12
+  GOTOOLCHAIN: go1.27.5
   PINGER_DISK_TESTS: '1'
 
 jobs:
@@ -154,7 +154,7 @@ jobs:
 
   macos-checks:
     runs-on: macos-26-intel
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.0"
       CGO_CFLAGS: "-mmacosx-version-min=13.0"

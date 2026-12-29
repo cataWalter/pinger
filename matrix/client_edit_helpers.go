@@ -3,23 +3,21 @@ package matrix
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"maunium.net/go/mautrix/event"
+	"maunium.net/go/mautrix/id"
 	"sort"
 	"strings"
 )
 
 // isEditedEvent reports whether the event was actually edited. gomuks
-// initializes LastEditRowID to a non-nil zero pointer on fresh sends, so a
-// nil check alone flags brand-new messages as edited.
+// uses LastEditRowID == 0 for unedited events.
 func isEditedEvent(evt *database.Event) bool {
-	if evt == nil || evt.LastEditRowID == nil {
-		return false
-	}
-	return *evt.LastEditRowID != 0
+	return evt != nil && evt.LastEditRowID != 0
 }
 
 func editHistory(evt *database.Event) []string {
@@ -74,9 +72,54 @@ func applyEditedBody(message *Message, original, edit *database.Event) {
 	}
 }
 
+// getEditRowIDs returns non-redacted replacement row IDs grouped by original event ID,
+// matching the original event's type and sender.
+func (c *Client) getEditRowIDs(ctx context.Context, roomID id.RoomID, eventIDs ...id.EventID) (map[id.EventID][]database.EventRowID, error) {
+	output := make(map[id.EventID][]database.EventRowID)
+	if len(eventIDs) == 0 {
+		return output, nil
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(eventIDs)), ",")
+	args := make([]any, 0, len(eventIDs)+1)
+	args = append(args, roomID)
+	for _, evtID := range eventIDs {
+		args = append(args, evtID)
+	}
+	query := fmt.Sprintf(`
+		SELECT main.event_id, edit.rowid
+		FROM event main
+		JOIN event edit ON
+			edit.room_id = main.room_id
+			AND edit.relates_to = main.event_id
+			AND edit.relation_type = 'm.replace'
+			AND edit.type = main.type
+			AND edit.sender = main.sender
+			AND edit.redacted_by IS NULL
+		WHERE main.room_id = ? AND main.event_id IN (%s)
+		ORDER BY main.event_id, edit.timestamp
+	`, placeholders)
+	rows, err := c.engine.DB.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var originalID id.EventID
+		var editRowID database.EventRowID
+		if scanErr := rows.Scan(&originalID, &editRowID); scanErr != nil {
+			return nil, scanErr
+		}
+		output[originalID] = append(output[originalID], editRowID)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return output, nil
+}
+
 // latestEditFor returns the newest replacement of original, or nil when it was never edited.
 func (c *Client) latestEditFor(ctx context.Context, original *database.Event) (*database.Event, error) {
-	rowsByOriginal, err := c.engine.DB.Event.GetEditRowIDs(ctx, original.RoomID, original.ID)
+	rowsByOriginal, err := c.getEditRowIDs(ctx, original.RoomID, original.ID)
 	if err != nil {
 		return nil, err
 	}

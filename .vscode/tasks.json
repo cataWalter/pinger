@@ -8,7 +8,7 @@
 			"options": {
 				"cwd": "${workspaceFolder}",
 				"env": {
-					"GOTOOLCHAIN": "go1.26.11"
+					"GOTOOLCHAIN": "go1.27.5"
 				}
 			},
 			"problemMatcher": [],
