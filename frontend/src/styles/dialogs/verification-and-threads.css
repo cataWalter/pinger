@@ -61,6 +61,10 @@
   font-size: 0.6875rem;
 }
 
+.thread-message:not(.is-own) .thread-message-meta strong {
+  color: var(--sender-color, var(--ink));
+}
+
 .media-gallery-filter span, .thread-message-meta time {
   color: var(--muted);
   font-size: 0.625rem;
@@ -70,7 +74,7 @@
   margin: 0;
   padding: 3px 8px;
   color: var(--muted);
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--reply-sender-color, var(--accent));
   font-size: 0.6875rem;
 }
 
@@ -79,6 +83,10 @@
 }
 
 .thread-panel-status {
+  margin: 0 18px 8px;
+}
+
+.thread-staged-attachments {
   margin: 0 18px 8px;
 }
 

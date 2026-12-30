@@ -55,7 +55,7 @@ export function useMessageSearch(app: ReturnType<typeof useMediaGalleryState>) {
 
   function closeMessageSearch() {
     setSearchOpen(false)
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[aria-label="Search messages"]')?.focus())
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-search-messages-trigger]')?.focus())
   }
 
   async function setPreference(key: string, value: boolean | string) {

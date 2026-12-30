@@ -7,6 +7,7 @@ export default defineConfig({
     cache: false,
     fsModuleCache: false,
     environment: 'jsdom',
+    setupFiles: ['./src/testSetupDeferredLocales.ts'],
     testTimeout: 15000,
     clearMocks: true,
     exclude: [...configDefaults.exclude, 'src/**/*.browser.test.tsx'],

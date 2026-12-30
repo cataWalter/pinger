@@ -5,7 +5,7 @@ import type { Member, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
 import { MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_CHAT_AGENTS, MAX_CHAT_GOAL_LENGTH, type ChatAgentCollection, type ChatAgentProfile } from './aiPrompts'
 import type { LanguageEntry } from './aiSettings'
-import { Avatar, avatarStyle, describeError } from './appShared'
+import { Avatar, describeError, senderAvatarStyle } from './appShared'
 import { memberPrimaryLabel, memberSubtitle } from './mentions'
 import { InvitePeopleForm } from './RoomMembership'
 import { ErrorNotice } from './ErrorNotice'
@@ -144,7 +144,7 @@ export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiE
                   const subtitle = memberSubtitle(member)
                   return (
                     <div className="room-member-row" key={member.id}>
-                      <Avatar uri={member.avatar} label={label} className="room-member-avatar" style={avatarStyle(label)} deferLoad />
+                      <Avatar uri={member.avatar} label={label} className="room-member-avatar" style={senderAvatarStyle(member.id || label)} deferLoad />
                       <span><strong>{label}</strong>{subtitle && <small>{subtitle}</small>}</span>
                     </div>
                   )

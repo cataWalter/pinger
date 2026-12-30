@@ -42,6 +42,46 @@ export function initials(label: string) {
     .toUpperCase()
 }
 
+const SENDER_COLOR_HUES = [352, 17, 37, 64, 145, 181, 200, 224, 250, 278, 318, 338] as const
+
+export function senderColorIndex(senderKey: string): number {
+  const normalized = senderKey || '?'
+  let hash = 2166136261
+  for (let i = 0; i < normalized.length; i++) {
+    hash ^= normalized.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0) % SENDER_COLOR_HUES.length
+}
+
+export function senderColorHue(senderKey: string): number {
+  return SENDER_COLOR_HUES[senderColorIndex(senderKey)]
+}
+
+export function senderColorVar(senderKey: string): string {
+  return `var(--sender-color-${senderColorIndex(senderKey)})`
+}
+
+export function senderColorStyle(senderKey: string): React.CSSProperties {
+  return {
+    '--sender-color': senderColorVar(senderKey),
+  } as React.CSSProperties
+}
+
+export function replySenderColorStyle(senderKey: string): React.CSSProperties {
+  return {
+    '--reply-sender-color': senderColorVar(senderKey),
+  } as React.CSSProperties
+}
+
+function avatarStyleForHue(hue: number): React.CSSProperties {
+  return {
+    '--avatar-hue': String(hue),
+    background: `linear-gradient(135deg, hsl(${hue} var(--avatar-sat, 34%) var(--avatar-bg-start, 88%)) 0%, hsl(${(hue + 24) % 360} var(--avatar-sat-end, 32%) var(--avatar-bg-end, 80%)) 100%)`,
+    color: `hsl(${hue} var(--avatar-ink-sat, 38%) var(--avatar-ink-l, 24%))`,
+  } as React.CSSProperties
+}
+
 export function avatarHue(label: string) {
   let hash = 0
   for (let i = 0; i < label.length; i++) hash = (hash * 31 + label.charCodeAt(i)) | 0
@@ -49,12 +89,11 @@ export function avatarHue(label: string) {
 }
 
 export function avatarStyle(label: string) {
-  const hue = avatarHue(label || '?')
-  return {
-    '--avatar-hue': String(hue),
-    background: `linear-gradient(135deg, hsl(${hue} var(--avatar-sat, 34%) var(--avatar-bg-start, 88%)) 0%, hsl(${(hue + 24) % 360} var(--avatar-sat-end, 32%) var(--avatar-bg-end, 80%)) 100%)`,
-    color: `hsl(${hue} var(--avatar-ink-sat, 38%) var(--avatar-ink-l, 24%))`,
-  } as React.CSSProperties
+  return avatarStyleForHue(avatarHue(label || '?'))
+}
+
+export function senderAvatarStyle(senderKey: string) {
+  return avatarStyleForHue(senderColorHue(senderKey))
 }
 
 export const avatarSources = new Map<string, string>()

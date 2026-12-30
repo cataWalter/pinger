@@ -1,5 +1,6 @@
 // Hook stages for the app shell. Each stage takes the previous stage's state and returns its merged result.
 // Hooks run in a fixed order on every render, so do not reorder calls within or between stages.
+import type { Snapshot } from '../bindings/mychat/desktop/models.js'
 import { useAccountWorkspace } from './useAccountWorkspace'
 import { useAIRequests } from './useAIRequests'
 import { useApplicationKeys } from './useApplicationKeys'
@@ -52,10 +53,10 @@ export function useRoomAndMessageState(input: ReturnType<typeof useAppBaseState>
 }
 
 // Account workspace, notifications, workspace effects, and chat language detection.
-export function useWorkspaceState(input: ReturnType<typeof useRoomAndMessageState>) {
+export function useWorkspaceState(input: ReturnType<typeof useRoomAndMessageState>, initialSnapshotPromise?: Promise<Snapshot>) {
   const accountState = useAccountWorkspace(input)
   const notificationState = useNotificationDelivery(accountState)
-  const effectsState = useWorkspaceEffects(notificationState)
+  const effectsState = useWorkspaceEffects(notificationState, initialSnapshotPromise)
   return useChatLanguageDetection(effectsState)
 }
 
@@ -75,10 +76,10 @@ export function useKeyboardState(input: ReturnType<typeof useComposerCommandStat
 }
 
 // Runs every stage in order and returns the state the app shell renders from.
-export function useAppStateChain() {
+export function useAppStateChain(initialSnapshotPromise?: Promise<Snapshot>) {
   const baseState = useAppBaseState()
   const roomState = useRoomAndMessageState(baseState)
-  const workspaceState = useWorkspaceState(roomState)
+  const workspaceState = useWorkspaceState(roomState, initialSnapshotPromise)
   const commandState = useComposerCommandState(workspaceState)
   return useKeyboardState(commandState)
 }

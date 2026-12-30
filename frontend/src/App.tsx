@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ShieldAlert } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
+import type { Snapshot } from '../bindings/mychat/desktop/models.js'
 import { BootScreen, DeviceVerificationScreen, SignInScreen } from './AuthScreens'
 import { ErrorBoundary } from './ErrorBoundary'
 import { SettingsProvider } from './SettingsContext'
@@ -25,9 +26,9 @@ import { ConversationWorkspace } from './ConversationWorkspace'
 import { AppDialogs } from './AppDialogs'
 import { useNativePackagedE2E } from './nativeE2E'
 
-function AppBody() {
+function AppBody({ initialSnapshotPromise }: { initialSnapshotPromise?: Promise<Snapshot> }) {
   const { t } = useTranslation()
-  const appChain = useAppStateChain()
+  const appChain = useAppStateChain(initialSnapshotPromise)
   const { accentPalette, appZoom, busy, error, handleApplicationKeyDown, homeserver, localAIChatId, mobilePane, password, preferences, recoveryKey, safeBubbleColor, selectedRoomID, setBusy, setError, setHomeserver, setPassword, setRecoveryKey, setSnapshot, setUsername, snapshot, submitLogin, submitVerification, systemPrefersDark, themeChoice, username } = appChain
   const [verificationDismissed, setVerificationDismissed] = useState(false)
   useNativePackagedE2E(snapshot)
@@ -212,10 +213,10 @@ function AppBody() {
   )
 }
 
-function App() {
+function App({ initialSnapshotPromise }: { initialSnapshotPromise?: Promise<Snapshot> }) {
   return (
     <SettingsProvider>
-      <AppBody />
+      <AppBody initialSnapshotPromise={initialSnapshotPromise} />
     </SettingsProvider>
   )
 }

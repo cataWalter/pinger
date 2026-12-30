@@ -7,6 +7,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"sort"
+	"time"
 )
 
 func notificationCategory(direct, highlight bool) string {
@@ -80,8 +81,12 @@ func (c *Client) handleBackendEvent(raw any) {
 							room.Preview = message.Body
 						}
 						if !message.Timestamp.Before(room.LastEventAt) {
+							nextEventID := evt.Event.ID.String()
+							if room.LastEventID != nextEventID {
+								room.LastEventSeenAt = time.Time{}
+							}
 							room.LastEventAt = message.Timestamp
-							room.LastEventID = evt.Event.ID.String()
+							room.LastEventID = nextEventID
 							if message.Sender != "" {
 								room.LastEventSender = message.Sender
 							}

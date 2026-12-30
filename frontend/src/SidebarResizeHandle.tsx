@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { clampSidebarWidth, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN } from './sidebarWidth'
 
 const KEYBOARD_STEP = 16
@@ -9,6 +10,7 @@ type SidebarResizeHandleProps = {
 }
 
 export function SidebarResizeHandle({ width, onWidthChange }: SidebarResizeHandleProps) {
+  const { t } = useTranslation()
   const handleRef = useRef<HTMLDivElement>(null)
   const removeDragListeners = useRef<(() => void) | null>(null)
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
@@ -68,7 +70,7 @@ export function SidebarResizeHandle({ width, onWidthChange }: SidebarResizeHandl
       className="sidebar-resize-handle"
       role="separator"
       tabIndex={0}
-      aria-label="Resize room list"
+      aria-label={t('workspaceHeader.resizeRoomList')}
       aria-orientation="vertical"
       aria-valuemin={SIDEBAR_WIDTH_MIN}
       aria-valuemax={SIDEBAR_WIDTH_MAX}

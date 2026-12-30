@@ -46,9 +46,9 @@ func (s *desktopShell) wireMenuCallbacks() {
 	}
 }
 
-func (s *desktopShell) wireMenuBarAndDialogs() {
+func (s *desktopShell) wireMenuBarAndDialogs(preferences map[string]any) {
 	// Tray Show and Hide are no-ops until the native tray exists, so the initial state is applied after launch.
-	if !s.menuBarIconEnabled() {
+	if !menuBarIconEnabledFrom(preferences) {
 		s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(_ *application.ApplicationEvent) {
 			s.tray.Hide()
 		})

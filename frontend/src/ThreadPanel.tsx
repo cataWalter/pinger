@@ -1,13 +1,15 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Clipboard } from '@wailsio/runtime'
-import { Copy, MessagesSquare, Paperclip, Pencil, Send, Trash2, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleAlert, Clock3, Copy, FileText, Loader2, MessagesSquare, Paperclip, Pencil, RotateCcw, Send, Smile, Trash2, X } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import type { Member, Message } from '../bindings/mychat/desktop/models.js'
+import { announce } from './announcer'
 import { RedactDialog } from './appLazyDialogs'
 import { ContextMenu } from './ContextMenu'
 import { DialogScrim, DialogSurface } from './DialogSurface'
-import { Avatar, avatarStyle, describeError, displayMessageBody, isOwnMessage, maxAttachmentBytes, preferenceBoolean, requestLocalAsset, type PreferenceValues } from './appShared'
+import { Avatar, describeError, displayMessageBody, formatBytes, isOwnMessage, maxAttachmentBytes, preferenceBoolean, preferenceString, requestLocalAsset, senderAvatarStyle, type PreferenceValues } from './appShared'
+import { activeLocale } from './i18n'
 import { adjustMentionBindings, filterMentionSuggestions, insertMention, mentionQueryAt, prepareMentionSend, type MentionBinding, type MentionQuery, type MentionSuggestion } from './mentions'
 import { filterViewerMediaItems, hasGalleryMedia, mediaGalleryMessageKey } from './mediaGallery'
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
@@ -15,9 +17,18 @@ import { MediaViewerDialog } from './MediaViewerDialog'
 import { observeScrollChildren, syncPinnedScroll } from './dom'
 import { ErrorNotice } from './ErrorNotice'
 import type { RoomDrafts } from './roomDrafts'
+import { SYSTEM_THEME_NAME, themeModeForPreference } from './themes'
 import { ThreadMessageItem } from './ThreadMessageItem'
 
-export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUserID, preferences, members = [], membersLoading = false, isDirectRoom = false, roomDrafts, onClose }: {
+type ThreadStagedAttachment = {
+  id: string
+  file: File
+  previewURL: string
+  status?: 'sending' | 'failed' | 'sent'
+  error?: string
+}
+
+export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUserID, preferences, members = [], membersLoading = false, isDirectRoom = false, roomDrafts, canForward = false, onForwardMessage, onClose }: {
   roomID: string
   rootID: string
   rootMessage?: Message
@@ -28,6 +39,8 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
   membersLoading?: boolean
   isDirectRoom?: boolean
   roomDrafts?: RoomDrafts
+  canForward?: boolean
+  onForwardMessage?: (message: Message) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -41,8 +54,12 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
   const [mentionActiveIndex, setMentionActiveIndex] = useState(0)
   const [sending, setSending] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [stagedFiles, setStagedFiles] = useState<ThreadStagedAttachment[]>([])
+  const stagedFilesRef = useRef<ThreadStagedAttachment[]>([])
+  stagedFilesRef.current = stagedFiles
   const [sendError, setSendError] = useState('')
   const [contextMenu, setContextMenu] = useState<{ message: Message; x: number; y: number } | null>(null)
+  const [reactingMessageID, setReactingMessageID] = useState('')
   const [editingMessageID, setEditingMessageID] = useState('')
   const [redactTarget, setRedactTarget] = useState<Message | null>(null)
   const [redacting, setRedacting] = useState(false)
@@ -56,6 +73,14 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
   const pinnedScrollTopRef = useRef<number | null>(null)
   const ctrlEnterToSend = preferenceBoolean(preferences, 'composer.ctrl_enter')
   const spellCheckEnabled = preferenceBoolean(preferences, 'composer.spellcheck')
+  const systemPrefersDark = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  const reactionColorScheme = themeModeForPreference(preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME), systemPrefersDark)
+
+  useEffect(() => () => {
+    for (const item of stagedFilesRef.current) {
+      if (item.previewURL.startsWith('blob:')) URL.revokeObjectURL(item.previewURL)
+    }
+  }, [])
 
   const updateDraft = (next: string) => {
     setDraft(next)
@@ -162,55 +187,76 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
     setMentionActiveIndex(0)
   }
 
-  async function send(event?: FormEvent<HTMLFormElement>) {
-    event?.preventDefault()
-    const text = draft.trim()
-    if (!text || sending || uploading) return
-    setSending(true)
+  function stageThreadFiles(files: File[]) {
+    if (files.length === 0) return
     setSendError('')
-    try {
-      const adjusted = adjustMentionBindings(draft, text, mentionBindings)
-      const prepared = prepareMentionSend(text, adjusted, {
-        members,
-        allowRoomMention: !isDirectRoom,
-      })
-      if (prepared.mentionUserIDs.length > 0 && typeof AppService.SendThreadReplyWithMentions === 'function') {
-        await AppService.SendThreadReplyWithMentions(roomID, prepared.wireText, rootID, prepared.mentionUserIDs)
-      } else {
-        await AppService.SendThreadReply(roomID, prepared.wireText, rootID)
+    const staged: ThreadStagedAttachment[] = []
+    for (const file of files) {
+      if (file.size > maxAttachmentBytes) {
+        setSendError(t('errors.attachmentTooLarge', { name: file.name || t('composer.attachmentFallback') }))
+        continue
       }
-      updateDraft('')
-      setMentionBindings([])
-      setMentionMatch(null)
-      setReload((value) => value + 1)
-    } catch (error) {
-      setSendError(describeError(error))
-    } finally {
-      setSending(false)
+      staged.push({
+        id: globalThis.crypto?.randomUUID?.() ?? `thread-staged-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        file,
+        previewURL: file.type.startsWith('image/') && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '',
+      })
+    }
+    if (staged.length > 0) setStagedFiles((current) => [...current, ...staged])
+  }
+
+  function removeStagedFile(item: ThreadStagedAttachment) {
+    if (item.previewURL.startsWith('blob:')) URL.revokeObjectURL(item.previewURL)
+    setStagedFiles((current) => current.filter((candidate) => candidate.id !== item.id))
+  }
+
+  function moveStagedFile(index: number, delta: number) {
+    const target = index + delta
+    setStagedFiles((current) => {
+      if (index < 0 || index >= current.length || target < 0 || target >= current.length) return current
+      const next = current.slice()
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      return next
+    })
+    const item = stagedFiles[index]
+    if (item) {
+      announce(t('composer.attachmentMoved', {
+        name: item.file.name || t('composer.attachmentFallback'),
+        position: target + 1,
+        total: stagedFiles.length,
+      }))
     }
   }
 
-  async function uploadThreadFiles(files: File[]) {
-    if (files.length === 0 || uploading || sending) return
+  async function uploadOneStagedFile(item: ThreadStagedAttachment) {
+    const name = item.file.name || t('composer.attachmentFallback')
+    setStagedFiles((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, status: 'sending', error: undefined } : candidate))
+    try {
+      const query = new URLSearchParams({ filename: item.file.name || 'attachment', threadRootId: rootID })
+      const bytes = new Uint8Array(await item.file.arrayBuffer())
+      await requestLocalAsset(`/media/ipc/attachment/${encodeURIComponent(roomID)}?${query}`, {
+        method: 'POST',
+        headers: { 'Content-Type': item.file.type || 'application/octet-stream' },
+        body: bytes,
+      })
+      setStagedFiles((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, status: 'sent' } : candidate))
+      announce(t('composer.attachmentSent', { name }))
+    } catch (uploadError) {
+      const message = describeError(uploadError)
+      setStagedFiles((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, status: 'failed', error: message } : candidate))
+      throw uploadError
+    }
+  }
+
+  async function retryStagedFile(item: ThreadStagedAttachment) {
+    if (sending || uploading) return
     setUploading(true)
     setSendError('')
     try {
-      let uploadedAny = false
-      for (const file of files) {
-        if (file.size > maxAttachmentBytes) {
-          setSendError(t('errors.attachmentTooLarge', { name: file.name || 'Attachments' }))
-          continue
-        }
-        const query = new URLSearchParams({ filename: file.name || 'attachment', threadRootId: rootID })
-        const bytes = new Uint8Array(await file.arrayBuffer())
-        await requestLocalAsset(`/media/ipc/attachment/${encodeURIComponent(roomID)}?${query}`, {
-          method: 'POST',
-          headers: { 'Content-Type': file.type || 'application/octet-stream' },
-          body: bytes,
-        })
-        uploadedAny = true
-      }
-      if (uploadedAny) setReload((value) => value + 1)
+      await uploadOneStagedFile(item)
+      removeStagedFile(item)
+      setReload((value) => value + 1)
     } catch (uploadError) {
       setSendError(describeError(uploadError))
     } finally {
@@ -218,17 +264,60 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
     }
   }
 
+  async function send(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault()
+    const text = draft.trim()
+    const pendingFiles = stagedFilesRef.current.slice()
+    if ((!text && pendingFiles.length === 0) || sending || uploading) return
+    setSending(true)
+    setSendError('')
+    let uploadedAny = false
+    try {
+      if (pendingFiles.length > 0) {
+        setUploading(true)
+        for (const item of pendingFiles) {
+          await uploadOneStagedFile(item)
+          removeStagedFile(item)
+          uploadedAny = true
+        }
+        setUploading(false)
+      }
+      if (text) {
+        const adjusted = adjustMentionBindings(draft, text, mentionBindings)
+        const prepared = prepareMentionSend(text, adjusted, {
+          members,
+          allowRoomMention: !isDirectRoom,
+        })
+        if (prepared.mentionUserIDs.length > 0 && typeof AppService.SendThreadReplyWithMentions === 'function') {
+          await AppService.SendThreadReplyWithMentions(roomID, prepared.wireText, rootID, prepared.mentionUserIDs)
+        } else {
+          await AppService.SendThreadReply(roomID, prepared.wireText, rootID)
+        }
+        updateDraft('')
+        setMentionBindings([])
+        setMentionMatch(null)
+      }
+      setReload((value) => value + 1)
+    } catch (error) {
+      if (uploadedAny) setReload((value) => value + 1)
+      setSendError(describeError(error))
+    } finally {
+      setUploading(false)
+      setSending(false)
+    }
+  }
+
   function handleFileInput(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? [])
     event.currentTarget.value = ''
-    void uploadThreadFiles(files)
+    stageThreadFiles(files)
   }
 
   function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const files = Array.from(event.clipboardData?.files ?? [])
     if (files.length === 0) return
     event.preventDefault()
-    void uploadThreadFiles(files)
+    stageThreadFiles(files)
   }
 
   function handleDrop(event: DragEvent<HTMLElement>) {
@@ -236,7 +325,7 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
     if (files.length === 0) return
     event.preventDefault()
     event.stopPropagation()
-    void uploadThreadFiles(files)
+    stageThreadFiles(files)
   }
 
   function handleDragOver(event: DragEvent<HTMLElement>) {
@@ -286,17 +375,36 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
     }
   }
 
-  async function copyMessage(message: Message) {
+  async function copyMessage(message: Message, includeTimestamp = preferenceBoolean(preferences, 'clipboard.copy_timestamp')) {
     const body = displayMessageBody(message).trim()
     if (!body) return
+    const prefix = includeTimestamp && message.timestamp > 0
+      ? `[${new Intl.DateTimeFormat(activeLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.timestamp))}] ${message.senderName || message.sender}: `
+      : ''
     try {
-      await Clipboard.SetText(body)
+      await Clipboard.SetText(`${prefix}${body}`)
     } catch (copyError) {
       setSendError(describeError(copyError))
     }
   }
 
+  function startReaction(message: Message) {
+    if (!message.id || message.id.startsWith('~') || message.redacted || message.sending) return
+    if (preferenceBoolean(preferences, 'reactions.quick_enabled', true)) {
+      setReactingMessageID(message.id)
+      return
+    }
+    void toggleReaction(message, preferenceString(preferences, 'reactions.default_emoji', '') || '👍')
+  }
+
   const threadAllMessages = useMemo(() => (root ? [root, ...replies] : replies), [root, replies])
+  const senderByEventID = useMemo(() => {
+    const senders = new Map<string, string>()
+    for (const message of threadAllMessages) {
+      if (message.id) senders.set(message.id, message.sender || message.senderName)
+    }
+    return senders
+  }, [threadAllMessages])
   const mediaItems = useMemo(() => filterViewerMediaItems(threadAllMessages.filter(hasGalleryMedia)), [threadAllMessages])
   const viewedIndex = viewer ? mediaItems.findIndex((item) => mediaGalleryMessageKey(item) === viewer.key) : -1
 
@@ -350,6 +458,8 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
   const menuManageable = Boolean(menuMessage && menuMessage.id && !menuMessage.id.startsWith('~') && !menuMessage.redacted)
   const menuOwn = Boolean(menuMessage && isOwnMessage(menuMessage, currentUserID))
   const menuIsText = Boolean(menuMessage && (!menuMessage.mediaType || menuMessage.mediaType === 'm.text') && !menuMessage.mediaUri && !menuMessage.mediaMime)
+  const menuBody = menuMessage ? displayMessageBody(menuMessage).trim() : ''
+  const menuForwardableMedia = Boolean(menuMessage && menuMessage.mediaUri && !menuMessage.decryptionError)
 
   return (
     <>
@@ -372,9 +482,13 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
               preferences={preferences}
               editing={Boolean(root.id && editingMessageID === root.id)}
               spellCheck={spellCheckEnabled}
+              replySenderID={root.replyToEventId ? senderByEventID.get(root.replyToEventId) : undefined}
+              reacting={Boolean(root.id && reactingMessageID === root.id)}
+              reactionColorScheme={reactionColorScheme}
               onCancelEdit={() => setEditingMessageID('')}
               onSaveEdit={(text) => saveMessageEdit(root, text)}
               onToggleReaction={(emoji) => void toggleReaction(root, emoji)}
+              onSelectReaction={(emoji) => { setReactingMessageID(''); void toggleReaction(root, emoji) }}
               onOpenContextMenu={(message, x, y) => setContextMenu({ message, x, y })}
               onOpenMediaViewer={(message, startTime = 0) => setViewer({ key: mediaGalleryMessageKey(message), message, startTime })}
             /></div>
@@ -392,21 +506,53 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
               preferences={preferences}
               editing={Boolean(message.id && editingMessageID === message.id)}
               spellCheck={spellCheckEnabled}
+              replySenderID={message.replyToEventId ? senderByEventID.get(message.replyToEventId) : undefined}
+              reacting={Boolean(message.id && reactingMessageID === message.id)}
+              reactionColorScheme={reactionColorScheme}
               onCancelEdit={() => setEditingMessageID('')}
               onSaveEdit={(text) => saveMessageEdit(message, text)}
               onToggleReaction={(emoji) => void toggleReaction(message, emoji)}
+              onSelectReaction={(emoji) => { setReactingMessageID(''); void toggleReaction(message, emoji) }}
               onOpenContextMenu={(target, x, y) => setContextMenu({ message: target, x, y })}
               onOpenMediaViewer={(target, startTime = 0) => setViewer({ key: mediaGalleryMessageKey(target), message: target, startTime })}
             />
           ))}
         </div>
+        {stagedFiles.length > 0 && (
+          <ul className="composer-staged-attachments thread-staged-attachments" aria-label={t('composer.attachmentsToSend')}>
+            {stagedFiles.map((item, index) => {
+              const fallbackName = item.file.name || t('composer.attachmentFallback')
+              const sizeLabel = formatBytes(item.file.size)
+              const retryLabel = t('composer.retryAttachmentNamed', { name: fallbackName })
+              return (
+                <li key={item.id} className={item.status ? `is-${item.status}` : undefined} aria-busy={item.status === 'sending' || undefined}>
+                  <span className="attachment-thumbnail">{item.previewURL ? <img src={item.previewURL} alt={t('composer.imagePreviewAlt')} /> : <FileText size={19} aria-hidden="true" />}</span>
+                  <span className="attachment-copy">{!item.previewURL && <strong title={fallbackName}>{fallbackName}</strong>}<small>{sizeLabel}</small></span>
+                  <button className="icon-button attachment-remove" type="button" aria-label={t('composer.removeAttachmentNamed', { name: item.file.name || t('composer.attachmentFallback').toLowerCase() })} title={t('composer.removeAttachment')} disabled={sending || uploading} onClick={() => removeStagedFile(item)}><X size={14} /></button>
+                  <span className="attachment-footer">
+                    <span className="attachment-status">
+                      {item.status === 'sending' && <><Loader2 size={12} aria-hidden="true" /><span>{t('composer.attachmentSending')}</span></>}
+                      {item.status === 'failed' && <><CircleAlert size={12} aria-hidden="true" /><span title={item.error} aria-description={item.error}>{t('composer.attachmentFailed')}</span></>}
+                      {item.status === 'sent' && <Check size={14} role="img" aria-label={t('composer.attachmentSent', { name: fallbackName })} />}
+                    </span>
+                    {item.status === 'failed' && <button className="icon-button attachment-retry" type="button" disabled={sending || uploading} aria-label={retryLabel} title={retryLabel} onClick={() => void retryStagedFile(item)}><RotateCcw size={14} /></button>}
+                    {stagedFiles.length > 1 && <span className="attachment-order">
+                      <button className="icon-button" type="button" aria-label={t('composer.moveAttachmentEarlier', { name: fallbackName })} title={t('composer.moveAttachmentEarlier', { name: fallbackName })} disabled={sending || uploading || index === 0} onClick={() => moveStagedFile(index, -1)}><ChevronLeft size={14} /></button>
+                      <button className="icon-button" type="button" aria-label={t('composer.moveAttachmentLater', { name: fallbackName })} title={t('composer.moveAttachmentLater', { name: fallbackName })} disabled={sending || uploading || index === stagedFiles.length - 1} onClick={() => moveStagedFile(index, 1)}><ChevronRight size={14} /></button>
+                    </span>}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
         <form className="thread-panel-composer" onSubmit={(event) => void send(event)}>
           <input ref={fileInputRef} className="visually-hidden" type="file" aria-hidden="true" tabIndex={-1} multiple onChange={handleFileInput} />
           {mentionMenuVisible && <div id="thread-mention-suggestions" ref={mentionMenuRef} className="mention-menu" role="listbox" aria-label={t('composer.mentionSomeone')}>
             {mentionOptions.map((suggestion, index) => <button key={suggestion.id} id={`thread-mention-option-${index}`} className={`mention-option ${index === activeMentionIndex ? 'is-active' : ''}`} type="button" role="option" aria-selected={index === activeMentionIndex} onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setMentionActiveIndex(index)} onClick={() => applyThreadMention(suggestion)}>
               {suggestion.isRoom
                 ? <span className="room-member-avatar is-room-mention" aria-hidden="true">@</span>
-                : <Avatar uri={suggestion.avatar} label={suggestion.displayName} className="room-member-avatar" style={avatarStyle(suggestion.displayName)} />}
+                : <Avatar uri={suggestion.avatar} label={suggestion.displayName} className="room-member-avatar" style={senderAvatarStyle(suggestion.id || suggestion.displayName)} />}
               <span><strong>{suggestion.displayName}</strong>{suggestion.subtitle && <small>{suggestion.subtitle}</small>}</span>
             </button>)}
             {membersLoading && !mentionOptions.some((option) => !option.isRoom) && <div className="mention-menu-status" role="status"><span className="loading-mark" />{t('composer.loadingMembers')}</div>}
@@ -450,7 +596,7 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
             onBlur={() => setMentionMatch(null)}
             onKeyDown={handleKeyDown}
           />
-          <button className="is-primary" type="submit" aria-label={t('thread.sendReply')} title={t('thread.sendReply')} disabled={sending || uploading || !draft.trim()}><Send size={15} /></button>
+          <button className="is-primary" type="submit" aria-label={t('thread.sendReply')} title={t('thread.sendReply')} disabled={sending || uploading || (!draft.trim() && stagedFiles.length === 0)}><Send size={15} /></button>
         </form>
         {uploading && <p className="thread-panel-note thread-panel-status" role="status">{t('uiPolish.thread.uploading')}</p>}
         {sendError && <ErrorNotice className="thread-panel-error" message={`${t('thread.couldNotSend')}: ${sendError}`} onDismiss={() => setSendError('')} />}
@@ -458,9 +604,20 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
     </DialogScrim>
     {contextMenu && menuMessage && (
       <ContextMenu x={contextMenu.x} y={contextMenu.y} label={t('uiPolish.thread.messageActions')} onClose={() => setContextMenu(null)}>
-        <button type="button" role="menuitem" disabled={!displayMessageBody(menuMessage).trim()} onClick={() => { setContextMenu(null); void copyMessage(menuMessage) }}>
+        <button type="button" role="menuitem" aria-label={t('workspace.messageMenu.addReaction')} disabled={!menuManageable || menuMessage.sending} onClick={() => { setContextMenu(null); startReaction(menuMessage) }}>
+          <Smile size={14} /><span>{t('workspace.messageMenu.react')}</span>
+        </button>
+        <button type="button" role="menuitem" disabled={!menuBody} onClick={() => { setContextMenu(null); void copyMessage(menuMessage) }}>
           <Copy size={14} /><span>{t('workspace.messageMenu.copy')}</span>
         </button>
+        <button type="button" role="menuitem" aria-label={t('workspaceAccessible.copyMessageWithTimestamp')} disabled={!menuBody} onClick={() => { setContextMenu(null); void copyMessage(menuMessage, true) }}>
+          <Clock3 size={14} /><span>{t('workspace.messageMenu.copyTimestamp')}</span>
+        </button>
+        {onForwardMessage && (
+          <button type="button" role="menuitem" aria-label={t('workspaceAccessible.forwardMessage')} disabled={!menuManageable || !canForward || (!menuBody && !menuForwardableMedia) || Boolean(menuMessage.decryptionError)} onClick={() => { setContextMenu(null); onForwardMessage(menuMessage) }}>
+            <ArrowUpRight size={14} /><span>{t('workspace.messageMenu.forward')}</span>
+          </button>
+        )}
         {menuOwn && menuManageable && menuIsText && (
           <button type="button" role="menuitem" onClick={() => { setContextMenu(null); setEditingMessageID(menuMessage.id) }}>
             <Pencil size={13} /><span>{t('workspace.messageMenu.edit')}</span>

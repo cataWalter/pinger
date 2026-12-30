@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { Suspense, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowDown, Check, ChevronDown, Download, Eye, EyeOff, LockKeyhole, LogOut, MessageCircleMore, ShieldCheck, Smartphone } from 'lucide-react'
 import { AppService } from '../bindings/mychat/desktop'
 import { type Verification } from '../bindings/mychat/desktop/models.js'
 import { describeError } from './appShared'
 import { ErrorNotice } from './ErrorNotice'
-import { VerificationDialog } from './VerificationDialog'
+import { VerificationDialog } from './appLazyDialogs'
 
 function AuthSide() {
   const { t } = useTranslation()
@@ -175,7 +175,7 @@ export function DeviceVerificationScreen({
         <div className="auth-footnote"><LockKeyhole size={14} /><span>{t('auth.verifyFootnote')}</span></div>
       </section>
       <AuthSide />
-      {verification && <VerificationDialog key={verification.transactionId} verification={verification} />}
+      {verification && <Suspense fallback={null}><VerificationDialog key={verification.transactionId} verification={verification} /></Suspense>}
     </main>
   )
 }

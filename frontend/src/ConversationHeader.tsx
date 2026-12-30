@@ -5,7 +5,7 @@ import { languageName, roomLearningLanguageChoice, roomLearningLanguageKey, room
 import { ActionMenu } from './appShared'
 import { RoomLanguageMenu } from './RoomLanguageMenu'
 import { LOCAL_AI_TITLE_CHARACTERS } from './localAIChats'
-import { Avatar, preferenceBoolean, isDirectLikeRoom, isNeedsReplyRoom, IconTooltip } from './appShared'
+import { Avatar, preferenceBoolean, isNeedsReplyRoom, IconTooltip } from './appShared'
 import { useSessionRooms } from './AppDomainContexts'
 
 const COMPACT_HEADER_QUERY = '(max-width: 430px)'
@@ -83,7 +83,7 @@ export const ConversationHeader = memo(function ConversationHeader() {
           )}
           <div className="conversation-title">
             <h2>{selectedRoom.name || selectedRoom.id}</h2>
-            {!isDirectLikeRoom(selectedRoom) && selectedRoom.topic && <span title={selectedRoom.topic}>{selectedRoom.topic}</span>}
+            {!selectedRoom.direct && selectedRoom.topic && <span title={selectedRoom.topic}>{selectedRoom.topic}</span>}
           </div>
           <span className="conversation-state-icons">
             {selectedRoom.pinned && <Pin size={13} fill="currentColor" aria-label={t('workspaceHeader.pinnedChat')} />}
@@ -92,7 +92,7 @@ export const ConversationHeader = memo(function ConversationHeader() {
           </span>
           <div className="conversation-actions" role="group" aria-label={t('workspaceHeader.roomControls')}>
             <IconTooltip label={t('workspace.search.title')}>
-              <button className="icon-button" type="button" aria-label={t('workspace.search.title')} onClick={() => setSearchOpen(true)}>
+              <button className="icon-button" type="button" data-search-messages-trigger="" aria-label={t('workspace.search.title')} onClick={() => setSearchOpen(true)}>
                 <Search size={16} />
               </button>
             </IconTooltip>

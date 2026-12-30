@@ -12,6 +12,8 @@ import (
 	"log"
 	"maunium.net/go/mautrix/id"
 	"slices"
+	"sort"
+	"time"
 )
 
 // previewPageFunc matches HiClient.PaginateServer. Tests substitute a fake.
@@ -47,11 +49,23 @@ func (c *Client) fillMissingPreviews(ctx context.Context, allowNetwork bool) {
 	if c.engine == nil {
 		return
 	}
-	var candidates []string
-	for _, room := range c.Rooms() {
+	c.mu.RLock()
+	emptyRooms := make([]Room, 0)
+	for _, room := range c.rooms {
 		if room.Preview == "" {
-			candidates = append(candidates, room.ID)
+			emptyRooms = append(emptyRooms, room)
 		}
+	}
+	c.mu.RUnlock()
+	sort.Slice(emptyRooms, func(i, j int) bool {
+		if emptyRooms[i].LastSeen.Equal(emptyRooms[j].LastSeen) {
+			return emptyRooms[i].ID < emptyRooms[j].ID
+		}
+		return emptyRooms[i].LastSeen.After(emptyRooms[j].LastSeen)
+	})
+	candidates := make([]string, len(emptyRooms))
+	for i, room := range emptyRooms {
+		candidates[i] = room.ID
 	}
 	changed := make([]string, 0, previewPublishBatch)
 	for _, roomID := range candidates {
@@ -188,6 +202,9 @@ func (c *Client) applyRoomPreview(roomID string, message Message) bool {
 	}
 	room.Preview = message.Body
 	if !message.Timestamp.Before(room.LastEventAt) {
+		if room.LastEventID != message.ID {
+			room.LastEventSeenAt = time.Time{}
+		}
 		room.LastEventAt = message.Timestamp
 		room.LastEventID = message.ID
 		room.LastEventSender = message.Sender

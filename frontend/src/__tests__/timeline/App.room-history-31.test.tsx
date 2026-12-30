@@ -190,8 +190,8 @@ describe('room history updates', () => {
     expect(container.querySelector('.message-sender-avatar')).toBeNull()
   })
 
-  it('keeps sender headers out of IG bridged timelines', async () => {
-    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [{ ...room, direct: false, bridge: 'IG' }] })
+  it('keeps sender headers out of IG direct timelines', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [{ ...room, direct: true, bridge: 'IG' }] })
     harness.service.History.mockResolvedValueOnce({ messages: [message('$ig-1', 'ig hello', 100), message('$ig-2', 'ig again', 400_000)], before: 0, hasMore: false })
     const { container } = render(<App />)
 
@@ -200,6 +200,27 @@ describe('room history updates', () => {
     expect(container.querySelector('.message-row.is-group-incoming')).toBeNull()
     expect(container.querySelector('.message-sender-name')).toBeNull()
     expect(container.querySelector('.message-sender-avatar')).toBeNull()
+  })
+
+  it('shows distinct sender headers and colors in IG group timelines', async () => {
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [{ ...room, direct: false, bridge: 'IG', topic: 'Weekend plan' }] })
+    harness.service.History.mockResolvedValueOnce({
+      messages: [
+        { ...message('$ig-g1', 'ig group one', 100), sender: '@alice:example.org', senderName: 'Alice' },
+        { ...message('$ig-g2', 'ig group two', 200), sender: '@bob:example.org', senderName: 'Bob' },
+      ],
+      before: 0,
+      hasMore: false,
+    })
+    const { container } = render(<App />)
+
+    expect(await screen.findByText('ig group one')).toBeTruthy()
+    expect(container.querySelector('.conversation-title')?.textContent).toContain('Weekend plan')
+    const rows = [...container.querySelectorAll<HTMLElement>('.message-row.is-group-incoming')]
+    expect(rows).toHaveLength(2)
+    expect(rows[0].querySelector('.message-sender-name')?.textContent).toBe('Alice')
+    expect(rows[1].querySelector('.message-sender-name')?.textContent).toBe('Bob')
+    expect(rows[0].style.getPropertyValue('--sender-color')).not.toBe(rows[1].style.getPropertyValue('--sender-color'))
   })
 
   it('refreshes the room preview after sending a message', async () => {

@@ -3,12 +3,15 @@ package desktop
 import (
 	"errors"
 	"log"
+	"mychat/logging"
 	sharedpreferences "mychat/preferences"
 	"strings"
 	"time"
 )
 
 func (s *AppService) Snapshot() (Snapshot, error) {
+	finishTotal := logging.StartTiming("AppService.Snapshot")
+	defer finishTotal()
 	if s.smokeSnapshot != nil {
 		return s.nativeE2ESnapshot(), nil
 	}
@@ -16,16 +19,21 @@ func (s *AppService) Snapshot() (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
+	finishWait := logging.StartTiming("Snapshot.WaitForCache")
 	if err := client.WaitForCache(s.ctx); err != nil {
+		finishWait()
 		return Snapshot{}, err
 	}
+	finishWait()
 	profile := client.Profile()
 	pendingEvents, err := client.PendingEvents(s.ctx)
 	if err != nil {
 		return Snapshot{}, err
 	}
 	preferences := s.preferenceValues()
+	finishRooms := logging.StartTiming("Snapshot.client.Rooms")
 	rooms := mapRoomsWithPreferences(client.Rooms(), preferences)
+	finishRooms()
 	tagRooms(rooms, s.currentAccountID())
 	return Snapshot{
 		AccountID:             s.currentAccountID(),

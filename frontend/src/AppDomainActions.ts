@@ -21,6 +21,7 @@ export function createStableAppActions(latestAppRef: MutableRefObject<AppState>)
     markRoomRead: (...args: Parameters<AppState['markRoomRead']>) => latestAppRef.current.markRoomRead(...args),
     markRoomUnread: (...args: Parameters<AppState['markRoomUnread']>) => latestAppRef.current.markRoomUnread(...args),
     openMediaGallery: () => latestAppRef.current.openMediaGallery(),
+    openMessageForward: (...args: Parameters<AppState['openMessageForward']>) => latestAppRef.current.openMessageForward(...args),
     openRoomInfo: () => latestAppRef.current.openRoomInfo(),
     saveLocalAIRename: (...args: Parameters<AppState['saveLocalAIRename']>) => latestAppRef.current.saveLocalAIRename(...args),
     selectLocalAIChat: (...args: Parameters<AppState['selectLocalAIChat']>) => latestAppRef.current.selectLocalAIChat(...args),

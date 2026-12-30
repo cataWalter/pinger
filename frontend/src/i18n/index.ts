@@ -6,14 +6,6 @@ import es from './es'
 import fr from './fr'
 import it from './it'
 
-const [{ settingsAI }, { aiPanels }, { settingsExtra }, { uiPolish }, { settingsLabels }] = await Promise.all([
-  import('./settingsAI'),
-  import('./aiPanels'),
-  import('./settingsExtra'),
-  import('./uiPolish'),
-  import('./settingsLabels'),
-])
-
 const supportedLanguages = ['en', 'it', 'es', 'de', 'fr'] as const
 export type SupportedLanguage = typeof supportedLanguages[number]
 
@@ -30,18 +22,46 @@ void i18n
   .use(initReactI18next)
   .init({
     resources: {
-      en: { translation: { ...en, ...settingsAI.en, ...aiPanels.en, ...settingsExtra.en, ...uiPolish.en, ...settingsLabels.en } },
-      it: { translation: { ...it, ...settingsAI.it, ...aiPanels.it, ...settingsExtra.it, ...uiPolish.it, ...settingsLabels.it } },
-      es: { translation: { ...es, ...settingsAI.es, ...aiPanels.es, ...settingsExtra.es, ...uiPolish.es, ...settingsLabels.es } },
-      de: { translation: { ...de, ...settingsAI.de, ...aiPanels.de, ...settingsExtra.de, ...uiPolish.de, ...settingsLabels.de } },
-      fr: { translation: { ...fr, ...settingsAI.fr, ...aiPanels.fr, ...settingsExtra.fr, ...uiPolish.fr, ...settingsLabels.fr } },
+      en: { translation: en },
+      it: { translation: it },
+      es: { translation: es },
+      de: { translation: de },
+      fr: { translation: fr },
     },
     lng: 'en',
     fallbackLng: 'en',
     supportedLngs: supportedLanguages,
     interpolation: { escapeValue: false },
-    react: { useSuspense: false },
+    react: { useSuspense: false, bindI18nStore: 'added' },
   })
+
+let deferredLocalesPromise: Promise<void> | null = null
+
+export function loadDeferredLocales(): Promise<void> {
+  if (!deferredLocalesPromise) {
+    deferredLocalesPromise = Promise.all([
+      import('./settingsAI'),
+      import('./aiPanels'),
+      import('./settingsExtra'),
+      import('./uiPolish'),
+      import('./settingsLabels'),
+    ]).then(([{ settingsAI }, { aiPanels }, { settingsExtra }, { uiPolish }, { settingsLabels }]) => {
+      for (const locale of supportedLanguages) {
+        i18n.addResourceBundle(
+          locale,
+          'translation',
+          { ...settingsAI[locale], ...aiPanels[locale], ...settingsExtra[locale], ...uiPolish[locale], ...settingsLabels[locale] },
+          true,
+          true,
+        )
+      }
+    }).catch((error: unknown) => {
+      deferredLocalesPromise = null
+      throw error
+    })
+  }
+  return deferredLocalesPromise
+}
 
 function systemLanguage(): SupportedLanguage {
   const candidate = typeof navigator === 'undefined'

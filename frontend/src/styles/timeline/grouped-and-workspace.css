@@ -122,11 +122,15 @@
   font-size: 0.625rem;
   color: var(--ink);
   background: var(--canvas-warm);
-  border-left: 3px solid var(--accent-text);
+  border-left: 3px solid var(--reply-sender-color, var(--accent-text));
   border-radius: 4px;
 }
 
-:is(.reply-preview-sender, .reply-preview-text) {
+.reply-preview-sender {
+  color: var(--reply-sender-color, var(--ink-soft));
+}
+
+.reply-preview-text {
   color: var(--ink-soft);
 }
 

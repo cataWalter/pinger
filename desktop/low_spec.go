@@ -55,10 +55,13 @@ func initialHistoryLimitFor(preferences map[string]any) int {
 	return limit
 }
 
-// applyMemoryProfile sets the Go GC target for the active profile and returns unused heap pages
-// to the OS. The default profile runs leaner than Go's stock GOGC=100; low-spec and disk-cache
-// modes go lower still.
+// applyMemoryProfile sets the Go GC target for the active profile and optionally returns unused
+// heap pages to the OS. Startup skips the immediate sweep to avoid stalling window creation.
 func applyMemoryProfile(lowSpec, diskCache bool) {
+	applyMemoryProfileWithRelease(lowSpec, diskCache, true)
+}
+
+func applyMemoryProfileWithRelease(lowSpec, diskCache, freeMemory bool) {
 	lowSpecRuntimeMu.Lock()
 	defer lowSpecRuntimeMu.Unlock()
 	target := defaultGCPercent
@@ -69,7 +72,9 @@ func applyMemoryProfile(lowSpec, diskCache bool) {
 		target = lowSpecGCPercent
 	}
 	debug.SetGCPercent(target)
-	debug.FreeOSMemory()
+	if freeMemory {
+		debug.FreeOSMemory()
+	}
 }
 
 func applyLowSpecRuntime(enabled bool) {
@@ -77,10 +82,14 @@ func applyLowSpecRuntime(enabled bool) {
 }
 
 func (s *AppService) applyPerformancePreferences(preferences map[string]any) {
+	s.applyPerformancePreferencesWithRelease(preferences, true)
+}
+
+func (s *AppService) applyPerformancePreferencesWithRelease(preferences map[string]any, freeMemory bool) {
 	lowSpec := lowSpecModeEnabled(preferences)
 	diskCache := diskCacheModeEnabled(preferences)
 	s.diskCacheEnabled.Store(diskCache)
-	applyMemoryProfile(lowSpec, diskCache)
+	applyMemoryProfileWithRelease(lowSpec, diskCache, freeMemory)
 
 	if s.sharedPreferences != nil {
 		s.sharedPreferences.SetDiskCacheMode(diskCache)

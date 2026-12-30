@@ -5,7 +5,7 @@ import { type Message } from '../bindings/mychat/desktop/models.js'
 import { firstPreviewableURL, LinkPreviewCard } from './LinkPreview'
 import { type ThreadSummary } from './threads'
 import { type PreferenceValues, type ChatTranslationState, type TimelineMessageActions } from './appTypes'
-import { Avatar } from './avatar'
+import { Avatar, replySenderColorStyle, senderAvatarStyle, senderColorStyle } from './avatar'
 import { displayMessageBody, hiddenMediaFileNameLabel, imageFileNameBodyPattern, messageRenderKey, timelineMessageID, isOwnMessage } from './messages'
 import { isSameDay, formatDayLabel, formatTime } from './format'
 import { preferenceBoolean, preferenceString, linkPreviewsEnabled } from './preferences'
@@ -37,6 +37,7 @@ export function TimelineMessageRow({
   lastEventID,
   lastEventSeenAt,
   groupChat,
+  replySenderID,
   chatTranslation,
   contextMessageID,
   reactingMessageID,
@@ -61,6 +62,7 @@ export function TimelineMessageRow({
   selectedRoomID: string
   lastEventID?: string
   lastEventSeenAt?: number
+  replySenderID?: string
   groupChat: boolean
   chatTranslation: ChatTranslationState | null
   contextMessageID: string
@@ -99,8 +101,11 @@ export function TimelineMessageRow({
   const hiddenMediaLabel = hideImagesAndVideos && isImageOrVideoAttachment && message.mediaUri && !message.redacted && !message.decryptionError ? hiddenMediaFileNameLabel(displayBody) : ''
   const visibleBody = hiddenMediaLabel || displayBody
   const isContextTarget = (message.id || message.transactionId) === contextMessageID
-  const showSender = groupChat && !ownMessage && !grouped
+  const isGroupIncoming = groupChat && !ownMessage
+  const showSender = isGroupIncoming && !grouped
   const senderName = message.senderName || message.sender
+  const senderKey = message.sender || senderName
+  const replySenderKey = replySenderID || message.replyToSender
   const previewURL = linkPreviewsEnabled(preferences, message) ? firstPreviewableURL(displayBody) : ''
   const thread = message.id ? threadSummaries?.get(message.id) : undefined
 
@@ -108,7 +113,7 @@ export function TimelineMessageRow({
     <Fragment key={messageRenderKey(message)}>
       {showDayDivider && message.timestamp > 0 && <div className="day-divider" aria-label={formatDayLabel(message.timestamp)}><span>{formatDayLabel(message.timestamp)}</span></div>}
       {unreadMarkerID && messageID === unreadMarkerID && <div ref={unreadDividerRef} className="unread-divider" role="separator" aria-label={t('workspaceStatus.newMessages')}><span>{t('workspaceStatus.newMessages')}</span></div>}
-      <article ref={isFirstRow ? firstRowRef : undefined} className={`message-row ${ownMessage ? 'is-own' : ''} ${grouped ? 'is-grouped' : 'is-first'} ${lastInGroup ? 'is-last' : ''} ${ownMessage && lastInGroup ? 'is-tail' : ''} ${showTranslation ? 'has-translation' : ''} ${isContextTarget ? 'is-context-target' : ''} ${groupChat && !ownMessage ? 'is-group-incoming' : ''}`} data-event-id={messageID} tabIndex={messageID ? -1 : undefined} onAnimationEnd={(event) => { if (event.target === event.currentTarget) delete event.currentTarget.dataset.liveMessage }} onContextMenu={(event) => {
+      <article ref={isFirstRow ? firstRowRef : undefined} style={isGroupIncoming ? senderColorStyle(senderKey) : undefined} className={`message-row ${ownMessage ? 'is-own' : ''} ${grouped ? 'is-grouped' : 'is-first'} ${lastInGroup ? 'is-last' : ''} ${ownMessage && lastInGroup ? 'is-tail' : ''} ${showTranslation ? 'has-translation' : ''} ${isContextTarget ? 'is-context-target' : ''} ${isGroupIncoming ? 'is-group-incoming' : ''}`} data-event-id={messageID} tabIndex={messageID ? -1 : undefined} onAnimationEnd={(event) => { if (event.target === event.currentTarget) delete event.currentTarget.dataset.liveMessage }} onContextMenu={(event) => {
         if (!selectedRoomID) return
         event.preventDefault()
         actionsRef.current.onOpenContextMenu(message, event.clientX, event.clientY)
@@ -118,14 +123,14 @@ export function TimelineMessageRow({
         const bounds = event.currentTarget.getBoundingClientRect()
         actionsRef.current.onOpenContextMenu(message, bounds.left + 8, bounds.bottom)
       }}>
-        {showSender && <Avatar uri={message.avatar} label={senderName} className="message-sender-avatar" deferLoad />}
+        {showSender && <Avatar uri={message.avatar} label={senderName} className="message-sender-avatar" style={senderAvatarStyle(senderKey)} deferLoad />}
         <div className="message-body-wrap">
           {!grouped && <div className="message-meta">
             {showSender && <button className="message-sender-name" type="button" title={t('workspace.timeline.startDirectChat', { sender: senderName })} aria-label={t('workspace.timeline.startDirectChat', { sender: senderName })} onClick={() => actionsRef.current.onStartDirectChat(message)}>{senderName}</button>}
             {message.timestamp > 0 && preferenceBoolean(preferences, 'appearance.show_timestamps', true) && <time>{formatTimestamp(message.timestamp)}</time>}
             {message.edited && <span className="edited-mark" title={message.editHistory?.length ? message.editHistory.join('\n') : t('workspace.timeline.edited')}>{(message.editHistory?.length ?? 0) > 0 ? t('workspace.timeline.editedPrior', { count: message.editHistory?.length }) : t('workspace.timeline.edited')}</span>}
           </div>}
-          {message.replyToEventId && <button className="reply-preview" type="button" title={t('workspace.timeline.jumpQuoted')} onClick={() => actionsRef.current.onFocusMessage(message.replyToEventId)}>
+          {message.replyToEventId && <button className="reply-preview" type="button" style={groupChat && replySenderKey ? replySenderColorStyle(replySenderKey) : undefined} title={t('workspace.timeline.jumpQuoted')} onClick={() => actionsRef.current.onFocusMessage(message.replyToEventId)}>
             <span className="reply-preview-sender">{message.replyToSender || t('workspace.messageMenu.reply')}</span>
             <span className="reply-preview-text">{message.replyToPreview || t('workspace.timeline.originalUnavailable')}</span>
           </button>}

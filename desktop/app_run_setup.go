@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"mychat/logging"
 	"mychat/notifications"
 	sharedpreferences "mychat/preferences"
 	"net/http"
@@ -20,10 +21,10 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-func openSharedPreferences(dataDir, preferencesPath string) (*sharedpreferences.Store, error) {
+func openSharedPreferences(dataDir, preferencesPath string) (*sharedpreferences.Store, map[string]any, map[string]any, error) {
 	sharedPreferences, err := sharedpreferences.Open(filepath.Join(dataDir, "preferences.db"))
 	if err != nil {
-		return nil, fmt.Errorf("open shared preferences: %w", err)
+		return nil, nil, nil, fmt.Errorf("open shared preferences: %w", err)
 	}
 	if preferencesPath != "" {
 		if _, importErr := sharedPreferences.ImportLegacy(preferencesPath, primaryAccountID); importErr != nil {
@@ -34,17 +35,27 @@ func openSharedPreferences(dataDir, preferencesPath string) (*sharedpreferences.
 	preferenceValues, snapshotErr := sharedPreferences.Snapshot(primaryAccountID)
 	if snapshotErr != nil {
 		log.Printf("could not read preferences for online AI key cleanup: %v", snapshotErr)
+		preferenceValues = map[string]any{}
 	}
-	if keyErr := removeOnlineAIKeys(preferenceValues); keyErr != nil {
-		log.Printf("could not remove online AI keys: %v", keyErr)
+	retiredOnlinePrefs := map[string]any{}
+	for _, key := range []string{aiOnlineEndpointPreference, aiOnlineFallbackServicesPreference} {
+		if value, ok := preferenceValues[key]; ok {
+			retiredOnlinePrefs[key] = value
+		}
 	}
-	if _, cleanupErr := sharedPreferences.DeleteRetired(); cleanupErr != nil {
+	deleted, cleanupErr := sharedPreferences.DeleteRetired()
+	if cleanupErr != nil {
 		log.Printf("could not remove preferences for retired features: %v", cleanupErr)
 	}
-	if cleanupErr := removeRetiredFeatureFiles(dataDir); cleanupErr != nil {
-		log.Printf("could not remove data files for retired features: %v", cleanupErr)
+	if deleted > 0 {
+		refreshed, refreshErr := sharedPreferences.Snapshot(primaryAccountID)
+		if refreshErr != nil {
+			log.Printf("could not reload preferences after retired cleanup: %v", refreshErr)
+		} else {
+			preferenceValues = refreshed
+		}
 	}
-	return sharedPreferences, nil
+	return sharedPreferences, preferenceValues, retiredOnlinePrefs, nil
 }
 
 func newShutdown(service *AppService, notifier notifications.Notifier) func() {
@@ -214,7 +225,7 @@ func isMacAppBundlePath(executable string) bool {
 	return strings.Contains(filepath.ToSlash(executable), ".app/Contents/MacOS/")
 }
 
-func wireLifecycleHooks(service *AppService, app *application.App) {
+func wireLifecycleHooks(service *AppService, app *application.App, preferences map[string]any) {
 	service.quit = app.Quit
 	service.setAutostart = func(enabled bool) error {
 		if enabled {
@@ -222,10 +233,14 @@ func wireLifecycleHooks(service *AppService, app *application.App) {
 		}
 		return app.Autostart.Disable()
 	}
-	launchAtStartup, _ := service.preferenceValues()["system.launch_at_startup"].(bool)
-	if err := service.setAutostart(launchAtStartup); err != nil {
-		log.Printf("apply launch at startup preference: %v", err)
-	}
+	launchAtStartup, _ := preferences["system.launch_at_startup"].(bool)
+	go func() {
+		finishAutostart := logging.StartTiming("service.setAutostart")
+		if err := service.setAutostart(launchAtStartup); err != nil {
+			log.Printf("apply launch at startup preference: %v", err)
+		}
+		finishAutostart()
+	}()
 }
 
 func newMainWindow(app *application.App, applicationIcon []byte, hidden bool, backdrop application.MacBackdrop, gpuPolicy application.WebviewGpuPolicy, preferences map[string]any) *application.WebviewWindow {

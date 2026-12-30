@@ -146,6 +146,10 @@
   padding-left: 34px;
 }
 
+.message-row.is-group-incoming .message-body {
+  border-left: 3px solid color-mix(in srgb, var(--sender-color, var(--accent-text)) 70%, transparent);
+}
+
 .message-sender-avatar {
   position: absolute;
   top: 0;
@@ -155,8 +159,8 @@
   width: 26px;
   height: 26px;
   overflow: hidden;
-  color: var(--accent-text);
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper));
+  color: var(--sender-color, var(--accent-text));
+  background: color-mix(in srgb, var(--sender-color, var(--accent)) 18%, var(--paper));
   border-radius: 50%;
   font-size: 0.6875rem;
   font-weight: 600;
@@ -170,7 +174,7 @@
   border: 0;
   border-radius: 4px;
   background: none;
-  color: var(--accent-text);
+  color: var(--sender-color, var(--accent-text));
   cursor: pointer;
   font-family: inherit;
   font-size: 0.6875rem;

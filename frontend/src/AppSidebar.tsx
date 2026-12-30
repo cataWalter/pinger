@@ -84,13 +84,13 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
         }}>
           <Check size={15} /><span>{contextMenuIsBulk ? t('sidebar.removeManyFromNeedsReply', { count: contextMenuRooms.length }) : t('sidebar.removeFromNeedsReply')}</span><kbd aria-hidden="true">{answeredShortcut}</kbd>
         </button>}
-        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="U" title="Toggle room unread (U)" onClick={() => {
+        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="U" title={t('workspaceHeader.unreadShortcut')} onClick={() => {
           if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuHasUnread ? 'read' : 'unread', contextMenuRooms)
           else void (contextMenuHasUnread ? markRoomRead(roomContextMenu.roomID) : markRoomUnread(roomContextMenu.roomID))
         }}>
           {contextMenuHasUnread ? <><Check size={15} /><span>{contextMenuIsBulk ? t('sidebar.markManyRead', { count: contextMenuRooms.length }) : t('sidebar.markRoomRead')}</span></> : <><CircleDot size={15} /><span>{contextMenuIsBulk ? t('sidebar.markManyUnread', { count: contextMenuRooms.length }) : t('sidebar.markRoomUnread')}</span></>}<kbd aria-hidden="true">U</kbd>
         </button>}
-        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="A" title="Archive or restore room (A)" onClick={() => {
+        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="A" title={t('workspaceHeader.archiveShortcut')} onClick={() => {
           if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuNeedsArchive ? 'archive' : 'restore', contextMenuRooms)
           else void setRoomArchived(roomContextMenu.roomID, contextMenuNeedsArchive)
         }}>
@@ -108,7 +108,7 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           <Pin size={15} fill={contextMenuNeedsPin ? 'none' : 'currentColor'} />
           <span>{contextMenuIsBulk ? t(contextMenuNeedsPin ? 'sidebar.pinManyChats' : 'sidebar.unpinManyChats', { count: contextMenuRooms.length }) : t(contextMenuNeedsPin ? 'workspaceHeader.pinChat' : 'workspaceHeader.unpinChat')}</span><kbd aria-hidden="true">P</kbd>
         </button>}
-        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="F" title="Toggle favorite (F)" onClick={() => {
+        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="F" title={t('workspaceHeader.favoriteShortcut')} onClick={() => {
           if (contextMenuIsBulk) void applyBulkRoomAction(contextMenuNeedsFavorite ? 'favorite' : 'unfavorite', contextMenuRooms)
           else {
             setRoomContextMenu(null)
@@ -119,7 +119,7 @@ const SidebarRoomContextMenu = memo(function SidebarRoomContextMenu() {
           <Star size={15} fill={contextMenuNeedsFavorite ? 'none' : 'currentColor'} />
           <span>{contextMenuIsBulk ? t(contextMenuNeedsFavorite ? 'sidebar.addManyFavorites' : 'sidebar.removeManyFavorites', { count: contextMenuRooms.length }) : t(contextMenuNeedsFavorite ? 'workspaceHeader.addFavorite' : 'workspaceHeader.removeFavorite')}</span><kbd aria-hidden="true">F</kbd>
         </button>}
-        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="M" title="Mute or unmute notifications (M)" onClick={() => void applyBulkRoomAction(contextMenuNeedsMute ? 'mute' : 'unmute', contextMenuRooms)}>
+        {contextMenuRooms.length > 0 && <button type="button" role="menuitem" aria-keyshortcuts="M" title={t('workspaceHeader.muteShortcut')} onClick={() => void applyBulkRoomAction(contextMenuNeedsMute ? 'mute' : 'unmute', contextMenuRooms)}>
           {contextMenuNeedsMute ? <BellOff size={15} /> : <Bell size={15} />}
           <span>{contextMenuIsBulk ? t(contextMenuNeedsMute ? 'sidebar.muteManyNotifications' : 'sidebar.unmuteManyNotifications', { count: contextMenuRooms.length }) : t(contextMenuNeedsMute ? 'sidebar.muteNotifications' : 'sidebar.unmuteNotifications')}</span><kbd aria-hidden="true">M</kbd>
         </button>}

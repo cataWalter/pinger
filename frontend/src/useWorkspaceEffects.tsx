@@ -7,7 +7,7 @@ import { type MatrixUpdate, type PreferenceDelta, newestPersistentMessage, descr
 import type { useNotificationDelivery } from './useNotificationDelivery'
 import { sameVerificationState, base64ToBytes } from './appHelpers'
 
-export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelivery>) {
+export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelivery>, initialSnapshotPromise?: Promise<Snapshot>) {
   const { historyRoomIDRef, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setHistoryRevision, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSettingsOpen, setSettingsTab, setSnapshot, setTypingUsers, stageDroppedFilesRef } = app
 
   useEffect(() => {
@@ -171,7 +171,8 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
         )))
       }
     })
-    AppService.Snapshot()
+    const snapshotPromise = initialSnapshotPromise ?? AppService.Snapshot()
+    snapshotPromise
       .then((state) => {
         if (!active) return
         setSnapshot(state)
@@ -194,6 +195,6 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
       unsubscribeNotificationOpenRoom()
       unsubscribeFilesDropped()
     }
-  }, [historyRoomIDRef, setHistoryRevision, setSettingsOpen, setSettingsTab, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSnapshot, setTypingUsers, stageDroppedFilesRef])
+  }, [historyRoomIDRef, initialSnapshotPromise, setHistoryRevision, setSettingsOpen, setSettingsTab, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSnapshot, setTypingUsers, stageDroppedFilesRef])
   return { ...app }
 }

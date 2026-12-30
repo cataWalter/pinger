@@ -56,13 +56,17 @@ func main() {
 		logger.Fatal().Err(err).Msg("resolve application data paths")
 	}
 	defaultDataDir := paths.DataDir
+	finishDatadir := logging.StartTiming("datadir.ApplyPending")
 	dataDir, err := datadir.ApplyPending(defaultDataDir)
+	finishDatadir()
 	if err != nil {
 		logger.Error().Err(err).Msg("could not apply the selected data folder; using the default")
 		dataDir = defaultDataDir
 	}
 	paths = paths.WithDataDir(dataDir)
+	finishMigration := logging.StartTiming("migration.MigrateLegacy")
 	migrationReport, err := migration.MigrateLegacy(paths)
+	finishMigration()
 	if err != nil {
 		logger.Fatal().Err(err).Msg("migrate legacy application data")
 	}

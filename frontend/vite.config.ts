@@ -25,16 +25,18 @@ export default defineConfig({
     cssTarget: "safari15",
     rolldownOptions: {
       output: {
-        // Split heavy vendor libraries out of the markdown chunk so no single
-        // chunk exceeds Vite's 500 kB warning threshold.
+        // Split heavy optional vendor libraries into dedicated async chunks so the
+        // initial page load never eagerly preloads emoji-picker-react, KaTeX,
+        // highlight.js, or the Ogg Opus decoder. Keep react-vendor at highest
+        // priority so optional chunks never absorb React.
         codeSplitting: {
           groups: [
-            { name: "katex", test: /[\\/]node_modules[\\/]katex[\\/]/, priority: 30 },
-            { name: "highlight", test: /[\\/]node_modules[\\/](highlight\.js|lowlight)[\\/]/, priority: 30 },
-            { name: "react-vendor", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 20 },
+            { name: "preload-helper", test: /vite[\\/]preload-helper/, priority: 50 },
+            { name: "react-vendor", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
+            { name: "katex", test: /[\\/]node_modules[\\/](katex|remark-math|rehype-katex|mdast-util-math|micromark-extension-math)[\\/]/, priority: 30 },
+            { name: "highlight", test: /[\\/]node_modules[\\/](highlight\.js|lowlight|rehype-highlight)[\\/]/, priority: 30 },
             { name: "emoji", test: /[\\/]node_modules[\\/]emoji-picker-react[\\/]/, priority: 25 },
             { name: "ogg-opus", test: /[\\/]node_modules[\\/](ogg-opus-decoder|opus-decoder|@wasm-audio-decoders)[\\/]/, priority: 25 },
-            { name: "vendor", test: /[\\/]node_modules[\\/]/, priority: 1 },
           ],
         },
       },

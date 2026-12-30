@@ -142,25 +142,51 @@ describe('room history updates', () => {
     const groupMessages = [
       { ...message('$alice-1', 'first from alice', 100), avatar: 'mxc://example.org/alice-avatar' },
       { ...message('$alice-2', 'second from alice', 200), avatar: 'mxc://example.org/alice-avatar' },
-      { ...message('$bob-1', 'hello from bob', 400_000), sender: '@bob:example.org', senderName: 'Bob' },
+      { ...message('$bob-1', 'hello from bob', 400_000), sender: '@bob:example.org', senderName: 'Bob', replyToEventId: '$alice-1', replyToSender: 'Alice', replyToPreview: 'first from alice' },
       { ...message('$me-1', 'sent by me', 500_000), sender: snapshot.profile.userId, senderName: snapshot.profile.displayName, own: true },
     ]
     harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [{ ...room, direct: false }] })
     harness.service.History.mockResolvedValueOnce({ messages: groupMessages, before: 0, hasMore: false })
     const { container } = render(<App />)
 
-    expect(await screen.findByText('first from alice')).toBeTruthy()
+    expect(await screen.findAllByText('first from alice')).toHaveLength(2)
     const rows = [...container.querySelectorAll<HTMLElement>('.message-row')]
     expect(rows).toHaveLength(4)
     expect(rows[0].querySelector('.message-sender-name')?.textContent).toBe('Alice')
     expect(rows[0].classList.contains('is-group-incoming')).toBe(true)
+    const aliceColor = rows[0].style.getPropertyValue('--sender-color')
+    expect(aliceColor).toMatch(/^var\(--sender-color-\d+\)$/)
     await waitFor(() => expect(rows[0].querySelector('.message-sender-avatar img')?.getAttribute('src')).toBe('/media/mxc/example.org/alice-avatar'))
     expect(rows[1].querySelector('.message-sender-name')).toBeNull()
     expect(rows[1].querySelector('.message-sender-avatar')).toBeNull()
+    expect(rows[1].style.getPropertyValue('--sender-color')).toBe(aliceColor)
     expect(rows[2].querySelector('.message-sender-name')?.textContent).toBe('Bob')
-    expect(rows[2].querySelector('.message-sender-avatar')?.textContent).toBe('B')
+    const bobColor = rows[2].style.getPropertyValue('--sender-color')
+    expect(bobColor).toMatch(/^var\(--sender-color-\d+\)$/)
+    expect(bobColor).not.toBe(aliceColor)
+    const bobAvatar = rows[2].querySelector<HTMLElement>('.message-sender-avatar')
+    expect(bobAvatar?.textContent).toBe('B')
+    expect(bobAvatar?.style.getPropertyValue('--avatar-hue')).not.toBe('')
+    expect(rows[2].querySelector<HTMLElement>('.reply-preview')?.style.getPropertyValue('--reply-sender-color')).toBe(aliceColor)
     expect(rows[3].classList.contains('is-group-incoming')).toBe(false)
     expect(rows[3].querySelector('.message-sender-name')).toBeNull()
+  })
+
+  it('assigns distinct sender colors when two group members share a display name', async () => {
+    const groupMessages = [
+      { ...message('$alex-1', 'first alex', 100), sender: '@alex1:example.org', senderName: 'Alex' },
+      { ...message('$alex-2', 'second alex', 200), sender: '@alex2:example.org', senderName: 'Alex' },
+    ]
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [{ ...room, direct: false }] })
+    harness.service.History.mockResolvedValueOnce({ messages: groupMessages, before: 0, hasMore: false })
+    const { container } = render(<App />)
+
+    expect(await screen.findByText('first alex')).toBeTruthy()
+    const rows = [...container.querySelectorAll<HTMLElement>('.message-row')]
+    expect(rows).toHaveLength(2)
+    expect(rows[0].style.getPropertyValue('--sender-color')).not.toBe(rows[1].style.getPropertyValue('--sender-color'))
+    expect(rows[0].querySelector<HTMLElement>('.message-sender-avatar')?.style.getPropertyValue('--avatar-hue'))
+      .not.toBe(rows[1].querySelector<HTMLElement>('.message-sender-avatar')?.style.getPropertyValue('--avatar-hue'))
   })
 
   it('starts a direct chat when a group sender name is clicked', async () => {

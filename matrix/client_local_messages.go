@@ -6,6 +6,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"strings"
+	"time"
 )
 
 func (c *Client) storeLocalMessage(roomID string, message Message) {
@@ -32,6 +33,9 @@ func (c *Client) storeLocalMessage(roomID string, message Message) {
 			room.Preview = message.Body
 		}
 		if !message.Timestamp.Before(room.LastEventAt) {
+			if room.LastEventID != message.ID {
+				room.LastEventSeenAt = time.Time{}
+			}
 			room.LastEventAt = message.Timestamp
 			room.LastEventID = message.ID
 			room.LastEventSender = message.Sender

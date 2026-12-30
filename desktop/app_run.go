@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log"
 	"mychat/desktop/internal/imageengine"
+	"mychat/logging"
 	"mychat/notifications"
 	"os"
 	"path/filepath"
@@ -32,15 +33,17 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	if err != nil {
 		return fmt.Errorf("open embedded frontend assets: %w", err)
 	}
+	finishRestore := logging.StartTiming("applyPendingProfileRestore")
 	if err = applyPendingProfileRestore(dataDir, mediaCacheRoot); err != nil {
+		finishRestore()
 		return fmt.Errorf("apply pending profile restore: %w", err)
 	}
-	sharedPreferences, err := openSharedPreferences(dataDir, preferencesPath)
+	finishRestore()
+	finishPrefs := logging.StartTiming("openSharedPreferences")
+	sharedPreferences, preferences, retiredOnlinePrefs, err := openSharedPreferences(dataDir, preferencesPath)
+	finishPrefs()
 	if err != nil {
 		return err
-	}
-	if err := os.Remove(filepath.Join(filepath.Dir(preferencesPath), "scheduled-jobs.json")); err != nil && !os.IsNotExist(err) {
-		log.Printf("remove retired scheduled jobs: %v", err)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -49,14 +52,14 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	service.smokeSnapshot = smokeSnapshot
 	imageEngineRecordPath := imageengine.RecordPath(defaultDataDir)
 	service.imageEngine.SetRecordPath(imageEngineRecordPath)
-	if reapErr := imageengine.ReapOrphanedEngine(imageEngineRecordPath); reapErr != nil {
-		log.Printf("reap orphaned image engine: %v", reapErr)
-	}
+	finishAccounts := logging.StartTiming("service.initializeAccounts")
 	if err = service.initializeAccounts(dataDir, mediaCacheRoot); err != nil {
+		finishAccounts()
 		cancel()
 		_ = sharedPreferences.Close()
 		return fmt.Errorf("initialize Matrix account: %w", err)
 	}
+	finishAccounts()
 	shutdown := newShutdown(service, notifier)
 	if err = finishPendingProfileRestore(dataDir, mediaCacheRoot); err != nil {
 		shutdown()
@@ -69,10 +72,35 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 			_ = os.RemoveAll(dataDir)
 		}
 	}
-	preferences := service.preferenceValues()
-	service.applyPerformancePreferences(preferences)
+	finishPerf := logging.StartTiming("applyPerformancePreferences")
+	service.applyPerformancePreferencesWithRelease(preferences, false)
+	finishPerf()
 	backdrop := windowBackdropFor(preferences)
+	finishApp := logging.StartTiming("newApplication")
 	app := newApplication(service, frontend, applicationIcon, shutdown, backdrop, windowsBrowserArgsFor(preferences))
+	finishApp()
+
+	// Run non-critical startup housekeeping off the window-creation path.
+	service.workers.Add(1)
+	go func() {
+		defer service.workers.Done()
+		finishCleanup := logging.StartTiming("background.startupHousekeeping")
+		defer finishCleanup()
+		if keyErr := removeOnlineAIKeys(retiredOnlinePrefs); keyErr != nil {
+			log.Printf("could not remove online AI keys: %v", keyErr)
+		}
+		if preferencesPath != "" {
+			if removeErr := os.Remove(filepath.Join(filepath.Dir(preferencesPath), "scheduled-jobs.json")); removeErr != nil && !os.IsNotExist(removeErr) {
+				log.Printf("remove retired scheduled jobs: %v", removeErr)
+			}
+		}
+		if cleanupErr := removeRetiredFeatureFiles(dataDir); cleanupErr != nil {
+			log.Printf("could not remove data files for retired features: %v", cleanupErr)
+		}
+		if reapErr := imageengine.ReapOrphanedEngine(imageEngineRecordPath); reapErr != nil {
+			log.Printf("reap orphaned image engine: %v", reapErr)
+		}
+	}()
 
 	if smokeSnapshot != nil {
 		newMainWindow(app, applicationIcon, false, backdrop, linuxWebviewGpuPolicyFor(preferences), nil)
@@ -113,7 +141,7 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 	eventBatcher.Start(ctx)
 	wireOpenHooks(service, app)
 	startNotifier(ctx, notifier)
-	wireLifecycleHooks(service, app)
+	wireLifecycleHooks(service, app, preferences)
 
 	shell := &desktopShell{
 		ctx:             ctx,
@@ -125,17 +153,20 @@ func run(assets fs.FS, applicationIcon []byte, dataDir, defaultDataDir, preferen
 		lastUnread:      -1,
 		lastNeedsReply:  -1,
 	}
-	shell.window = newMainWindow(app, applicationIcon, shell.startsHidden(), backdrop, linuxWebviewGpuPolicyFor(preferences), preferences)
-	shell.setupTray()
+	finishShell := logging.StartTiming("shell.setup")
+	shell.window = newMainWindow(app, applicationIcon, shell.startsHidden(preferences), backdrop, linuxWebviewGpuPolicyFor(preferences), preferences)
+	shell.setupTray(preferences)
 	shell.wireNotificationClicks()
-	shell.setupMenus()
+	shell.setupMenus(preferences)
 	shell.setupNeedsReplyCounter()
 	shell.wireMenuCallbacks()
-	shell.wireMenuBarAndDialogs()
-	shell.wireWindowHooks()
+	shell.wireMenuBarAndDialogs(preferences)
+	shell.wireWindowHooks(preferences)
 	shell.wireEventPumps()
+	finishShell()
 
 	service.startSync()
+	logging.MarkStartup("app.Run")
 
 	err = app.Run()
 	shutdown()

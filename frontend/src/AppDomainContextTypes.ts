@@ -273,6 +273,7 @@ export type OverlaysState = Pick<
   | 'mediaGalleryScanned'
   | 'messages'
   | 'openMediaGallery'
+  | 'openMessageForward'
   | 'persistRoomAgents'
   | 'preferences'
   | 'profilePhotoPreview'

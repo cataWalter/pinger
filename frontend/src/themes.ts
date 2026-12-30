@@ -136,6 +136,18 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`
 }
 
+const senderColorsLight = [
+  '#b42336', '#ad4117', '#8c5600', '#5f6600',
+  '#1e6e3f', '#0f6a6c', '#0d628c', '#264eb8',
+  '#5440b8', '#7b2fa8', '#a3247e', '#963358',
+] as const
+
+const senderColorsDark = [
+  '#ff8793', '#ff9d73', '#f0b859', '#b8cc60',
+  '#66d99a', '#58d1d4', '#63c2f5', '#8caeff',
+  '#b09cff', '#d199ff', '#f28cd1', '#f087ab',
+] as const
+
 export function themeCssVariables(themeID: string, accent: AccentPalette, bubbleColor: string): Record<string, string> {
   const palette = themePaletteFor(themeID)
   const muted = accessibleColor(palette.muted, palette.surface)
@@ -222,6 +234,7 @@ export function themeCssVariables(themeID: string, accent: AccentPalette, bubble
     '--hljs-title': ac(code.title),
     '--hljs-built-in': ac(code.builtIn),
     '--hljs-attr': ac(code.attr),
+    ...Object.fromEntries((isDark ? senderColorsDark : senderColorsLight).map((color, index) => [`--sender-color-${index}`, color])),
   }
 }
 

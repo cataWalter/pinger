@@ -9,6 +9,7 @@ import (
 	_ "image/png"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+	"time"
 )
 
 func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
@@ -159,8 +160,12 @@ func (c *Client) applySync(syncEvent *jsoncmd.SyncComplete, notify bool) {
 			localEventsToRemove[key] = append(localEventsToRemove[key], evt)
 			message, isMessage := messageFromEvent(evt)
 			if isMessage && !evt.Timestamp.Time.Before(room.LastEventAt) {
+				nextEventID := evt.ID.String()
+				if room.LastEventID != nextEventID {
+					room.LastEventSeenAt = time.Time{}
+				}
 				room.LastEventAt = evt.Timestamp.Time
-				room.LastEventID = evt.ID.String()
+				room.LastEventID = nextEventID
 				room.LastEventSender = message.Sender
 			}
 			inTimeline := isTimelineEvent(syncRoom.Timeline, evt.RowID)

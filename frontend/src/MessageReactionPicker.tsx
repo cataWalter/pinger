@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { LazyEmojiPicker } from './LazyEmojiPicker'
 import { type PreferenceValues } from './appTypes'
@@ -10,14 +11,15 @@ export function MessageReactionPicker({ preferences, colorScheme, onSendReaction
   colorScheme?: ThemeMode
   onSendReaction: (emoji: string) => void
 }) {
+  const { t } = useTranslation()
   const [moreOpen, setMoreOpen] = useState(false)
   return (
-    <div className="reaction-picker" aria-label="Quick reactions">
-      {quickReactionOptions(preferences).map((emoji) => <button key={emoji} type="button" aria-label={`React with ${emoji}`} title={`React with ${emoji}`} onClick={() => onSendReaction(emoji)}>{emoji}</button>)}
-      <button className="reaction-picker-more" type="button" aria-label="More reactions" title="More reactions" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+    <div className="reaction-picker" aria-label={t('workspaceAccessible.quickReactions')}>
+      {quickReactionOptions(preferences).map((emoji) => <button key={emoji} type="button" aria-label={t('workspaceAccessible.reactWith', { emoji })} title={t('workspaceAccessible.reactWith', { emoji })} onClick={() => onSendReaction(emoji)}>{emoji}</button>)}
+      <button className="reaction-picker-more" type="button" aria-label={t('workspaceAccessible.moreReactions')} title={t('workspaceAccessible.moreReactions')} aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
         <Plus size={14} aria-hidden="true" />
       </button>
-      {moreOpen && <div className="reaction-more-popover" role="dialog" aria-label="All reactions">
+      {moreOpen && <div className="reaction-more-popover" role="dialog" aria-label={t('workspaceAccessible.allReactions')}>
         <LazyEmojiPicker
           className="reaction-emoji-picker"
           colorScheme={colorScheme}

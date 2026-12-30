@@ -1,10 +1,12 @@
 import { Suspense, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Message } from '../bindings/mychat/desktop/models.js'
-import { Avatar, MarkdownMessage, MessageMedia, displayMessageBody, formatTime, preferenceBoolean, preferenceString, type PreferenceValues } from './appShared'
+import { Avatar, MarkdownMessage, MessageMedia, displayMessageBody, formatTime, preferenceBoolean, preferenceString, replySenderColorStyle, senderAvatarStyle, senderColorStyle, type PreferenceValues } from './appShared'
 import { roomTranscriptionLanguage } from './aiLanguages'
 import { LOW_SPEC_PREFERENCE } from './preferences'
 import MatrixFormattedBody from './MatrixFormattedBody'
+import { MessageReactionPicker } from './MessageReactionPicker'
+import type { ThemeMode } from './themes'
 
 function ThreadMessageEditForm({
   initialBody,
@@ -64,9 +66,13 @@ export function ThreadMessageItem({
   preferences,
   editing,
   spellCheck,
+  replySenderID,
+  reacting = false,
+  reactionColorScheme,
   onCancelEdit,
   onSaveEdit,
   onToggleReaction,
+  onSelectReaction,
   onOpenContextMenu,
   onOpenMediaViewer,
 }: {
@@ -77,14 +83,20 @@ export function ThreadMessageItem({
   preferences: PreferenceValues
   editing: boolean
   spellCheck: boolean
+  replySenderID?: string
+  reacting?: boolean
+  reactionColorScheme?: ThemeMode
   onCancelEdit: () => void
   onSaveEdit: (nextText: string) => Promise<boolean>
   onToggleReaction: (emoji: string) => void
+  onSelectReaction?: (emoji: string) => void
   onOpenContextMenu: (message: Message, x: number, y: number) => void
   onOpenMediaViewer: (message: Message, startTime?: number) => void
 }) {
   const { t } = useTranslation()
   const name = message.senderName || message.sender
+  const senderKey = message.sender || name
+  const replySenderKey = replySenderID || message.replyToSender
   const body = displayMessageBody(message)
   const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
   const isAudioAttachment = Boolean(message.mediaUri && (message.mediaMime.startsWith('audio/') || message.mediaType === 'm.audio'))
@@ -94,6 +106,7 @@ export function ThreadMessageItem({
   return (
     <article
       className={`thread-message ${own ? 'is-own' : ''}`}
+      style={!own ? senderColorStyle(senderKey) : undefined}
       data-event-id={message.id || message.transactionId}
       tabIndex={message.id || message.transactionId ? -1 : undefined}
       onContextMenu={(event) => {
@@ -109,7 +122,7 @@ export function ThreadMessageItem({
         onOpenContextMenu(message, bounds.left + 8, bounds.bottom)
       }}
     >
-      <Avatar uri={message.avatar} label={name} className="thread-message-avatar" deferLoad />
+      <Avatar uri={message.avatar} label={name} className="thread-message-avatar" style={senderAvatarStyle(senderKey)} deferLoad />
       <div className="thread-message-body">
         <div className="thread-message-meta">
           <strong>{own ? t('thread.you') : name}</strong>
@@ -117,7 +130,7 @@ export function ThreadMessageItem({
           {message.edited && <span className="edited-mark">{t('workspace.timeline.edited')}</span>}
         </div>
         {message.replyToEventId && message.replyToPreview && (
-          <p className="thread-message-quote">{message.replyToSender ? `${message.replyToSender}: ` : ''}{message.replyToPreview}</p>
+          <p className="thread-message-quote" style={replySenderKey ? replySenderColorStyle(replySenderKey) : undefined}>{message.replyToSender ? `${message.replyToSender}: ` : ''}{message.replyToPreview}</p>
         )}
         {editing ? (
           <ThreadMessageEditForm
@@ -165,6 +178,9 @@ export function ThreadMessageItem({
             )}
             {message.sending && !message.sendError && <span className="message-pending">{t('workspace.timeline.sending')}</span>}
             {message.sendError && message.sendError !== 'not sent' && <span className="message-error">{message.sendError}</span>}
+            {reacting && onSelectReaction && (
+              <MessageReactionPicker preferences={preferences} colorScheme={reactionColorScheme} onSendReaction={onSelectReaction} />
+            )}
           </>
         )}
       </div>

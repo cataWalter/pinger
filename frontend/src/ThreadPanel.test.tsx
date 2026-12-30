@@ -2,8 +2,13 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../bindings/mychat/desktop/models.js'
+import { senderAvatarStyle } from './appShared'
 import { ThreadPanel } from './ThreadPanel'
 import { mainTimelineMessages, summarizeThreads } from './threads'
+
+const runtime = vi.hoisted(() => ({
+  Clipboard: { SetText: vi.fn().mockResolvedValue(undefined) },
+}))
 
 const service = vi.hoisted(() => ({
   ThreadMessages: vi.fn(),
@@ -16,6 +21,7 @@ const service = vi.hoisted(() => ({
   SetBooleanPreference: vi.fn(),
 }))
 
+vi.mock('@wailsio/runtime', () => runtime)
 vi.mock('../bindings/mychat/desktop', () => ({ AppService: service }))
 
 function message(id: string, body: string, timestamp: number, threadRootId = ''): Message {
@@ -58,7 +64,7 @@ describe('ThreadPanel', () => {
     return onClose
   }
 
-  it('shows the root and replies, and focuses the composer', async () => {
+  it('shows the root and replies with distinct sender colors, and focuses the composer', async () => {
     service.ThreadMessages.mockResolvedValueOnce([root, firstReply, secondReply])
     renderPanel()
 
@@ -67,6 +73,13 @@ describe('ThreadPanel', () => {
     expect(screen.getByText('Plan for Friday?')).toBeTruthy()
     expect(service.ThreadMessages).toHaveBeenCalledWith('!room:example.org', '$root')
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Reply in thread' }))
+    const aliceRow = document.querySelector<HTMLElement>('.thread-message[data-event-id="$first"]')
+    const bobRow = document.querySelector<HTMLElement>('.thread-message[data-event-id="$second"]')
+    expect(aliceRow?.style.getPropertyValue('--sender-color')).toMatch(/^var\(--sender-color-\d+\)$/)
+    expect(bobRow?.style.getPropertyValue('--sender-color')).toMatch(/^var\(--sender-color-\d+\)$/)
+    expect(aliceRow?.style.getPropertyValue('--sender-color')).not.toBe(bobRow?.style.getPropertyValue('--sender-color'))
+    expect(aliceRow?.querySelector<HTMLElement>('.thread-message-avatar')?.style.getPropertyValue('--avatar-hue'))
+      .not.toBe(bobRow?.querySelector<HTMLElement>('.thread-message-avatar')?.style.getPropertyValue('--avatar-hue'))
   })
 
   it('sends with Enter, keeps Shift+Enter as a new line and reloads the thread', async () => {
@@ -266,5 +279,120 @@ describe('ThreadPanel', () => {
     const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete message?' })
     await user.click(within(confirmDialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(service.RedactMessage).toHaveBeenCalledWith('!room:example.org', '$own'))
+  })
+
+  it('stages attachments with preview, reorder, partial failure retry, and sends caption afterward', async () => {
+    const user = userEvent.setup()
+    const originalCreateObjectURL = URL.createObjectURL
+    const originalRevokeObjectURL = URL.revokeObjectURL
+    const createObjectURL = vi.fn(() => 'blob:thread-image-preview')
+    const revokeObjectURL = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('upload boom', { status: 500 }))
+      .mockResolvedValue(new Response(null, { status: 200 }))
+
+    service.ThreadMessages.mockResolvedValue([root])
+    service.SendThreadReply.mockResolvedValueOnce(undefined)
+
+    try {
+      const { container } = render(
+        <ThreadPanel
+          roomID="!room:example.org"
+          rootID="$root"
+          rootMessage={root}
+          revision={0}
+          currentUserID="@me:example.org"
+          preferences={{}}
+          onClose={vi.fn()}
+        />,
+      )
+      expect(await screen.findByText('No replies yet')).toBeTruthy()
+
+      const input = container.querySelector('input[type="file"]') as HTMLInputElement
+      const doc = new File(['notes'], 'notes.txt', { type: 'text/plain' })
+      const photo = new File([new Uint8Array([1, 2, 3])], 'photo.png', { type: 'image/png' })
+      await user.upload(input, [doc, photo])
+
+      const tray = await screen.findByRole('list', { name: 'Attachments to send' })
+      expect(within(tray).getByText('notes.txt')).toBeTruthy()
+      expect(within(tray).getByAltText('Image attachment preview').getAttribute('src')).toBe('blob:thread-image-preview')
+
+      // Move photo.png before notes.txt.
+      await user.click(within(tray).getByRole('button', { name: 'Move photo.png earlier' }))
+      const composer = screen.getByRole('textbox', { name: 'Reply in thread' })
+      await user.type(composer, 'See files')
+      await user.click(screen.getByRole('button', { name: 'Send thread reply' }))
+
+      expect((await screen.findByRole('alert')).textContent).toContain('Could not send reply')
+      expect((composer as HTMLTextAreaElement).value).toBe('See files')
+      expect(service.SendThreadReply).not.toHaveBeenCalled()
+      expect(within(tray).getByRole('button', { name: 'Retry sending photo.png' })).toBeTruthy()
+
+      // Retry the failed photo upload, then send the remaining file + caption.
+      await user.click(within(tray).getByRole('button', { name: 'Retry sending photo.png' }))
+      await waitFor(() => expect(within(tray).queryByAltText('Image attachment preview')).toBeNull())
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:thread-image-preview')
+
+      await user.click(screen.getByRole('button', { name: 'Send thread reply' }))
+      await waitFor(() => expect(service.SendThreadReply).toHaveBeenCalledWith('!room:example.org', 'See files', '$root'))
+      expect(fetchSpy).toHaveBeenCalledTimes(3)
+      expect(String(fetchSpy.mock.calls[0][0])).toContain('filename=photo.png')
+      expect(String(fetchSpy.mock.calls[0][0])).toContain('threadRootId=%24root')
+      expect(String(fetchSpy.mock.calls[2][0])).toContain('filename=notes.txt')
+    } finally {
+      fetchSpy.mockRestore()
+      Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: originalCreateObjectURL })
+      Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: originalRevokeObjectURL })
+    }
+  })
+
+  it('supports React, Copy with timestamp, and Forward in the thread context menu and consistent mention avatar colors', async () => {
+    const user = userEvent.setup()
+    const onForwardMessage = vi.fn()
+    const targetReply = { ...firstReply, timestamp: new Date('2026-04-01T10:15:00Z').getTime() }
+    service.ThreadMessages.mockResolvedValue([root, targetReply])
+    service.React.mockResolvedValueOnce(undefined)
+
+    const { container } = render(
+      <ThreadPanel
+        roomID="!room:example.org"
+        rootID="$root"
+        rootMessage={root}
+        revision={0}
+        currentUserID="@me:example.org"
+        preferences={{}}
+        members={[{ id: '@bob:example.org', displayName: 'Alice', avatar: '' }]}
+        canForward
+        onForwardMessage={onForwardMessage}
+        onClose={vi.fn()}
+      />,
+    )
+
+    const row = (await screen.findByText('Pizza works')).closest('[data-event-id="$first"]')!
+    await user.pointer({ keys: '[MouseRight]', target: row })
+    await user.click(await screen.findByRole('menuitem', { name: 'Copy message with timestamp' }))
+    await waitFor(() => expect(runtime.Clipboard.SetText).toHaveBeenCalledTimes(1))
+    expect(runtime.Clipboard.SetText.mock.calls[0][0]).toMatch(/^\[.+\] Alice: Pizza works$/)
+
+    await user.pointer({ keys: '[MouseRight]', target: row })
+    await user.click(await screen.findByRole('menuitem', { name: 'Forward message' }))
+    expect(onForwardMessage).toHaveBeenCalledWith(targetReply)
+
+    await user.pointer({ keys: '[MouseRight]', target: row })
+    await user.click(await screen.findByRole('menuitem', { name: 'Add reaction' }))
+    await user.click(await screen.findByRole('button', { name: 'React with 👍' }))
+    await waitFor(() => expect(service.React).toHaveBeenCalledWith('!room:example.org', '$first', '👍'))
+
+    const composer = screen.getByRole('textbox', { name: 'Reply in thread' })
+    await user.type(composer, '@Al')
+    const option = await screen.findByRole('option', { name: /Alice/ })
+    const avatar = option.querySelector<HTMLElement>('.room-member-avatar')
+    expect(avatar?.style.getPropertyValue('--avatar-hue')).toBe(
+      String((senderAvatarStyle('@bob:example.org') as Record<string, string>)['--avatar-hue']),
+    )
+    expect(container.querySelector('.thread-panel')).toBeTruthy()
   })
 })

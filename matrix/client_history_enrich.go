@@ -263,8 +263,12 @@ func (c *Client) refreshRoomFromTimeline(roomID string) {
 			room.Preview = message.Body
 		}
 		if !latest.Timestamp.Time.Before(room.LastEventAt) {
+			nextEventID := latest.ID.String()
+			if room.LastEventID != nextEventID {
+				room.LastEventSeenAt = time.Time{}
+			}
 			room.LastEventAt = latest.Timestamp.Time
-			room.LastEventID = latest.ID.String()
+			room.LastEventID = nextEventID
 			room.LastEventSender = latest.Sender.String()
 		}
 	}

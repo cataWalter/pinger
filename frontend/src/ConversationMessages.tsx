@@ -6,7 +6,7 @@ import { DialogPresence } from './DialogPresence'
 import { primaryShiftShortcutLabel, VIRTUAL_TIMELINE_THRESHOLD } from './appShared'
 import { DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD, LOW_SPEC_VIRTUAL_TIMELINE_THRESHOLD } from './appConstants'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE } from './preferences'
-import { chatExportStatusText, preferenceBoolean, isDirectLikeRoom, TimelineMessageList } from './appShared'
+import { chatExportStatusText, preferenceBoolean, TimelineMessageList } from './appShared'
 import { themeModeForPreference } from './themes'
 import { dropUnloadedChatTranslations } from './chatTranslationStash'
 import { useTimeline } from './AppDomainContexts'
@@ -256,7 +256,7 @@ export const ConversationMessages = memo(function ConversationMessages() {
           selectedRoomID={selectedRoomID}
           lastEventID={selectedRoom?.lastEventId}
           lastEventSeenAt={selectedRoom?.lastEventSeenAt}
-          groupChat={Boolean(selectedRoom && !isDirectLikeRoom(selectedRoom))}
+          groupChat={Boolean(selectedRoom && !selectedRoom.direct)}
           chatTranslation={chatTranslation?.roomID === selectedRoomID ? chatTranslation : null}
           contextMessageID={messageContextMenu?.message.id || messageContextMenu?.message.transactionId || ''}
           reactingMessageID={reactingMessageID}

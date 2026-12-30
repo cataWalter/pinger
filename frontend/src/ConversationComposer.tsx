@@ -8,7 +8,7 @@ import { themeModeForPreference } from './themes'
 import { SnippetPopover } from './SnippetPopover'
 import { SuggestedRepliesPicker } from './SuggestedRepliesPicker'
 import { formatAudioTime } from './VoiceMessagePlayer'
-import { ActionMenu, Avatar, avatarStyle, preferenceBoolean, preferenceString, IconTooltip } from './appShared'
+import { ActionMenu, Avatar, preferenceBoolean, preferenceString, IconTooltip, senderAvatarStyle } from './appShared'
 import { announce } from './announcer'
 import { formatBytes } from './format'
 import { useComposer } from './AppDomainContexts'
@@ -92,7 +92,7 @@ export const ConversationComposer = memo(function ConversationComposer() {
         {mentionOptions.map((suggestion, index) => <button key={suggestion.id} id={`mention-option-${index}`} className={`mention-option ${index === activeMentionIndex ? 'is-active' : ''}`} type="button" role="option" aria-selected={index === activeMentionIndex} onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setMentionActiveIndex(index)} onClick={() => applyMention(suggestion)}>
           {suggestion.isRoom
             ? <span className="room-member-avatar is-room-mention" aria-hidden="true">@</span>
-            : <Avatar uri={suggestion.avatar} label={suggestion.displayName} className="room-member-avatar" style={avatarStyle(suggestion.displayName)} />}
+            : <Avatar uri={suggestion.avatar} label={suggestion.displayName} className="room-member-avatar" style={senderAvatarStyle(suggestion.id || suggestion.displayName)} />}
           <span><strong>{suggestion.displayName}</strong>{suggestion.subtitle && <small>{suggestion.subtitle}</small>}</span>
         </button>)}
         {roomMembersLoading && !mentionOptions.some((option) => !option.isRoom) && <div className="mention-menu-status" role="status"><span className="loading-mark" />{t('composer.loadingMembers')}</div>}

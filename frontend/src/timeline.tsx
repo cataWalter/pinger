@@ -104,6 +104,12 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   onOpenMediaViewer?: (message: Message, startTime?: number) => void
 }) {
   const visibleMessages = hideDeleted ? messages.filter((message) => !message.redacted) : messages
+  const senderByEventID = new Map<string, string>()
+  if (groupChat) {
+    for (const item of messages) {
+      if (item.id && item.sender) senderByEventID.set(item.id, item.sender)
+    }
+  }
   const scope = `${accountID}:${selectedRoomID}`
   const lowSpec = preferenceBoolean(preferences, LOW_SPEC_PREFERENCE)
   const diskCache = preferenceBoolean(preferences, DISK_CACHE_PREFERENCE)
@@ -368,6 +374,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
   }, [messages, scope, animateMessages, scrollParentRef])
 
   function renderMessage(index: number, message: Message) {
+    const replySenderID = message.replyToEventId ? senderByEventID.get(message.replyToEventId) : undefined
     return (
       <TimelineMessageRow
         key={messageRenderKey(message)}
@@ -383,6 +390,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
         lastEventID={lastEventID}
         lastEventSeenAt={lastEventSeenAt}
         groupChat={groupChat}
+        replySenderID={replySenderID}
         chatTranslation={chatTranslation}
         contextMessageID={contextMessageID}
         reactingMessageID={reactingMessageID}

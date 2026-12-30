@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Languages } from 'lucide-react'
 import type { LanguageEntry } from './aiSettings'
 import { IconTooltip } from './appShared'
@@ -15,6 +16,7 @@ export function RoomLanguageMenu({ learningLanguage, explanationLanguage, learni
   onOpenChange?: (open: boolean) => void
   showTrigger?: boolean
 }) {
+  const { t } = useTranslation()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const open = controlledOpen ?? uncontrolledOpen
   const setOpen = useCallback((next: boolean) => {
@@ -48,18 +50,18 @@ export function RoomLanguageMenu({ learningLanguage, explanationLanguage, learni
   const hasCustomLanguage = Boolean(learningLanguage || explanationLanguage)
 
   return <div className="conversation-language-control" ref={rootRef}>
-    {showTrigger && <IconTooltip label="Chat languages">
-      <button ref={triggerRef} className={hasCustomLanguage ? 'icon-button is-active' : 'icon-button'} type="button" aria-label="Chat languages" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+    {showTrigger && <IconTooltip label={t('roomInfo.chatLanguages')}>
+      <button ref={triggerRef} className={hasCustomLanguage ? 'icon-button is-active' : 'icon-button'} type="button" aria-label={t('roomInfo.chatLanguages')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Languages size={16} aria-hidden="true" />
       </button>
     </IconTooltip>}
-    {open && <div className="action-menu conversation-language-menu" role="dialog" aria-label="Chat language settings" ref={menuRef}>
-      <label className="conversation-language-field"><span>Language to learn</span><select aria-label="Language to learn" value={learningLanguage} onChange={(event) => onLearningLanguageChange(event.target.value)}>
-        <option value="">Default ({learningDefaultName})</option>
+    {open && <div className="action-menu conversation-language-menu" role="dialog" aria-label={t('roomInfo.chatLanguageSettings')} ref={menuRef}>
+      <label className="conversation-language-field"><span>{t('roomInfo.languageToLearn')}</span><select aria-label={t('roomInfo.languageToLearn')} value={learningLanguage} onChange={(event) => onLearningLanguageChange(event.target.value)}>
+        <option value="">{t('roomInfo.defaultOption', { name: learningDefaultName })}</option>
         {languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}
       </select></label>
-      <label className="conversation-language-field"><span>Translations and explanations</span><select aria-label="Translations and explanations" value={explanationLanguage} onChange={(event) => onExplanationLanguageChange(event.target.value)}>
-        <option value="">Default ({explanationDefaultName})</option>
+      <label className="conversation-language-field"><span>{t('roomInfo.translationsAndExplanations')}</span><select aria-label={t('roomInfo.translationsAndExplanations')} value={explanationLanguage} onChange={(event) => onExplanationLanguageChange(event.target.value)}>
+        <option value="">{t('roomInfo.defaultOption', { name: explanationDefaultName })}</option>
         {languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}
       </select></label>
     </div>}

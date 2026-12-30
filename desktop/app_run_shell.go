@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"log"
+	"mychat/logging"
 	"mychat/notifications"
 	"runtime"
 	"sync"
@@ -33,14 +34,14 @@ type desktopShell struct {
 	lastUnread      int
 }
 
-func (s *desktopShell) menuBarIconEnabled() bool {
-	value, ok := s.service.preferenceValues()["window.menu_bar_icon"].(bool)
+func menuBarIconEnabledFrom(preferences map[string]any) bool {
+	value, ok := preferences["window.menu_bar_icon"].(bool)
 	return !ok || value
 }
 
-func (s *desktopShell) startsHidden() bool {
-	startMinimized, _ := s.service.preferenceValues()["window.start_minimized"].(bool)
-	return startMinimized && s.menuBarIconEnabled()
+func (s *desktopShell) startsHidden(preferences map[string]any) bool {
+	startMinimized, _ := preferences["window.start_minimized"].(bool)
+	return startMinimized && menuBarIconEnabledFrom(preferences)
 }
 
 func (s *desktopShell) showMainWindow() {
@@ -76,20 +77,26 @@ func (s *desktopShell) setTrayIcon() {
 	}
 }
 
-func (s *desktopShell) setupTray() {
-	s.icons = trayIcons()
-	if runtime.GOOS == "darwin" {
+func (s *desktopShell) setupTray(preferences map[string]any) {
+	finishTray := logging.StartTiming("shell.setupTray")
+	defer finishTray()
+	switch runtime.GOOS {
+	case "darwin":
 		s.icons = macOSTrayIcons()
-	} else if runtime.GOOS == "linux" {
+	case "linux":
 		linuxIcons, iconErr := linuxTrayIcons()
 		if iconErr != nil {
 			log.Printf("prepare Linux tray icons: %v", iconErr)
+			s.icons = trayIcons()
 		} else {
 			s.icons = linuxIcons
 		}
+	default:
+		s.icons = trayIcons()
 	}
 	s.tray = s.app.SystemTray.New()
-	s.trayDarkMode.Store(trayIconUsesDarkVariant(s.trayThemePreference(), s.app.Env.IsDarkMode()))
+	theme, _ := preferences["appearance.theme"].(string)
+	s.trayDarkMode.Store(trayIconUsesDarkVariant(theme, s.app.Env.IsDarkMode()))
 	s.setTrayIcon()
 	s.tray.SetTooltip("Pinger")
 	s.app.Event.OnApplicationEvent(events.Common.ThemeChanged, func(event *application.ApplicationEvent) {
@@ -126,12 +133,12 @@ func (s *desktopShell) markAllRoomsRead() {
 	}()
 }
 
-func (s *desktopShell) setupMenus() {
+func (s *desktopShell) setupMenus(preferences map[string]any) {
 	s.menus = newApplicationMenus(s.service, s.app, s.showMainWindow, s.markAllRoomsRead)
 	s.tray.SetMenu(s.menus.trayMenu())
 	if runtime.GOOS == "darwin" {
 		s.app.Menu.SetApplicationMenu(s.menus.applicationMenu())
-		s.menus.syncPreferences(s.service.preferenceValues())
+		s.menus.syncPreferences(preferences)
 	}
 }
 
@@ -151,8 +158,8 @@ func closeHidesToTray(values map[string]any) bool {
 	return !ok || menuBarIcon
 }
 
-func (s *desktopShell) wireWindowHooks() {
-	s.windowGeometry = newWindowGeometryTracker(s.service.preferenceValues(), func(encoded string) error {
+func (s *desktopShell) wireWindowHooks(preferences map[string]any) {
+	s.windowGeometry = newWindowGeometryTracker(preferences, func(encoded string) error {
 		if s.service.sharedPreferences == nil {
 			return nil
 		}

@@ -112,4 +112,16 @@ describe('themes', () => {
     expect(customBubble.bubbleColor).toBe('#123456')
     expect(customBubble.hasCustomColors).toBe(true)
   })
+
+  it('keeps all 12 light and dark sender colors readable across every theme surface', () => {
+    for (const theme of themes) {
+      const surface = themePaletteFor(theme.id).surface
+      const variables = themeCssVariables(theme.id, defaultAccentForTheme(theme.id), theme.bubbleColor)
+      for (let index = 0; index < 12; index++) {
+        const color = variables[`--sender-color-${index}`]
+        expect(color, `${theme.name} --sender-color-${index}`).toMatch(/^#[0-9a-fA-F]{6}$/)
+        expect(contrastRatio(color, surface), `${theme.name} --sender-color-${index} (${color})`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
 })

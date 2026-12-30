@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH } from './aiPrompts'
 import type { LocalAIAgentDraft } from './localAIChatTypes'
 import { ErrorNotice } from './ErrorNotice'
@@ -14,12 +15,13 @@ type LocalAIAgentFormProps = {
 }
 
 export default function LocalAIAgentForm({ agentDraft, agentError, busy, savingAgent, onChange, onCancel, onSubmit }: LocalAIAgentFormProps) {
+  const { t } = useTranslation()
   return (
-    <form className="ai-settings-form local-ai-agent-create" aria-label="Create agent" onSubmit={onSubmit}>
+    <form className="ai-settings-form local-ai-agent-create" aria-label={t('workspaceAccessible.createAgent')} onSubmit={onSubmit}>
       <label>
-        <span>Name</span>
+        <span>{t('roomInfo.nameLabel')}</span>
         <input
-          aria-label="Agent name"
+          aria-label={t('workspaceAccessible.agentName')}
           spellCheck={false}
           autoCorrect="off"
           autoCapitalize="off"
@@ -30,9 +32,9 @@ export default function LocalAIAgentForm({ agentDraft, agentError, busy, savingA
         />
       </label>
       <label>
-        <span>Instructions</span>
+        <span>{t('roomInfo.instructionsLabel')}</span>
         <textarea
-          aria-label="Agent instructions"
+          aria-label={t('workspaceAccessible.agentInstructions')}
           spellCheck={false}
           autoCorrect="off"
           autoCapitalize="off"
@@ -44,8 +46,8 @@ export default function LocalAIAgentForm({ agentDraft, agentError, busy, savingA
       </label>
       {agentError && <ErrorNotice message={agentError} />}
       <div className="ai-settings-actions">
-        <button className="settings-command" type="button" onClick={onCancel}>Cancel</button>
-        <button className="settings-command" type="submit" disabled={busy || savingAgent || agentDraft.name.trim() === '' || agentDraft.instructions.trim() === ''}>Save agent</button>
+        <button className="settings-command" type="button" onClick={onCancel}>{t('common.cancel')}</button>
+        <button className="settings-command" type="submit" disabled={busy || savingAgent || agentDraft.name.trim() === '' || agentDraft.instructions.trim() === ''}>{t('roomInfo.saveAgent')}</button>
       </div>
     </form>
   )

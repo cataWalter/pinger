@@ -32,6 +32,7 @@ export default defineConfig({
   test: {
     cache: false,
     fsModuleCache: false,
+    setupFiles: ['./src/testSetupDeferredLocales.ts'],
     include: ['src/App.*.browser.test.tsx'],
     browser: {
       commands: {

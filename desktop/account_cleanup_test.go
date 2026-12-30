@@ -39,7 +39,7 @@ func writeLegacyRegistry(t *testing.T, dataDir, activeID string) {
 
 func newLegacyCleanupService(t *testing.T, dataDir, mediaRoot string) *AppService {
 	t.Helper()
-	shared, err := openSharedPreferences(dataDir, "")
+	shared, _, _, err := openSharedPreferences(dataDir, "")
 	if err != nil {
 		t.Fatal(err)
 	}

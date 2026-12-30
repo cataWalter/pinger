@@ -71,9 +71,6 @@ func (c *Client) Rooms() []Room {
 		rooms = append(rooms, room)
 	}
 	c.mu.RUnlock()
-	for i := range rooms {
-		rooms[i].LastEventSeenAt = c.lastEventSeenAt(rooms[i])
-	}
 	sort.Slice(rooms, func(i, j int) bool {
 		if rooms[i].LastSeen.Equal(rooms[j].LastSeen) {
 			left, right := strings.ToLower(rooms[i].Name), strings.ToLower(rooms[j].Name)

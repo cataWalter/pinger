@@ -10,6 +10,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
+	"mychat/logging"
 	"os"
 	"path/filepath"
 )
@@ -76,10 +77,13 @@ func NewWithLogOutput(databasePath string, logOutput io.Writer) (*Client, error)
 	ctx := context.Background()
 	// Loading with an empty user ID upgrades the schema even when no account
 	// has been saved yet, allowing the login form to use the same database.
+	finishInitLoad := logging.StartTiming("matrix.engine.Load(init)")
 	if err = client.engine.Load(ctx, ""); err != nil {
+		finishInitLoad()
 		client.Close()
 		return nil, fmt.Errorf("initialize gomuks database: %w", err)
 	}
+	finishInitLoad()
 	if _, err = client.engine.DB.Exec(ctx, `CREATE TABLE IF NOT EXISTS room_unanswered_status (
 		room_id TEXT PRIMARY KEY,
 		dismissed_event_id TEXT NOT NULL,
@@ -121,28 +125,49 @@ func NewWithLogOutput(databasePath string, logOutput io.Writer) (*Client, error)
 	}
 
 	if userID != "" {
+		finishLoad := logging.StartTiming("matrix.engine.Load(userID)")
 		if err = client.engine.Load(ctx, userID); err != nil {
+			finishLoad()
 			client.Close()
 			return nil, fmt.Errorf("restore cached Matrix account: %w", err)
 		}
+		finishLoad()
 		restoreCtx, finishRestore, restoreErr := client.beginOperation(ctx)
 		if restoreErr != nil {
 			client.Close()
 			return nil, fmt.Errorf("start cached Matrix restore: %w", restoreErr)
 		}
 		go func() {
+			cacheClosed := false
+			closeCache := func() {
+				if !cacheClosed {
+					cacheClosed = true
+					close(client.cacheReady)
+					logging.MarkStartup("matrix.cacheReady")
+				}
+			}
 			defer func() {
-				close(client.cacheReady)
+				closeCache()
 				finishRestore()
 			}()
-			for initialSync := range client.engine.GetInitialSync(restoreCtx, 100, 0) {
+			finishSync := logging.StartTiming("matrix.GetInitialSync")
+			for initialSync := range client.engine.GetInitialSync(restoreCtx, 250, 0) {
 				client.applySync(initialSync, false)
 			}
+			finishSync()
 			if restoreCtx.Err() == nil {
-				// Restore sidebar previews from messages already in the local
-				// database. This makes no network request.
-				client.fillMissingPreviews(restoreCtx, false)
+				finishSeen := logging.StartTiming("matrix.populateLastEventSeenAt")
+				client.populateLastEventSeenAt(restoreCtx)
+				finishSeen()
+			}
+			// Release Snapshot() immediately once cached rooms are ready; fill any
+			// missing local previews progressively right afterward.
+			closeCache()
+			if restoreCtx.Err() == nil {
 				client.publish(nil, "")
+				finishPreviews := logging.StartTiming("matrix.fillMissingPreviews(local)")
+				client.fillMissingPreviews(restoreCtx, false)
+				finishPreviews()
 			}
 		}()
 	} else {
