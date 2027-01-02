@@ -1,6 +1,6 @@
 .local-ai-starters button {
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   cursor: pointer;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -12,7 +12,7 @@
   text-align: start;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   transition: border-color var(--motion-fast), background-color var(--motion-fast), color var(--motion-fast);
 }
 
@@ -23,14 +23,14 @@
 }
 
 .local-ai-starters strong {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .local-ai-starters small {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .local-ai-starters .local-ai-starter-arrow {
@@ -53,7 +53,7 @@
   color: var(--ink);
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 8px;
+  border-radius: var(--radius-xl);
   max-width: 100%;
   max-height: 100%;
 }
@@ -65,7 +65,7 @@
   color: var(--ink);
   background: var(--canvas-warm);
   border-color: var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
 }
 
 .quick-switcher-copy strong {
@@ -89,7 +89,7 @@
   cursor: pointer;
   color: var(--ink);
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 :is(.quick-switcher-option.is-active, .quick-switcher-option:hover) {
@@ -99,13 +99,13 @@
 
 .quick-switcher-copy small {
   overflow: hidden;
-  font-size: 0.5625rem;
+  font-size: var(--text-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
 }
 
-:is(.room-info-header, .room-info-footer), :is(.room-info-content, .message-search-panel), :is(.media-gallery-toolbar, .media-gallery-filters), .quick-switcher-input {
+:is(.dialog-header, .room-info-footer), :is(.room-info-content, .message-search-panel), :is(.media-gallery-toolbar, .media-gallery-filters), .quick-switcher-input {
   color: var(--ink);
   background: var(--paper);
   border-color: var(--line);
@@ -113,21 +113,6 @@
 
 .quick-switcher-input input {
   width: 100%;
-  min-width: 0;
-  height: 52px;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  font-size: 0.875rem;
-  color: var(--ink);
-  background: transparent;
-}
-
-.secondary-button, :is(.room-info-dialog, .confirm-dialog, .media-gallery-dialog) :is(input:not([type='checkbox']):not([type='range']):not([type='color']), textarea, select) {
-  color: var(--ink);
-  background: var(--canvas-warm);
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
 }
 
 :is(.settings-command.is-danger, .message-error, .local-ai-error) {
@@ -136,7 +121,7 @@
 
 .confirm-dialog h2 {
   font-family: inherit;
-  font-size: 1.125rem;
+  font-size: var(--text-xl);
 }
 
 :is(.confirm-dialog p, .confirm-dialog small) {
@@ -145,7 +130,7 @@
 
 .confirm-dialog {
   width: min(400px, 100%);
-  padding: 20px;
+  padding: var(--space-5);
   max-height: 100%;
   overflow-y: auto;
 }
@@ -162,12 +147,12 @@
 }
 
 :is(.confirm-scrim, .quick-switcher-scrim, .ai-result-scrim, .media-gallery-scrim) {
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 @media (min-width: 521px) {
   .room-info-scrim {
-    padding: 12px;
+    padding: var(--space-3);
   }
 
   .room-info-dialog {
@@ -176,15 +161,6 @@
     max-height: 100%;
     margin: 0;
   }
-
-  .room-info-header h2 {
-    font-family: inherit;
-    font-size: 1.125rem;
-  }
-}
-
-.room-invite-form .settings-command {
-  min-height: 34px;
 }
 
 .thread-panel {
@@ -203,8 +179,8 @@
   min-height: 0;
   overflow: auto;
   padding: 16px 18px;
-  color: var(--ink-soft);
-  font-size: 0.8125rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -225,24 +201,24 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   min-height: 78px;
   padding: 7px 4px;
   background: var(--canvas);
   border: var(--bd-line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .verification-emojis li > span {
-  font-size: 1.625rem;
+  font-size: var(--text-3xl);
   line-height: 1.15;
 }
 
 .verification-emojis small {
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
   text-align: center;
 }
 
@@ -250,7 +226,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .verification-decimals strong {
@@ -259,7 +235,16 @@
   color: var(--ink);
   background: var(--canvas);
   border: var(--bd-line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+:is(.room-info-dialog, .confirm-dialog, .media-gallery-dialog) :is(input:not([type='checkbox']):not([type='range']):not([type='color']), textarea, select) { color: var(--ink); background: var(--canvas-warm); border: 1px solid var(--control-border); border-radius: 6px; }
+.room-invite-form .settings-command { min-height: 34px; }
+
+/* Restored from HEAD: media-scoped rules dropped during the restyle. Consolidate into the shared controls. */
+@media (min-width: 521px) {
+.dialog-header h2 { font-family: inherit; font-size: 1.125rem; }
 }

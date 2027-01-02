@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Download, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
+import { Download, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import { createSnippetID, mergeImportedSnippets, parseSnippetImport, serializeSnippets, type Snippet, type SnippetDraft } from './snippets'
 import { ErrorNotice } from './ErrorNotice'
 
@@ -157,10 +158,7 @@ export function SnippetSettingsModal({ open, snippets, onSnippetsChange, onClose
 
   return <DialogScrim variant="modal" className="snippet-manager-scrim" onDismiss={close}>
     <DialogSurface className="dialog-modal-card snippet-manager-dialog" labelledBy="snippet-manager-title" onClose={close}>
-      <header className="room-info-header">
-        <div><span className="eyebrow">COMPOSER</span><h2 id="snippet-manager-title">Text snippets</h2></div>
-        <button className="icon-button" type="button" aria-label="Close text snippets" title="Close text snippets" onClick={close}><X size={16} /></button>
-      </header>
+      <DialogHeader titleID="snippet-manager-title" eyebrow="COMPOSER" title="Text snippets" onClose={close} closeLabel="Close text snippets" />
       <div className="snippet-manager-content">
         <div className="snippet-manager-toolbar">
           <button className="settings-command" type="button" onClick={() => editSnippet()}><Plus size={14} />New snippet</button>

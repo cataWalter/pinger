@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Events } from '@wailsio/runtime'
 import { type Room } from '../bindings/mychat/desktop/models.js'
 import { SYSTEM_THEME_NAME, resolveThemeColors, themeIdForPreference } from './themes'
+import { startupThemeName } from './startupTheme'
 import { isLocalAIRoomID, localAIChatIDFromRoomID, localAIChatToRoom, localAIFavoritePreference, localAIPinnedPreference, localAIIncludeInAllPreference, localAIChatIcon, localAIRoomID } from './localAIChats'
 import { filterMentionSuggestions } from './mentions'
 import { type ChatExportProgressEvent, preferenceBoolean, preferenceString, isUnansweredRoom, isNeedsReplyRoom, compareRoomActivity, roomSearchRank } from './appShared'
@@ -137,7 +138,7 @@ export function useInboxState(app: ReturnType<typeof useTimelineHistory>) {
       setMentionActiveIndex(mentionOptions.length - 1)
     }
   }, [mentionOptions.length, mentionActiveIndex, setMentionActiveIndex])
-  const themePreference = preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME)
+  const themePreference = preferenceString(preferences, 'appearance.theme', snapshot ? SYSTEM_THEME_NAME : startupThemeName())
   const themeChoice = themeIdForPreference(themePreference, systemPrefersDark)
   const { accentPalette, bubbleColor } = resolveThemeColors(
     themeChoice,

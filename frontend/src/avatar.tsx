@@ -205,6 +205,7 @@ export function observeMediaVisibility(element: Element, callback: (isNearViewpo
     targetState.lastValue = initialMeasured
     if (initialMeasured) callback(true)
   }
+  if (initialMeasured !== true) rootObserver.onScroll()
   return () => {
     rootObserver.targets.delete(element)
     rootObserver.observer.unobserve(element)

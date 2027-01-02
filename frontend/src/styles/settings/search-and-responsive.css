@@ -24,26 +24,18 @@
 
 .settings-dialog .setting-row strong {
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
 .settings-dialog .setting-row small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.45;
 }
 
-.settings-dialog .setting-row select, .settings-dialog .shortcut-input {
-  height: 36px;
-  color: var(--ink);
-  background: var(--canvas-warm);
-  border-color: var(--control-border);
-  font-size: 0.8125rem;
-}
-
 .settings-dialog .setting-toggle {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -55,13 +47,13 @@
 
 .settings-search-results {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .settings-search-group h3 {
   margin: 0 0 6px;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -80,7 +72,7 @@
   text-align: left;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
@@ -97,17 +89,17 @@
   padding: 0 2px;
   color: inherit;
   background: color-mix(in srgb, var(--accent-text) 22%, transparent);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 .settings-search-result strong {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .settings-search-result small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.45;
 }
 
@@ -115,10 +107,10 @@
   .settings-dialog {
     grid-template-columns: minmax(168px, 21%) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
-    border-radius: 12px;
+    border-radius: var(--radius-xl);
   }
 
-  .settings-header, .settings-dialog > .settings-search {
+  .settings-dialog > .dialog-header, .settings-dialog > .settings-search {
     grid-column: 1 / -1;
   }
 
@@ -129,7 +121,7 @@
   .settings-tabs {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     margin: 0;
     padding: 12px 9px;
     border-block-start: var(--bd-line);
@@ -142,7 +134,7 @@
     min-width: 0;
     justify-content: flex-start;
     padding-inline: 12px 9px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     text-align: start;
   }
 
@@ -184,7 +176,7 @@
     border-radius: 0;
   }
 
-  .settings-header {
+  .settings-dialog > .dialog-header {
     padding: 14px 16px 0;
   }
 
@@ -204,3 +196,6 @@
     padding: 16px 14px 14px;
   }
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.settings-dialog .setting-row select, .settings-dialog .shortcut-input { height: 36px; color: var(--ink); background: var(--canvas-warm); border-color: var(--control-border); font-size: 0.8125rem; }

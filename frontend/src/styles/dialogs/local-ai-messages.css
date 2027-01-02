@@ -1,7 +1,7 @@
 .error-boundary-header, .local-ai-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .local-ai-status::before {
@@ -16,8 +16,8 @@
 
 .local-ai-reasoning {
   margin: 0 0 10px;
-  color: var(--ink-soft);
-  font-size: 0.8125rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .local-ai-reasoning > summary {
@@ -30,15 +30,15 @@
   margin: 6px 0 0;
   padding: 8px 10px;
   overflow: auto;
-  color: var(--ink-soft);
+  color: var(--muted);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .local-ai-message-actions {
@@ -86,32 +86,14 @@
 .local-ai-edit-input {
   width: 100%;
   min-height: 72px;
-  padding: 8px 10px;
-  color: inherit;
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 8px;
-  font: inherit;
   resize: vertical;
 }
 
 .local-ai-edit-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.local-ai-edit-actions button {
-  min-height: 32px;
-  padding: 0 12px;
-  color: inherit;
-  background: transparent;
-  border: var(--bd-line);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .local-ai-attachment-list {
@@ -133,8 +115,8 @@
   color: inherit;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 999px;
-  font-size: 0.6875rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
 }
 
 .local-ai-attachment-list li span {
@@ -150,8 +132,8 @@
   border-radius: 50%;
 }
 
-.voice-speed:hover, .local-ai-new-agent:hover:not(:disabled) {
-  color: var(--accent);
+.voice-speed:hover {
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 
@@ -162,7 +144,7 @@
   padding: 14px;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .local-ai-attachment-thumb {
@@ -170,14 +152,14 @@
   width: 22px;
   height: 22px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .local-ai-attachment-list li.is-image {
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -187,12 +169,12 @@
   max-height: 280px;
   object-fit: contain;
   border: var(--bd-line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .local-ai-image-run {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .local-ai-image-progress {
@@ -205,20 +187,7 @@
   aspect-ratio: 1;
   object-fit: contain;
   border: var(--bd-line);
-  border-radius: 10px;
-}
-
-.local-ai-stop {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  cursor: pointer;
-}
-
-.forward-message-actions button:disabled, .local-ai-retry:disabled, .local-ai-edit-actions button:disabled, .local-ai-new-agent:disabled, .local-ai-stop:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  border-radius: var(--radius-lg);
 }
 
 .local-ai-jump {
@@ -233,34 +202,35 @@
   color: inherit;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
 .ai-prompts-settings, .chat-storage, .integration-status, .local-ai-agent-settings {
   display: grid;
   gap: 10px;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .local-ai-agent-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .local-ai-agent-heading h4 {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .local-ai-agent-heading .settings-command {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   margin-top: 0;
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.local-ai-new-agent:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.forward-message-actions button:disabled, .local-ai-retry:disabled, .local-ai-edit-actions button:disabled, .local-ai-new-agent:disabled, .local-ai-stop:disabled { opacity: var(--opacity-disabled); cursor: default; }

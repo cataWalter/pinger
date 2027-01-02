@@ -77,18 +77,18 @@ const accentSpecs = [
 ]
 
 const paletteRows = [
-  'f2f5f8ffffffebf0f518202c556070d6dde7e7ecf218202c556070bd313ac87a142868b87346c4111923f6f8fbedf1f7d6dee95a6678c023360b4d8c0c52a3733bc79a3e0014662c',
-  '1415191c1e24252830f0f2f59ea6b43438420f1014f0f2f59ea6b4ff7b82e8a23a6ea8efa98af00000000d0f1315181f2c303a8d96a6ff7d789ad0ff7ac2ffd4aaffffb0677ee78d',
-  '1f1f1f2525262d2d30eaeaea9d9fa638383c181818e6e6e69a9ca4f48771d9b2264da6ffc586c00000001717181f1f213434387cb5645da6e3da9b81b8d4abe0dfaa54cfb69cdcfe',
-  '000000090a0d12141af6f7fa9ca3b2262830000000f6f7fa9ca3b2ff858df0b44373b4ffb594ff0000000000000a0b0e2427318f97a8ff85938ee3ff85baffd9b5ffffba7576eba0',
-  'e9f0ebfdfefde0ebe31b312551685bc8d9ce132e22eef6f0a9c0b1b5353cc77e1d1e687a6944940d2217f2f7f3e5efe8c5d7cb51695ba62d421b643f1b5d7a6643968e4d12246635',
-  'f6ebeffffcfdf1dfe6371d2c745466e3c9d4311928fff0f6d4b5c6b82a3bc96f324c579c9c2d6e2c1121fbf3f6f4e4ebe2c6d2705163a6244e206354563e968b411e78347827613d',
-  '282a363033443a3d52f8f8f2a8b0d64d516c1f2029f8f8f2a8b0d6ff6e6effb86c8be9fdff79c6090a101d1e2724253044475a8f98c7ff79c6f1fa8cbd93f950fa7b8be9fdffb86c',
-  '0d15241420361c2c48eaf1fc9db4d82c4166090f1beaf1fc9db4d8ff8b94f2b9507aa2f7bb9af7020610080e1a0e172a2538597e95bd7aa2f79ece6aff9e64bb9af77dcfffe0af68',
-  '2429332e344038404eeceff4adb9cc4953651d222beceff4adb9cceb7c87ebcb8b88c0d0b48ead090d141b20292228333d47598998b38ab0d6a6c48ec49dc088c0d08ec4c2ebcb8b',
-  'eee8d5fdf6e3f4edd82e4750536b72d6ceb5073642fdf6e3a2bab9c93330cb4b161e6fa86c52b52e240ef8f1dceee7d2d5cdb3566c735e6f00167069b0246a19669eb341127c5d00',
-  'efe4d1fcf7ede7dac33f31246d5a47d7c6ab38291ffbf1e2cfbda3ab342fc4761c2b5f7a7643732d1e10f5ecdaeadec7d4c2a66d5a479a34253e6126275875763b6e914d1450601f',
-  '0b0a141312221c1b32f6f4ffa9a6cf322f5607060df6f4ffa9a6cfff528600e5ff4df3ffff5ec400000006060b0d0c182f2a52908bbfff5ec452f2ffc996ff66ffaaffd166ff8a80',
+  'f5f5f7ffffffececf01d1d1f5c5c62dcdce1e9eaee1d1d1f5c5c62c4281cb250000066cc7b40c4000000f6f6f8ececf0dcdce15d6c799b2393c41a161c00cf326d746c36a9815f03',
+  '1a1a1c262629343438f5f5f7a1a1a83b3b4028282bf5f5f7a1a1a8ff6961ffb34064a8ffda8fff0000001616182222253b3b407f8c98ff7ab2ff8170d9c97c78c2b3dabaffcc9768',
+  '1f1f1f252526313135e6e6e69d9fa63a3a3d181818e6e6e69d9fa6f48771d9b2264da6ffc586c00000001717181f1f213434387cb5645da6e3da9b81b8d4abe0dfaa54cfb69cdcfe',
+  '0000000e0e101c1c1ff5f5f7a1a1a82c2c30000000f5f5f7a1a1a8ff6961f0b44b64a8ffb594ff0000000000001313152c2c308f97a8ff85938ee3ff85baffd9b5ffffba7576eba0',
+  'eef4effcfefce1ece31b31254b6353cbdbd0dce9df1b31254b6353b5353c9a5b121e687a6944940d2217f2f7f3e5efe8c5d7cb51695ba62d421b643f1b5d7a6643968e4d12246635',
+  'fbf2f4fffdfdf6e6ea371d2c6f4f5fe7ced7f5e1e7371d2c6f4f5fb82a3b9c54124c579c9c2d6e2c1121fbf3f6f4e4ebe2c6d2705163a6244e206354563e968b411e78347827613d',
+  '282a363133413c3f54f8f8f2b1b8dc4d516c21222cf8f8f2b1b8dcff6e6effb86c8be9fdff79c6090a101d1e2725273044475a8f98c7ff79c6f1fa8cbd93f950fa7b8be9fdffb86c',
+  '0d15241420361f3050eaf1fca3b8da2c41660a111eeaf1fca3b8daff8b94f2b9507aa2f7bb9af7020610080e1a0e172a2538597e95bd7aa2f79ece6aff9e64bb9af77dcfffe0af68',
+  '2429332e34403b4252eceff4b4bfd14550641f242deceff4b4bfd1e8838debcb8b88c0d0c3a1bd090d141b20292228333d47598998b38ab0d6a6c48ec49dc088c0d08ec4c2ebcb8b',
+  'f5eedbfdf6e3eee8d52a444d4f666dddd6c1eee8d52a444d4f666dc93330cb4b161e6fa86c52b52e240ef8f1dceee7d2d5cdb3566c735e6f00167069b0246a19669eb341127c5d00',
+  'f4ebdafcf7edefe4d13f312467543fd9c9aeeadfca3f312467543fab342fa85f122b5f7a7643732d1e10f5ecdaeadec7d4c2a66d5a479a34253e6126275875763b6e914d1450601f',
+  '0b0a14151327232142f6f4ffb2afd837346a0a0914f6f4ffb2afd8ff528600e5ff4df3ffff5ec400000006060b0d0c182f2a52908bbfff5ec452f2ffc996ff66ffaaffd166ff8a80',
 ]
 
 function unpackPalette(row: string): ThemePalette {
@@ -119,7 +119,6 @@ export function defaultAccentForTheme(themeID: string): AccentPalette {
     base,
     bright: `#${spec.slice(6)}`,
     soft: withAlpha(base, 0.16),
-    sidebarDeep: mixHex('#0b120f', base, 0.3),
   }
 }
 
@@ -150,60 +149,57 @@ const senderColorsDark = [
 
 export function themeCssVariables(themeID: string, accent: AccentPalette, bubbleColor: string): Record<string, string> {
   const palette = themePaletteFor(themeID)
-  const muted = accessibleColor(palette.muted, palette.surface)
+  // The panel colour is the closest background to the text, so a colour that reads on it reads on every other surface.
+  const readable = (color: string, minimum?: number) => accessibleColor(color, palette.panel, minimum)
   const isDark = themes.find((theme) => theme.id === themeID)?.mode === 'dark'
+  const chatBg = isDark ? palette.canvas : palette.surface
   const sidebarActive = mixHex(mixHex(palette.sidebar, palette.sidebarText, 0.11), accent.base, isDark ? 0.14 : 0.1)
   const sidebarMuted = accessibleColor(palette.sidebarMuted, sidebarActive)
-  const signal = accessibleColor(palette.signal, palette.surface)
+  const signal = readable(palette.signal)
+  const danger = readable(palette.danger)
   const selected = mixHex(palette.surface, accent.base, isDark ? 0.16 : 0.12)
-  const headerBg = mixHex(palette.surface, palette.canvas, isDark ? 0.3 : 0.14)
   const sidebarHasDarkBg = contrastRatio('#ffffff', palette.sidebar) >= 4.5
-  const noticeBg = isDark
-    ? mixHex(palette.panel, accent.base, 0.16)
-    : sidebarHasDarkBg
-      ? mixHex(palette.sidebar, accent.base, 0.18)
-      : mixHex('#0b1812', accent.base, 0.3)
+  const noticeBg = mixHex(isDark ? palette.panel : '#1d1d1f', accent.base, isDark ? 0.16 : 0.2)
   const avatarRoomBg = mixHex(palette.panel, accent.base, isDark ? 0.42 : 0.56)
-  // Scrims dim whatever sits behind a dialog. Light themes use a deep green-black so the
-  // wash still reads as part of the palette; dark themes use pure black so nothing turns
-  // into a muddy tint over already-dark surfaces.
-  const scrim = isDark ? '#000000' : '#0b1812'
-  const scrimAlpha = isDark ? 0.64 : 0.42
+  const scrimAlpha = isDark ? 0.56 : 0.3
   const { code } = palette
-  const danger = accessibleColor(palette.danger, palette.surface)
-  const accentText = accessibleColor(accent.base, palette.surface)
+  const onAccent = readableForeground(accent.base)
   const codeMuted = accessibleColor(code.muted, code.toolbar)
   const ac = (color: string) => accessibleColor(color, code.bg)
   return {
     '--canvas': palette.canvas,
     '--paper': palette.surface,
-    '--header-bg': headerBg,
+    '--chat-bg': chatBg,
+    '--bubble-in': palette.panel,
+    '--header-bg': chatBg,
     '--canvas-warm': palette.panel,
     '--ink': palette.text,
-    '--muted': muted,
+    '--muted': readable(palette.muted),
     '--line': palette.border,
     '--line-soft': mixHex(palette.surface, palette.border, 0.52),
     '--surface-hover': palette.panel,
     '--surface-selected': selected,
     '--selected-text': accessibleColor(accent.base, selected),
-    '--control-border': accessibleColor(palette.border, palette.panel, 3),
-    '--accent-text': accentText,
-    '--focus-ring': accessibleColor(accent.base, palette.surface, 3),
-    '--on-accent': readableForeground(accent.base),
-    '--accent-hover': mixHex(accent.base, readableForeground(accent.base) === '#ffffff' ? '#000000' : '#ffffff', 0.08),
+    '--control-border': readable(palette.border, 3),
+    '--accent-text': readable(accent.base),
+    '--focus-ring': readable(accent.base, 3),
+    '--on-accent': onAccent,
+    '--on-accent-muted': accessibleColor(mixHex(onAccent, accent.base, 0.2), accent.base),
+    '--accent-hover': mixHex(accent.base, onAccent === '#ffffff' ? '#000000' : '#ffffff', 0.08),
     '--on-bubble': readableForeground(bubbleColor),
     '--danger': danger,
+    '--on-danger': readableForeground(danger),
     '--signal': signal,
     '--on-signal': readableForeground(signal),
     '--sidebar-attention': accessibleColor(signal, palette.sidebar, 3),
     '--signal-soft': mixHex(palette.surface, signal, isDark ? 0.18 : 0.12),
-    '--forest-deep': noticeBg,
-    '--notice-ink': readableForeground(noticeBg) === '#ffffff' ? '#f5f8f6' : palette.text,
+    '--notice-bg': noticeBg,
+    '--notice-ink': readableForeground(noticeBg) === '#ffffff' ? '#f5f5f7' : palette.text,
     '--notice-action-ink': accessibleColor(accent.bright, noticeBg),
     '--avatar-room-bg': avatarRoomBg,
     '--avatar-room-ink': readableForeground(avatarRoomBg),
-    '--tool-format': accessibleColor(palette.toolFormat, palette.surface),
-    '--tool-ai': accessibleColor(palette.toolAi, palette.surface),
+    '--tool-format': readable(palette.toolFormat),
+    '--tool-ai': readable(palette.toolAi),
     '--sidebar-bg': palette.sidebar,
     '--sidebar-ink': palette.sidebarText,
     '--sidebar-muted': sidebarMuted,
@@ -214,9 +210,8 @@ export function themeCssVariables(themeID: string, accent: AccentPalette, bubble
     '--sidebar-accent': accessibleColor(sidebarHasDarkBg ? accent.bright : accent.base, palette.sidebar),
     '--scrollbar-thumb': mixHex(palette.surface, palette.text, 0.28),
     '--scrollbar-hover': mixHex(palette.surface, palette.text, 0.44),
-    '--scrim': withAlpha(scrim, scrimAlpha),
-    '--scrim-soft': withAlpha(scrim, scrimAlpha * 0.57),
-    '--scrim-strong': withAlpha(scrim, Math.min(scrimAlpha + 0.2, 0.86)),
+    '--scrim': withAlpha('#000000', scrimAlpha),
+    '--scrim-soft': withAlpha('#000000', scrimAlpha * 0.57),
     '--shadow-ink': hexChannels(palette.shadowInk).join(' '),
     '--selection': withAlpha(accent.base, isDark ? 0.38 : 0.22),
     '--sidebar-scrollbar-thumb': withAlpha(palette.sidebarText, 0.18),

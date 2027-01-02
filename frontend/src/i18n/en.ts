@@ -211,6 +211,7 @@ const en = {
     unknownSender: 'Unknown sender',
     selectRoomBeforeUpload: 'Select a room before uploading files.',
     attachmentTooLarge: '{{name}} cannot exceed 50 MiB.',
+    droppedFileUnavailable: 'Could not read {{name}}.',
   },
   notificationAlerts: {
     newMessage: 'New message',
@@ -451,6 +452,7 @@ const en = {
       noIncomingMessages: 'There are no incoming text messages since your last message in this chat.',
       emptyTranslation: 'Language Tutor returned an empty translation.',
       draftEmptyText: 'Write a draft first.',
+      aiResultOtherChat: 'This AI result was made for another chat. Open that chat to use it.',
       messageNoText: 'This message has no text to analyze.',
       tutorNeedsAI: 'Set up AI in Settings > AI to use Language Tutor.',
       mediaMissingServerID: 'This media event has no server ID.',

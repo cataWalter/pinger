@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
@@ -177,6 +177,43 @@ describe('room history updates', () => {
     openMessageMenu(container, '$after-thread')
     await user.click(await screen.findByRole('menuitem', { name: 'Reply in thread' }))
     expect(harness.service.ThreadMessages).toHaveBeenLastCalledWith(room.id, '$after-thread')
+  })
+
+  it('routes native dropped files into an open thread instead of the main composer', async () => {
+    const user = userEvent.setup()
+    const threadRoot = message('$drop-root', 'drop starter', 100)
+    const replies = [
+      { ...message('$drop-1', 'drop reply one', 200), threadRootId: '$drop-root' },
+      { ...message('$drop-2', 'drop reply two', 300), threadRootId: '$drop-root' },
+    ]
+    harness.service.History.mockResolvedValueOnce({ messages: [threadRoot, ...replies, message('$drop-after', 'drop timeline continues', 400)], before: 0, hasMore: false })
+    harness.service.ThreadMessages.mockResolvedValue([threadRoot, ...replies])
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => (
+      init?.method === 'DELETE'
+        ? { ok: true, status: 204, blob: async () => new Blob() }
+        : { ok: true, status: 200, blob: async () => new Blob(['hello'], { type: 'text/plain' }) }
+    ))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+
+    expect(await screen.findByText('drop timeline continues')).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Open thread, 2 replies' }))
+    const panel = await screen.findByRole('dialog', { name: '2 replies' })
+    await within(panel).findByText('drop reply one')
+
+    act(() => {
+      harness.eventHandlers.get('matrix:files-dropped')?.({
+        data: { files: [{ token: 'thread-tok-1', name: 'thread-notes.txt', type: 'text/plain', size: 5, previewUrl: '/media/ipc/staged/thread-tok-1' }] },
+      })
+    })
+
+    const staged = await within(panel).findByRole('list', { name: 'Attachments to send' })
+    expect(within(staged).getByText('thread-notes.txt')).toBeTruthy()
+    expect(screen.queryAllByText('thread-notes.txt')).toHaveLength(1)
+    expect(fetchMock).toHaveBeenCalledWith('/media/ipc/staged/thread-tok-1')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/media/ipc/staged/thread-tok-1', expect.objectContaining({ method: 'DELETE' })))
+    await user.click(within(panel).getByRole('button', { name: 'Close thread' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '2 replies' })).toBeNull())
   })
 
   it('keeps sender headers out of direct message timelines', async () => {

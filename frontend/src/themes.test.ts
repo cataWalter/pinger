@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SYSTEM_THEME_NAME, defaultAccentForTheme, defaultBubbleColorForTheme, findThemeByName, resolveThemeColors, themeCssVariables, themeIdForPreference, themeModeForPreference, themePaletteFor, themes } from './themes'
-import { accentPaletteFor, contrastRatio } from './accent'
+import { accentPaletteFor, contrastRatio, mixHex } from './accent'
 
 describe('themes', () => {
   it('provides readable surfaces, syntax blocks, and custom accent roles in every theme', () => {
@@ -23,8 +23,14 @@ describe('themes', () => {
         expect(contrastRatio(variables['--control-border'], palette.panel)).toBeGreaterThanOrEqual(3)
         expect(contrastRatio(variables['--on-signal'], variables['--signal'])).toBeGreaterThanOrEqual(4.5)
         expect(contrastRatio(variables['--ink'], variables['--header-bg'])).toBeGreaterThanOrEqual(4.5)
-        expect(contrastRatio(variables['--notice-ink'], variables['--forest-deep'])).toBeGreaterThanOrEqual(4.5)
-        expect(contrastRatio(variables['--notice-action-ink'], variables['--forest-deep'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--notice-ink'], variables['--notice-bg'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--notice-action-ink'], variables['--notice-bg'])).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--on-accent-muted'], color)).toBeGreaterThanOrEqual(4.5)
+        for (const text of ['--ink', '--muted', '--accent-text', '--danger']) {
+          for (const surface of ['--paper', '--chat-bg', '--bubble-in']) {
+            expect(contrastRatio(variables[text], variables[surface]), `${theme.name} ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+          }
+        }
         expect(contrastRatio(variables['--avatar-room-ink'], variables['--avatar-room-bg'])).toBeGreaterThanOrEqual(4.5)
         expect(contrastRatio(variables['--tool-format'], palette.surface)).toBeGreaterThanOrEqual(4.5)
         expect(contrastRatio(variables['--tool-ai'], palette.surface)).toBeGreaterThanOrEqual(4.5)
@@ -34,6 +40,25 @@ describe('themes', () => {
           expect(contrastRatio(variables[hljsToken], variables['--code-bg']), `${theme.name} ${hljsToken}`).toBeGreaterThanOrEqual(4.5)
         }
       }
+    }
+  })
+
+  it('keeps sidebar text readable over pure black and pure white glass backdrops in every theme', () => {
+    // Liquid glass sidebar: color-mix(in srgb, var(--sidebar-bg) 92%, transparent)
+    // over the window backdrop. OLED black has no glass, so its solid sidebar is checked directly.
+    for (const theme of themes) {
+      const palette = themePaletteFor(theme.id)
+      const variables = themeCssVariables(theme.id, defaultAccentForTheme(theme.id), theme.bubbleColor)
+      const surfaces = theme.id === 'oled-black'
+        ? [{ label: 'on its solid surface', effective: palette.sidebar }]
+        : ['#000000', '#ffffff'].map((backdrop) => ({ label: `over ${backdrop}`, effective: mixHex(palette.sidebar, backdrop, 0.08) }))
+      for (const { label, effective } of surfaces) {
+        expect(contrastRatio(variables['--sidebar-ink'], effective), `${theme.name} sidebar ink ${label}`).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(variables['--sidebar-muted'], effective), `${theme.name} sidebar muted ${label}`).toBeGreaterThanOrEqual(4.5)
+      }
+      // Local AI rows are tinted from the sidebar panel, so their text must read on it too.
+      expect(contrastRatio(variables['--sidebar-ink'], variables['--sidebar-panel']), `${theme.name} sidebar ink on panel`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(variables['--sidebar-muted'], variables['--sidebar-panel']), `${theme.name} sidebar muted on panel`).toBeGreaterThanOrEqual(4.5)
     }
   })
 
@@ -85,10 +110,10 @@ describe('themes', () => {
     expect(defaultAccentForTheme('vs-code').base).toBe('#0078d4')
   })
 
-  it('derives dialog scrims from the theme mode', () => {
+  it('dims the page behind a dialog more in dark themes', () => {
     for (const theme of themes) {
       const scrim = themeCssVariables(theme.id, accentPaletteFor('#236b52'), '#236b52')['--scrim']
-      expect(scrim.startsWith(theme.mode === 'dark' ? 'rgba(0, 0, 0,' : 'rgba(11, 24, 18,'), theme.name).toBe(true)
+      expect(scrim, theme.name).toBe(theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.56)' : 'rgba(0, 0, 0, 0.3)')
     }
   })
 

@@ -143,7 +143,7 @@ describe('settings storage, integrations, help, and about', () => {
 
     await user.click(within(results).getByRole('button', { name: /Show unread counts/ }))
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Appearance' }).getAttribute('aria-selected')).toBe('true'))
-    expect(await screen.findByRole('checkbox', { name: 'Show unread counts' })).toBeTruthy()
+    expect(await screen.findByRole('switch', { name: 'Show unread counts' })).toBeTruthy()
     await waitFor(() => expect(document.querySelector('.setting-toggle.is-search-hit')).toBeTruthy())
   })
 
@@ -164,7 +164,7 @@ describe('settings storage, integrations, help, and about', () => {
 
     await user.click(await screen.findByRole('tab', { name: 'Appearance' }))
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Appearance' }).getAttribute('aria-selected')).toBe('true'))
-    expect(await screen.findByRole('checkbox', { name: 'Show unread counts' })).toBeTruthy()
+    expect(await screen.findByRole('switch', { name: 'Show unread counts' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Settings search results' })).toBeNull()
   })
 
@@ -207,7 +207,7 @@ describe('settings storage, integrations, help, and about', () => {
     const best = searchSettings('unread')[0]
     await waitFor(() => expect(screen.getByRole('tab', { name: best.tab }).getAttribute('aria-selected')).toBe('true'))
     expect(screen.queryByRole('region', { name: 'Settings search results' })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: /Show unread counts/ }))
+    expect(document.activeElement).toBe(screen.getByRole('switch', { name: /Show unread counts/ }))
   })
 
   it('moves between settings search results with the arrow keys', async () => {

@@ -1,7 +1,8 @@
-import { ShieldCheck, X } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { MAX_CHAT_GOAL_LENGTH } from './aiPrompts'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import type { ImproveDraftSession } from './useImproveDraft'
 import { ErrorNotice } from './ErrorNotice'
 
@@ -23,10 +24,7 @@ export function ImproveDraftDialog({ session, spellCheck = false, onGoalChange, 
   return (
     <DialogScrim variant="modal" onDismiss={onClose}>
       <DialogSurface className="dialog-modal-card improve-draft-dialog" labelledBy="improve-draft-title" onClose={onClose}>
-        <header className="room-info-header ai-result-header">
-          <div><span className="eyebrow">{t('workspace.improveDraft.eyebrow')}</span><h2 id="improve-draft-title">{t('workspace.improveDraft.title')}</h2></div>
-          <button className="icon-button" type="button" aria-label={t('workspace.improveDraft.close')} title={t('workspace.improveDraft.close')} onClick={onClose}><X size={16} /></button>
-        </header>
+        <DialogHeader titleID="improve-draft-title" eyebrow={t('workspace.improveDraft.eyebrow')} title={t('workspace.improveDraft.title')} onClose={onClose} closeLabel={t('workspace.improveDraft.close')} className="ai-result-header" />
         <div className="ai-result-content improve-draft-content" aria-live="polite" aria-busy={busy}>
           <section className="improve-draft-section">
             <span className="eyebrow">{t('workspace.improveDraft.yourDraft')}</span>

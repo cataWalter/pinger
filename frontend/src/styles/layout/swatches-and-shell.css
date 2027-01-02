@@ -49,7 +49,7 @@
   color: var(--ink);
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
@@ -77,89 +77,8 @@
   gap: 5px;
   flex: 0 0 auto;
   color: var(--muted);
-  font-size: 0.5625rem;
+  font-size: var(--text-2xs);
   white-space: nowrap;
-}
-
-.icon-tooltip {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-}
-
-.icon-tooltip::after {
-  position: absolute;
-  z-index: var(--z-menu);
-  bottom: calc(100% + 8px);
-  left: 50%;
-  width: max-content;
-  max-width: min(160px, calc(100vw - 16px));
-  padding: 5px 7px;
-  color: var(--paper);
-  background: var(--ink);
-  border: 1px solid var(--ink);
-  border-radius: 6px;
-  box-shadow: var(--shadow-md);
-  content: attr(data-tooltip);
-  font-size: 0.625rem;
-  font-weight: 500;
-  line-height: 1.2;
-  text-align: center;
-  white-space: normal;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate(-50%, 4px);
-  transition: opacity var(--motion-fast) ease, transform var(--motion-fast) ease, visibility var(--motion-fast) ease;
-}
-
-.icon-tooltip:hover::after, .icon-tooltip:focus-within::after {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
-}
-
-.search-submit {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  color: var(--on-accent);
-  background: var(--forest);
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.search-submit:disabled {
-  color: var(--faint);
-  background: var(--surface-hover);
-  cursor: not-allowed;
-}
-
-.load-older:hover:not(:disabled) {
-  color: var(--accent-text);
-  background: var(--surface-hover);
-}
-
-.load-older:disabled {
-  cursor: progress;
-}
-
-.load-older .loading-mark {
-  width: 13px;
-  height: 13px;
-}
-
-.loading-mark {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  animation: spin 800ms linear infinite;
-  border-color: var(--line);
-  border-top-color: var(--accent-text);
 }
 
 .markdown-code-toolbar {
@@ -172,7 +91,7 @@
   color: var(--code-muted);
   background: var(--code-toolbar-bg);
   border-bottom: 1px solid var(--code-border);
-  font-size: 0.5625rem;
+  font-size: var(--text-2xs);
   font-weight: 600;
 }
 
@@ -182,8 +101,8 @@
   padding: 10px;
   color: var(--code-ink);
   background: var(--code-bg);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.625rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   line-height: 1.55;
 }
 
@@ -237,19 +156,6 @@
   color: var(--accent-text);
 }
 
-.file-card {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: min(100%, 420px);
-  min-height: 54px;
-  padding: 7px 9px;
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 6px;
-}
-
 .file-card-icon {
   display: grid;
   place-items: center;
@@ -257,7 +163,7 @@
   aspect-ratio: 1;
   color: var(--accent-text);
   background: var(--surface-hover);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .file-card-copy {
@@ -267,13 +173,15 @@
   flex: 1;
 }
 
-.file-card .icon-button {
-  flex: 0 0 30px;
-}
-
 .media-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.load-older:hover:not(:disabled) { color: var(--accent-text); background: var(--surface-hover); }
+.load-older:disabled { cursor: progress; }
+.load-older .loading-mark { width: 13px; height: 13px; }
+.file-card { display: flex; align-items: center; gap: 9px; width: min(100%, 420px); min-height: 54px; padding: 7px 9px; color: var(--ink); background: var(--paper); border: var(--bd-line); border-radius: 6px; }

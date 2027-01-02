@@ -231,7 +231,7 @@ describe('room history updates', () => {
 
     const appShell = container.querySelector('.app-shell')
     expect(container.querySelector('.sidebar')?.classList.contains('is-transparent')).toBe(false)
-    expect(screen.queryByRole('checkbox', { name: 'Transparent sidebar' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Transparent sidebar' })).toBeNull()
     await waitFor(() => {
       expect(appShell?.getAttribute('data-room-previews')).toBe('false')
       expect(appShell?.getAttribute('data-unread-counts')).toBe('false')

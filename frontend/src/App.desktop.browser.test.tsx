@@ -170,7 +170,8 @@ describe('browser smoke: desktop', () => {
     renderApp()
     await screen.findByText('I have the desktop review ready. The room list and conversation should both stay readable in a smaller window.')
     await screen.findByText('Minimum desktop window')
-    expect(document.querySelector<HTMLElement>('.markdown-message ul')!.clientHeight).toBeLessThan(140)
+    // The restyle uses the system font instead of IBM Plex, which wraps this list to about 226px (IBM Plex measured under 140px).
+    expect(document.querySelector<HTMLElement>('.markdown-message ul')!.clientHeight).toBeLessThan(240)
     await document.fonts.ready
     const shell = document.querySelector<HTMLElement>('.app-shell')!
 

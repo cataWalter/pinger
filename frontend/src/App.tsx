@@ -8,6 +8,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { SettingsProvider } from './SettingsContext'
 import { accentCssVariables } from './accent'
 import { SYSTEM_THEME_NAME, themeCssVariables, themeModeForPreference } from './themes'
+import { rememberStartupThemeName, startupThemeName } from './startupTheme'
 import { describeError, preferenceBoolean, preferenceString } from './appShared'
 import { MAX_CACHED_AVATARS_DISK_CACHE, MAX_CACHED_AVATARS_LOW_SPEC, MAX_MISSING_AVATARS_DISK_CACHE } from './appConstants'
 import { trimAvatarCache, trimMissingAvatarCache } from './avatar'
@@ -78,33 +79,38 @@ function AppBody({ initialSnapshotPromise }: { initialSnapshotPromise?: Promise<
   }, [appZoom])
 
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth()
-  const themeMode = themeModeForPreference(preferenceString(preferences, 'appearance.theme', SYSTEM_THEME_NAME), systemPrefersDark)
-  const themeVariables = useMemo(() => themeCssVariables(themeChoice, accentPalette, safeBubbleColor), [accentPalette, safeBubbleColor, themeChoice])
-  const shellStyle = useMemo(() => ({
+  const themePreference = preferenceString(preferences, 'appearance.theme', snapshot ? SYSTEM_THEME_NAME : startupThemeName())
+  const themeMode = themeModeForPreference(themePreference, systemPrefersDark)
+  useEffect(() => {
+    if (snapshot) rememberStartupThemeName(themePreference)
+  }, [snapshot, themePreference])
+  const themeVariables = useMemo<Record<string, string>>(() => ({
     '--own-bubble': safeBubbleColor,
+    ...accentCssVariables(accentPalette),
+    ...themeCssVariables(themeChoice, accentPalette, safeBubbleColor),
+  }), [accentPalette, safeBubbleColor, themeChoice])
+  const shellStyle = useMemo(() => ({
     '--app-scale': String(appZoom / 100),
     '--sidebar-width': sidebarWidth === null ? undefined : `${sidebarWidth}px`,
-    ...accentCssVariables(accentPalette),
     ...themeVariables,
-  } as React.CSSProperties), [accentPalette, appZoom, safeBubbleColor, sidebarWidth, themeVariables])
+  } as React.CSSProperties), [appZoom, sidebarWidth, themeVariables])
 
+  // The startup, sign-in, and error screens are outside the app shell, so the page gets the theme too.
   useLayoutEffect(() => {
-    if (!snapshot?.loggedIn) return
     const root = document.documentElement
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     const prev = meta?.content ?? null
-    root.style.setProperty('--canvas', themeVariables['--canvas'])
-    root.style.colorScheme = themeMode
+    for (const [name, value] of Object.entries(themeVariables)) root.style.setProperty(name, value)
+    root.dataset.themeMode = themeMode
     if (meta) meta.content = themeVariables['--canvas']
     return () => {
-      root.style.removeProperty('--canvas')
-      root.style.colorScheme = ''
+      for (const name of Object.keys(themeVariables)) root.style.removeProperty(name)
+      delete root.dataset.themeMode
       if (meta && prev !== null) meta.content = prev
     }
-  }, [snapshot?.loggedIn, themeMode, themeVariables])
+  }, [themeMode, themeVariables])
 
   if (!snapshot) return <BootScreen error={error} />
-
 
   if (!snapshot.loggedIn) {
     return (

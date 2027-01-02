@@ -15,7 +15,6 @@ describe('accent palettes', () => {
     expect(black.base).toBe('#000000')
     expect(black.bright).toBe('#404040')
     expect(black.soft).toBe('rgba(0, 0, 0, 0.15)')
-    expect(accentPaletteFor('#ffffff').sidebarDeep).toBe('#545957')
   })
 
   it('normalizes custom hex colors to lowercase', () => {
@@ -33,6 +32,6 @@ describe('accent palettes', () => {
     const variables = accentCssVariables(accentPaletteFor('Ocean'))
     expect(variables['--accent']).toBe('#28718f')
     expect(variables['--accent-bright']).toBe('#3d91ad')
-    expect(variables['--forest-deep']).toMatch(/^#[0-9a-f]{6}$/)
+    expect(variables['--accent-soft']).toBe('rgba(40, 113, 143, 0.15)')
   })
 })

@@ -6,6 +6,7 @@ import { adjustMentionBindings, insertMention, type MentionBinding, type Mention
 import { saveSnippets, type Snippet } from './snippets'
 import { useSnippetExpander } from './useSnippetExpander'
 import { describeError } from './appShared'
+import { i18n } from './i18n'
 import { getVolatileAIDraft, updateVolatileAIDraft } from './volatileAIDrafts'
 import { deleteStoredSuggestedReplies } from './volatileSuggestedReplies'
 import type { useMessageAIActions } from './useMessageAIActions'
@@ -125,6 +126,11 @@ export function useComposerSnippets(app: ReturnType<typeof useMessageAIActions>)
 
   function acceptAIResult() {
     if (!aiPanel?.result || aiPanel.busy || editTarget || aiPanel.acceptAction.kind === 'none') return
+    // Never drop a result into a different room than the one it was requested in. The panel stays open so nothing is lost.
+    if (aiPanel.roomID && aiPanel.roomID !== selectedRoomRef.current) {
+      setError(i18n.t('workspace.errors.aiResultOtherChat'))
+      return
+    }
     if (aiPanel.acceptAction.kind === 'reply') {
       setEditTarget(null)
       setReplyTarget(aiPanel.acceptAction.target)

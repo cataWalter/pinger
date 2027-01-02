@@ -8,6 +8,7 @@ import { type Snippet } from './snippets'
 import { SETTINGS_TABS, groupSettingsByTab, localizedSettingsEntries, searchSettings, type SettingsEntry, type SettingsTab } from './settings'
 import { SettingsAdvanced, SettingsAdvancedRevealContext } from './SettingsControls'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import { SnippetSettingsModal } from './SnippetSettingsModal'
 import { GeneralSettingsTab, HistorySettingsTab } from './SettingsGeneralTab'
 import { AppearanceSettingsTab } from './SettingsAppearanceTab'
@@ -191,10 +192,7 @@ export function SettingsDialog({
         }}
       >
         <DialogSurface className="settings-dialog" labelledBy="settings-title" onClose={onClose}>
-          <header className="settings-header">
-            <div><span className="eyebrow">PINGER</span><h2 id="settings-title">{t('settings.title')}</h2></div>
-            <button className="icon-button" type="button" aria-label={t('settingsLabels.dialog.close')} title={t('settingsLabels.dialog.close')} onClick={onClose}><X size={17} aria-hidden="true" /></button>
-          </header>
+          <DialogHeader titleID="settings-title" eyebrow="PINGER" title={t('settings.title')} onClose={onClose} closeLabel={t('settingsLabels.dialog.close')} />
           <div className="settings-search">
             <Search size={15} aria-hidden="true" />
             <input

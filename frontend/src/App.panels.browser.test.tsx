@@ -18,6 +18,15 @@ vi.mock('../bindings/mychat/desktop', async () => ({
   LanguageTutorService: { Analyze: vi.fn(() => Promise.resolve({})) },
 }))
 
+// The sidebar is transparent over the app shell's material, so read the first opaque background above an element.
+function opaqueBackground(element: Element): string {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const color = getComputedStyle(node).backgroundColor
+    if (color !== 'rgba(0, 0, 0, 0)') return color
+  }
+  throw new Error('No opaque background found above the element')
+}
+
 installAppBrowserCleanup()
 
 describe('browser smoke: panels', () => {
@@ -47,8 +56,7 @@ describe('browser smoke: panels', () => {
     const composer = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Message AI' })
     expect(screen.getByText('Local model')).toBeTruthy()
     const empty = getComputedStyle(screen.getByText('No private model chats yet'))
-    const sidebar = getComputedStyle(document.querySelector('.sidebar')!)
-    expect(contrastRatio(rgbHex(empty.color), rgbHex(sidebar.backgroundColor))).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(rgbHex(empty.color), rgbHex(opaqueBackground(screen.getByText('No private model chats yet'))))).toBeGreaterThanOrEqual(4.5)
     expect(screen.getByRole('button', { name: 'Send to AI' }).getBoundingClientRect().bottom).toBeLessThanOrEqual(601)
     await user.click(screen.getByRole('button', { name: 'Explain a concept' }))
     expect(composer.value).toBe('Explain this concept simply, then give one practical example: ')
@@ -158,6 +166,48 @@ describe('browser smoke: panels', () => {
     expect(bounds.top).toBeGreaterThanOrEqual(0)
     expect(bounds.bottom).toBeLessThanOrEqual(height + 1)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1)
+    await user.click(within(panel).getByRole('button', { name: 'Close thread' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '2 replies' })).toBeNull())
+  })
+
+  it('docks the thread beside the conversation and keeps the conversation clickable', async () => {
+    const user = userEvent.setup()
+    await page.viewport(1280, 800)
+    const history = await service.History()
+    const root = { ...history.messages[0], id: '$dock-root', body: 'Docked starter', threadRootId: '' }
+    const replies = [
+      { ...root, id: '$dock-one', body: 'First docked reply', timestamp: root.timestamp + 1_000, threadRootId: root.id },
+      { ...root, id: '$dock-two', body: 'Second docked reply', timestamp: root.timestamp + 2_000, threadRootId: root.id },
+    ]
+    const dockPage = {
+      ...history,
+      messages: [root, ...replies, { ...root, id: '$dock-after', body: 'Dock conversation continues', timestamp: root.timestamp + 3_000, threadRootId: '' }],
+    }
+    service.History.mockResolvedValueOnce(dockPage).mockResolvedValueOnce(dockPage)
+    service.ThreadMessages.mockResolvedValueOnce([root, ...replies])
+    const { container } = renderApp()
+
+    await waitFor(() => expect(container.querySelector('[data-event-id="$dock-after"]')).not.toBeNull())
+    const rooms = await screen.findByRole('navigation', { name: 'Rooms' })
+    await user.click(within(rooms).getByRole('button', { name: /Browser smoke room/ }))
+    await user.click(await screen.findByRole('button', { name: 'Open thread, 2 replies' }))
+    const panel = await screen.findByRole('dialog', { name: '2 replies' })
+    await within(panel).findByText('First docked reply')
+    await settleSurfaces()
+
+    const scrim = panel.closest<HTMLElement>('.dialog-scrim--docked')
+    expect(scrim).not.toBeNull()
+    expect(scrim && getComputedStyle(scrim).pointerEvents).toBe('none')
+    const conversation = document.querySelector<HTMLElement>('.conversation')
+    if (!conversation) throw new Error('conversation missing')
+    const conversationBounds = conversation.getBoundingClientRect()
+    const panelBounds = panel.getBoundingClientRect()
+    expect(panelBounds.width).toBeCloseTo(380, 0)
+    expect(panelBounds.right).toBeLessThanOrEqual(1280 + 1)
+    expect(conversationBounds.right).toBeLessThanOrEqual(panelBounds.left + 1)
+    const hit = document.elementFromPoint(conversationBounds.left + conversationBounds.width / 2, conversationBounds.top + conversationBounds.height / 2)
+    expect(hit?.closest('.conversation')).not.toBeNull()
+
     await user.click(within(panel).getByRole('button', { name: 'Close thread' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '2 replies' })).toBeNull())
   })

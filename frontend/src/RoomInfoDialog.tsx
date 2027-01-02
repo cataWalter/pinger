@@ -1,8 +1,9 @@
 import { memo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LogOut, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { LogOut, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import type { Member, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import { MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_CHAT_AGENTS, MAX_CHAT_GOAL_LENGTH, type ChatAgentCollection, type ChatAgentProfile } from './aiPrompts'
 import type { LanguageEntry } from './aiSettings'
 import { Avatar, describeError, senderAvatarStyle } from './appShared'
@@ -94,10 +95,7 @@ export const RoomInfoDialog = memo(function RoomInfoDialog({ room, chatGoal, aiE
   return (
     <DialogScrim variant="drawer" className="room-info-scrim" onDismiss={onClose}>
       <DialogSurface className="room-info-dialog" labelledBy="room-info-title" onClose={onClose}>
-        <header className="room-info-header">
-          <div><span className="eyebrow">{t('roomInfo.eyebrow')}</span><h2 id="room-info-title">{room.name || room.id}</h2></div>
-          <button className="icon-button" type="button" aria-label={t('roomInfo.closeDetails')} onClick={onClose}><X size={16} /></button>
-        </header>
+        <DialogHeader titleID="room-info-title" eyebrow={t('roomInfo.eyebrow')} title={room.name || room.id} onClose={onClose} closeLabel={t('roomInfo.closeDetails')} />
         <div className="room-info-content">
           <div className="room-info-fact"><span>{t('roomInfo.roomId')}</span><strong>{room.id}</strong></div>
           {room.topic && <div className="room-info-fact"><span>{t('roomInfo.topic')}</span><strong>{room.topic}</strong></div>}

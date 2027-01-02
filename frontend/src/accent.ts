@@ -9,28 +9,20 @@ export interface AccentPalette {
   bright: string
   /** Translucent accent used for soft backgrounds. */
   soft: string
-  /** Deep sidebar surface tinted toward the accent. */
-  sidebarDeep: string
 }
 
 export const DEFAULT_ACCENT_NAME = 'Ocean'
 
-const sidebarShadow = '#0b120f'
 const highlightTarget = '#ffffff'
 const accentHexPattern = /^#[0-9a-fA-F]{6}$/
 
-const presetAccents = [
+export const accentPresets: AccentPalette[] = [
   { name: 'Forest', base: '#2f7653', bright: '#3f9464', soft: 'rgba(47, 118, 83, 0.15)' },
   { name: 'Ocean', base: '#28718f', bright: '#3d91ad', soft: 'rgba(40, 113, 143, 0.15)' },
   { name: 'Rose', base: '#a74761', bright: '#c45f79', soft: 'rgba(167, 71, 97, 0.15)' },
   { name: 'Gold', base: '#98702d', bright: '#b58d45', soft: 'rgba(152, 112, 45, 0.16)' },
   { name: 'Neon', base: '#c71be0', bright: '#ff38c7', soft: 'rgba(199, 27, 224, 0.16)' },
 ]
-
-export const accentPresets: AccentPalette[] = presetAccents.map((palette) => ({
-  ...palette,
-  sidebarDeep: mixHex(sidebarShadow, palette.base, 0.3),
-}))
 
 /** Whether a stored accent value is a six-digit hex color. */
 export function isAccentHex(value: string): boolean {
@@ -50,11 +42,7 @@ export function accentCssVariables(palette: AccentPalette): Record<string, strin
   return {
     '--accent': palette.base,
     '--accent-bright': palette.bright,
-    '--forest': palette.base,
-    '--forest-bright': palette.bright,
-    '--forest-deep': palette.sidebarDeep,
-    '--green': palette.base,
-    '--green-soft': palette.soft,
+    '--accent-soft': palette.soft,
   }
 }
 
@@ -64,7 +52,6 @@ function customAccentPalette(base: string): AccentPalette {
     base,
     bright: mixHex(base, highlightTarget, 0.25),
     soft: rgba(base, 0.15),
-    sidebarDeep: mixHex(sidebarShadow, base, 0.3),
   }
 }
 

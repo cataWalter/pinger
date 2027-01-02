@@ -72,7 +72,7 @@ export function useAIRequests(app: ReturnType<typeof useMessageReactions>) {
     const requestID = newAIRequestID()
     const tuning = resolveAIFeatureTuning(preferencesRef.current, featureID)
     activeAIRequestRef.current = requestID
-    setAIPanel({ title, busy: true, result: '', error: '', acceptAction, featureID, requestID, sourceScope, conversation: request, followUp: '', stopped: false })
+    setAIPanel({ roomID: selectedRoomID, title, busy: true, result: '', error: '', acceptAction, featureID, requestID, sourceScope, conversation: request, followUp: '', stopped: false })
     const unregister = registerAIStream(requestID, (chunk) => {
       setAIPanel((current) => current?.requestID === requestID
         ? { ...current, result: (chunk.reset ? '' : current.result) + chunk.text }

@@ -7,6 +7,7 @@ import { DISK_CACHE_VIRTUAL_TIMELINE_THRESHOLD, LOW_SPEC_VIRTUAL_TIMELINE_THRESH
 import { messageRenderKey, timelineMessageID, appendedTimelineMessageIDs, timelineFirstItemIndex } from './messages'
 import { createTimelineTimeFormatter } from './format'
 import { DISK_CACHE_PREFERENCE, LOW_SPEC_PREFERENCE, preferenceBoolean } from './preferences'
+import { refreshMediaVisibility } from './avatar'
 import { preferredScrollBehavior } from './dom'
 import { type ThemeMode } from './themes'
 import { TimelineMessageRow } from './TimelineMessageRow'
@@ -249,6 +250,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
         settlingBottomRef.current = true
         if (anchor.firstIndex > previous) {
           scrollParent.scrollTop = scrollParent.scrollHeight
+          refreshMediaVisibility(scrollParent)
           if (pinnedScrollTopRef) pinnedScrollTopRef.current = scrollParent.scrollTop
         } else if (virtualRef.current) {
           virtualRef.current.scrollToIndex({ index: 'LAST', align: 'end', behavior: 'auto' })
@@ -268,6 +270,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
         const delta = row.getBoundingClientRect().top - scrollParent.getBoundingClientRect().top - snapshot.offset
         if (Math.abs(delta) > 0.5) {
           scrollParent.scrollTop += delta
+          refreshMediaVisibility(scrollParent)
           settledFrames = 0
         } else {
           settledFrames += 1
@@ -425,6 +428,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
         if (gap > 1) {
           scrollParent.scrollTop = scrollParent.scrollHeight
           if (pinnedScrollTopRef) pinnedScrollTopRef.current = scrollParent.scrollTop
+          refreshMediaVisibility(scrollParent)
         } else if (pinnedScrollTopRef && scrollParent.scrollTop > 0) {
           pinnedScrollTopRef.current = scrollParent.scrollTop
         }
@@ -445,6 +449,7 @@ export const TimelineMessageList = memo(function TimelineMessageList({
       if (gap > 1) {
         scrollParent.scrollTop = scrollParent.scrollHeight
         if (pinnedScrollTopRef) pinnedScrollTopRef.current = scrollParent.scrollTop
+        refreshMediaVisibility(scrollParent)
       } else if (pinnedScrollTopRef && scrollParent.scrollTop > 0) {
         pinnedScrollTopRef.current = scrollParent.scrollTop
       }

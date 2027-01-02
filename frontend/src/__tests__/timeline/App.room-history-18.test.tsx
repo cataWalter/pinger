@@ -391,4 +391,56 @@ describe('room history updates', () => {
       timeline.remove()
     }
   })
+
+  it('re-checks media visibility on the next animation frame when initial measurement is offscreen', async () => {
+    stubImageIntersectionObserver()
+    const timeline = document.createElement('div')
+    timeline.className = 'timeline'
+    const target = document.createElement('div')
+    timeline.append(target)
+    document.body.append(timeline)
+
+    let settled = false
+    const rect = (top: number, height: number): DOMRect => ({
+      x: 0, y: top, width: 320, height, top, left: 0, right: 320, bottom: top + height, toJSON: () => ({}),
+    })
+    vi.spyOn(timeline, 'getBoundingClientRect').mockImplementation(() => rect(0, 800))
+    vi.spyOn(target, 'getBoundingClientRect').mockImplementation(() => rect(settled ? 400 : 3200, 200))
+
+    const changes: boolean[] = []
+    const stop = observeMediaVisibility(target, (near) => changes.push(near))
+    try {
+      expect(changes).toEqual([])
+      settled = true
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      expect(changes).toEqual([true])
+    } finally {
+      stop()
+      timeline.remove()
+    }
+  })
+
+  it('keeps an image visible when the user clicks Preview image before visibility settles', async () => {
+    const imageMessage = { ...message('$manual-preview', 'Attachment', 300), mediaUri: 'mxc://example.org/manual-preview', mediaMime: 'image/png', mediaSize: 48200 }
+    const intersection = stubImageIntersectionObserver()
+
+    const { container } = render(
+      <div className="timeline">
+        <MessageMedia roomID={room.id} message={imageMessage} aiEnabled={false} canUseDraft={false} onUseDraft={() => { }} />
+      </div>,
+    )
+    const attachment = container.querySelector('.message-attachment')!
+    const placeholder = await screen.findByRole('button', { name: /Preview image/ })
+    await userEvent.click(placeholder)
+
+    await waitFor(() => {
+      const preview = container.querySelector<HTMLImageElement>('.media-preview')
+      expect(preview?.getAttribute('src')).toBe(`/media/matrix/${encodeURIComponent(room.id)}/${encodeURIComponent('$manual-preview')}?size=preview`)
+    })
+
+    // Once the observer reports in-view and later out-of-view, normal unloading resumes.
+    await intersection.setIntersecting(attachment, true)
+    await intersection.setIntersecting(attachment, false)
+    await waitFor(() => expect(container.querySelector('.media-preview')).toBeNull())
+  })
 })

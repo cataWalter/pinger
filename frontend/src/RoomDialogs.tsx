@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpRight, RotateCcw, Search, X } from 'lucide-react'
+import { ArrowUpRight, RotateCcw, Search } from 'lucide-react'
 import type { Message, Room } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import { MediaViewerDialog, mediaFilename } from './MediaViewerDialog'
 import { adjacentMediaIndex, type MediaNavigation } from './mediaViewer'
 import { roomTranscriptionLanguage } from './aiLanguages'
@@ -81,10 +82,7 @@ export function ForwardMessageDialog({ message, destinations, targetRoomID, busy
   return (
     <DialogScrim variant="modal" onDismiss={onClose}>
       <DialogSurface className="dialog-modal-card forward-message-dialog" labelledBy="forward-message-title" onClose={onClose}>
-        <header className="room-info-header">
-          <div><span className="eyebrow">{t('workspace.dialogs.forwardEyebrow')}</span><h2 id="forward-message-title">{t('workspace.dialogs.forwardTitle')}</h2></div>
-          <button className="icon-button" type="button" aria-label={t('workspace.dialogs.closeForward')} title={t('workspace.dialogs.closeForward')} onClick={onClose}><X size={16} /></button>
-        </header>
+        <DialogHeader titleID="forward-message-title" eyebrow={t('workspace.dialogs.forwardEyebrow')} title={t('workspace.dialogs.forwardTitle')} onClose={onClose} closeLabel={t('workspace.dialogs.closeForward')} />
         <div className="room-info-content forward-message-content">
           <div className="forward-message-preview">{previewText}</div>
           <div className="forward-message-destination">
@@ -194,10 +192,7 @@ export function MediaGalleryDialog({ roomID, roomName, items, filter, loading, s
     <>
     <DialogScrim variant="modal" className="media-gallery-scrim" onDismiss={onClose}>
       <DialogSurface className="media-gallery-dialog" labelledBy="media-gallery-title" onClose={onClose}>
-        <header className="room-info-header media-gallery-header">
-          <div><span className="eyebrow">{t('workspace.dialogs.mediaEyebrow')}</span><h2 id="media-gallery-title">{t('workspace.dialogs.mediaTitle', { room: roomName })}</h2></div>
-          <button className="icon-button" type="button" aria-label={t('workspace.dialogs.closeMedia')} title={t('workspace.dialogs.closeMedia')} onClick={onClose}><X size={16} /></button>
-        </header>
+        <DialogHeader titleID="media-gallery-title" eyebrow={t('workspace.dialogs.mediaEyebrow')} title={t('workspace.dialogs.mediaTitle', { room: roomName })} onClose={onClose} closeLabel={t('workspace.dialogs.closeMedia')} />
         <div className="media-gallery-toolbar">
           <div className="media-gallery-filters" role="group" aria-label={t('workspace.dialogs.filterMedia')}>
             {MEDIA_GALLERY_FILTERS.map((option) => (

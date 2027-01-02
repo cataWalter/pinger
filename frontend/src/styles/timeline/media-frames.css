@@ -4,8 +4,8 @@
   color: var(--media-ink-strong);
   background: rgba(12, 18, 15, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  font-size: 0.625rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -22,8 +22,8 @@
   color: #f1f6f3;
   background: rgba(12, 18, 15, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  font-size: 0.5625rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
   backdrop-filter: blur(10px);
 }
 
@@ -31,20 +31,11 @@
   color: var(--media-ink-strong);
 }
 
-.audio-attachment {
-  gap: 8px;
-  padding: 9px 10px;
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 8px;
-}
-
 .audio-attachment-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -56,7 +47,7 @@
 
 .audio-download-status {
   color: var(--accent-text);
-  font-size: 0.5625rem;
+  font-size: var(--text-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -68,39 +59,20 @@
 }
 
 .audio-transcribe-button, .audio-transcript-draft {
-  display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 28px;
-  padding: 0 8px;
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 0.625rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.audio-transcribe-button:disabled, .audio-transcript-draft:disabled {
-  opacity: .55;
-  cursor: not-allowed;
 }
 
 .audio-transcription-controls small {
   flex: 1 1 170px;
   color: var(--muted);
-  font-size: 0.5625rem;
+  font-size: var(--text-2xs);
   line-height: 1.35;
 }
 
 .audio-transcription-status {
   margin: 0;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
 }
 
 .audio-transcript {
@@ -121,22 +93,13 @@
 }
 
 .audio-transcript-header strong {
-  font-size: 0.6875rem;
-}
-
-.audio-transcript-copy {
-  width: 28px;
-  height: 28px;
-}
-
-.audio-transcript-draft {
-  min-height: 28px;
+  font-size: var(--text-2xs);
 }
 
 .audio-transcript p {
   margin: 0;
   color: var(--ink);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -183,7 +146,7 @@
 
 .audio-time {
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -194,60 +157,21 @@
 
 .message-error, .message-pending {
   display: block;
-  margin-top: 4px;
-  color: var(--warning);
-  font-size: 0.625rem;
+  margin-top: var(--space-1);
+  color: var(--danger);
+  font-size: var(--text-2xs);
 }
 
 .message-pending {
   color: var(--muted);
 }
 
-.message-reactions, .reaction-picker {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.message-reactions {
-  margin-top: 5px;
-}
-
-.reaction-chip, .reaction-picker button {
-  min-height: 25px;
-  padding: 2px 7px;
-  border: var(--bd-line);
-  font-size: 0.6875rem;
-  cursor: pointer;
-}
-
-.reaction-picker button {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  font-size: 1rem;
-}
-
-.triage-toast span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.triage-toast button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--accent-bright) 18%, transparent);
-  border-radius: 4px;
-  font-size: 0.625rem;
-  cursor: pointer;
-}
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.audio-attachment { gap: var(--space-2); padding: 9px 10px; color: var(--ink); background: var(--paper); border: var(--bd-line); border-radius: 8px; }
+.audio-transcribe-button:disabled, .audio-transcript-draft:disabled { opacity: .55; cursor: not-allowed; }
+.message-reactions, .reaction-picker { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
+.message-reactions { margin-top: 5px; }
+.reaction-chip, .reaction-picker button { min-height: 25px; padding: 2px 7px; border: var(--bd-line); font-size: 0.6875rem; cursor: pointer; }
+.reaction-picker button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; font-size: 1rem; }
+.triage-toast span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.triage-toast button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--accent-bright) 18%, transparent); border-radius: 4px; font-size: var(--text-2xs); cursor: pointer; }

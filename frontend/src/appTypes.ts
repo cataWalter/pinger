@@ -53,6 +53,8 @@ export type MessageMenuItem = { key: string; label: string; ariaLabel: string; i
 export type AIAcceptAction = { kind: 'none' } | { kind: 'draft' | 'rewrite' } | { kind: 'reply'; target: Message }
 
 export type AIPanel = {
+  /** Room the request was made in; accepting is rejected if the user has moved on. */
+  roomID: string
   title: string
   busy: boolean
   result: string

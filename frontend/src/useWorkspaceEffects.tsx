@@ -8,7 +8,7 @@ import type { useNotificationDelivery } from './useNotificationDelivery'
 import { sameVerificationState, base64ToBytes } from './appHelpers'
 
 export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelivery>, initialSnapshotPromise?: Promise<Snapshot>) {
-  const { historyRoomIDRef, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setHistoryRevision, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSettingsOpen, setSettingsTab, setSnapshot, setTypingUsers, stageDroppedFilesRef } = app
+  const { historyRoomIDRef, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setHistoryRevision, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSettingsOpen, setSettingsTab, setSnapshot, setTypingUsers, stageDroppedFilesRef, threadDropRef } = app
 
   useEffect(() => {
     let active = true
@@ -164,11 +164,14 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
     const unsubscribeFilesDropped = Events.On('matrix:files-dropped', (event: { data: unknown }) => {
       const dropped = (event.data as { files?: Array<{ token?: string; name: string; type: string; size?: number; previewUrl?: string; data?: string }> } | undefined)?.files ?? []
       if (active && dropped.length > 0) {
-        stageDroppedFilesRef.current(dropped.map((item) => (
+        const files = dropped.map((item) => (
           item.token
             ? item
             : new File([base64ToBytes(item.data ?? '')], item.name, { type: item.type })
-        )))
+        ))
+        // A mounted thread panel owns drops so files do not also land in the main composer.
+        if (threadDropRef?.current) threadDropRef.current(files)
+        else stageDroppedFilesRef.current(files)
       }
     })
     const snapshotPromise = initialSnapshotPromise ?? AppService.Snapshot()
@@ -195,6 +198,6 @@ export function useWorkspaceEffects(app: ReturnType<typeof useNotificationDelive
       unsubscribeNotificationOpenRoom()
       unsubscribeFilesDropped()
     }
-  }, [historyRoomIDRef, initialSnapshotPromise, setHistoryRevision, setSettingsOpen, setSettingsTab, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSnapshot, setTypingUsers, stageDroppedFilesRef])
+  }, [historyRoomIDRef, initialSnapshotPromise, setHistoryRevision, setSettingsOpen, setSettingsTab, matrixUpdateHandlerRef, matrixUpdateHandlersRef, menuActionRef, messagesRef, preferencesRef, roomsRef, selectedRoomRef, setError, setPreferenceRef, setSearchOpen, setSelectedRoomID, setSnapshot, setTypingUsers, stageDroppedFilesRef, threadDropRef])
   return { ...app }
 }

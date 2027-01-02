@@ -8,7 +8,9 @@ import { announce } from './announcer'
 import { RedactDialog } from './appLazyDialogs'
 import { ContextMenu } from './ContextMenu'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import { Avatar, describeError, displayMessageBody, formatBytes, isOwnMessage, maxAttachmentBytes, preferenceBoolean, preferenceString, requestLocalAsset, senderAvatarStyle, type PreferenceValues } from './appShared'
+import { refreshMediaVisibility } from './avatar'
 import { activeLocale } from './i18n'
 import { adjustMentionBindings, filterMentionSuggestions, insertMention, mentionQueryAt, prepareMentionSend, type MentionBinding, type MentionQuery, type MentionSuggestion } from './mentions'
 import { filterViewerMediaItems, hasGalleryMedia, mediaGalleryMessageKey } from './mediaGallery'
@@ -28,7 +30,19 @@ type ThreadStagedAttachment = {
   error?: string
 }
 
-export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUserID, preferences, members = [], membersLoading = false, isDirectRoom = false, roomDrafts, canForward = false, onForwardMessage, onClose }: {
+type StagedDrop = { token: string; name: string; type: string }
+
+// Native drops arrive as staged tokens; read each one into a File so it is sent like any other thread attachment.
+async function readStagedDrop(entry: StagedDrop): Promise<File> {
+  const path = `/media/ipc/staged/${encodeURIComponent(entry.token)}`
+  const response = await fetch(path)
+  if (!response.ok) throw new Error(`staged drop ${entry.name} unavailable: ${response.status}`)
+  const file = new File([await response.blob()], entry.name, { type: entry.type })
+  void fetch(path, { method: 'DELETE' }).catch(() => undefined)
+  return file
+}
+
+export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUserID, preferences, members = [], membersLoading = false, isDirectRoom = false, roomDrafts, canForward = false, onForwardMessage, onClose, docked = false, dropHandlerRef }: {
   roomID: string
   rootID: string
   rootMessage?: Message
@@ -42,6 +56,9 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
   canForward?: boolean
   onForwardMessage?: (message: Message) => void
   onClose: () => void
+  docked?: boolean
+  /** Global (Go WindowFilesDropped) drops delegate here while the thread is open. */
+  dropHandlerRef?: { current: ((files: (File | { token?: string; name: string; type: string; size?: number; previewUrl?: string; data?: string })[]) => void) | null }
 }) {
   const { t } = useTranslation()
   const threadDraftKey = `thread:${roomID}:${rootID}`
@@ -71,6 +88,24 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
   const pendingMentionCaretRef = useRef<{ text: string; caret: number } | null>(null)
   const stickToBottomRef = useRef(true)
   const pinnedScrollTopRef = useRef<number | null>(null)
+  // Register while mounted so global drops (Go WindowFilesDropped) land in the
+  // thread composer instead of the main room composer.
+  useEffect(() => {
+    if (!dropHandlerRef) return
+    dropHandlerRef.current = (entries) => {
+      stageThreadFiles(entries.filter((entry): entry is File => entry instanceof File))
+      const tokens = entries.filter((entry): entry is StagedDrop => !(entry instanceof File) && typeof entry.token === 'string' && entry.token !== '')
+      if (tokens.length === 0) return
+      void Promise.allSettled(tokens.map((entry) => readStagedDrop(entry))).then((results) => {
+        stageThreadFiles(results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : [])))
+        const failed = results.flatMap((result, index) => (result.status === 'rejected' ? [tokens[index].name] : []))
+        if (failed.length > 0) setSendError(t('errors.droppedFileUnavailable', { name: failed.join(', ') }))
+      })
+    }
+    return () => { if (dropHandlerRef.current) dropHandlerRef.current = null }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- stageThreadFiles closes over current staged state; re-registering it is cheap.
+  }, [dropHandlerRef, roomID, rootID])
+
   const ctrlEnterToSend = preferenceBoolean(preferences, 'composer.ctrl_enter')
   const spellCheckEnabled = preferenceBoolean(preferences, 'composer.spellcheck')
   const systemPrefersDark = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -148,6 +183,7 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
     if (list && stickToBottomRef.current) {
       list.scrollTop = list.scrollHeight
       pinnedScrollTopRef.current = list.scrollTop
+      refreshMediaVisibility(list)
     }
   }, [replyCount])
 
@@ -158,6 +194,7 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
       if (stickToBottomRef.current) {
         list.scrollTop = list.scrollHeight
         pinnedScrollTopRef.current = list.scrollTop
+        refreshMediaVisibility(list)
       }
     })
   }, [replyCount])
@@ -463,12 +500,9 @@ export function ThreadPanel({ roomID, rootID, rootMessage, revision, currentUser
 
   return (
     <>
-    <DialogScrim variant="drawer" className="room-info-scrim" onDismiss={onClose}>
-      <DialogSurface className="room-info-dialog thread-panel" labelledBy="thread-title" onClose={onClose} onDragOver={handleDragOver} onDrop={handleDrop}>
-        <header className="room-info-header">
-          <div><span className="eyebrow">{t('thread.eyebrow')}</span><h2 id="thread-title">{t('thread.replyCount', { count: replyCount })}</h2></div>
-          <button className="icon-button" type="button" aria-label={t('thread.close')} title={t('thread.close')} onClick={onClose}><X size={16} /></button>
-        </header>
+    <DialogScrim variant={docked ? 'docked' : 'drawer'} className={docked ? undefined : 'room-info-scrim'} onDismiss={docked ? undefined : onClose}>
+      <DialogSurface className={`room-info-dialog thread-panel${docked ? ' dock-panel' : ''}`} labelledBy="thread-title" onClose={onClose} onDragOver={handleDragOver} onDrop={handleDrop}>
+        <DialogHeader titleID="thread-title" eyebrow={t('thread.eyebrow')} title={t('thread.replyCount', { count: replyCount })} onClose={onClose} closeLabel={t('thread.close')} />
         <div className="thread-panel-messages" ref={listRef} role="log" aria-label={t('thread.messages')} aria-busy={messages === null && !loadError} onScroll={(event) => {
           const element = event.currentTarget
           syncPinnedScroll(element, stickToBottomRef, pinnedScrollTopRef, element.scrollHeight - element.scrollTop - element.clientHeight <= 48)

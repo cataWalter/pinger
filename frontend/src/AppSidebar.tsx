@@ -219,7 +219,7 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
         <div className="connection-banner" role="status">{t('sidebar.syncing')}</div>
       )}
       <>
-        <div className={`room-search-row${search ? ' has-query' : ''}`}>
+        <div className="room-search-row">
           <label className="room-search" title={t('sidebar.findRoom')}>
             <Search size={14} aria-hidden="true" />
             <input
@@ -239,6 +239,9 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
             />
             {search && <button type="button" aria-label={t('sidebar.clearRoomSearch')} title={t('sidebar.clearRoomSearch')} onClick={() => { setSearch(''); roomSearchInputRef.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
           </label>
+          <button className="icon-button" type="button" aria-label={t('common.settings')} title={t('common.settings')} onClick={() => setSettingsOpen(true)}>
+            <Settings size={18} />
+          </button>
           <div className="room-filters" role="group" aria-label={t('sidebar.filterRooms')}>
             {roomFilterOrder.map((id, index) => (
               <span
@@ -273,9 +276,6 @@ export const AppSidebar = memo(function AppSidebar({ sidebarWidth, onSidebarWidt
               </span>
             ))}
           </div>
-          <button className="sidebar-icon" type="button" aria-label={t('common.settings')} title={t('common.settings')} onClick={() => setSettingsOpen(true)}>
-            <Settings size={14} />
-          </button>
         </div>
         {menuFilter === 'all' && <InviteList invites={snapshot.invites ?? []} busyRoomID={inviteBusyRoomID} onAccept={(invite) => void acceptInvite(invite)} onDecline={(invite) => void declineInvite(invite)} />}
         {roomScope === 'local-ai' && (

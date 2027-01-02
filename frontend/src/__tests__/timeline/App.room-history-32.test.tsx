@@ -190,7 +190,7 @@ describe('room history updates', () => {
     await user.click(await screen.findByRole('button', { name: 'Settings' }))
     await user.click(await screen.findByRole('tab', { name: 'Notifications' }))
 
-    const notifyWhileFocused = await screen.findByRole('checkbox', { name: 'Notify while Pinger is focused' }) as HTMLInputElement
+    const notifyWhileFocused = await screen.findByRole('switch', { name: 'Notify while Pinger is focused' }) as HTMLInputElement
     expect(notifyWhileFocused.checked).toBe(false)
     await user.click(notifyWhileFocused)
 
@@ -208,7 +208,7 @@ describe('room history updates', () => {
     await user.click(await screen.findByRole('button', { name: 'Settings' }))
     await user.click(await screen.findByRole('tab', { name: 'Notifications' }))
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Enable notifications' }))
+    await user.click(await screen.findByRole('switch', { name: 'Enable notifications' }))
 
     await waitFor(() => expect(harness.service.RequestNotificationPermission).toHaveBeenCalledTimes(1))
     expect(harness.service.SetBooleanPreference).toHaveBeenCalledWith('notifications.enabled', true)

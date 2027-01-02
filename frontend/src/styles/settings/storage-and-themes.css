@@ -1,24 +1,13 @@
-.ai-settings-form input, .ai-settings-form select {
-  min-height: 30px;
-  padding: 0 8px;
-  color: inherit;
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 0.6875rem;
-}
-
 .ai-settings-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .storage-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .storage-table th, .storage-table td {
@@ -30,7 +19,7 @@
 
 .storage-table thead th {
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
   font-weight: 600;
 }
 
@@ -42,25 +31,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .storage-cleanup label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--muted);
-  font-size: 0.625rem;
-}
-
-.storage-cleanup select {
-  min-height: 30px;
-  padding: 0 8px;
-  color: inherit;
-  background: transparent;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .theme-previews {
@@ -78,7 +56,7 @@
   text-align: left;
   background: transparent;
   border: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--muted);
   cursor: pointer;
 }
@@ -97,7 +75,7 @@
   height: 62px;
   width: 100%;
   border: 1px solid var(--control-border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--p-bg);
   box-shadow: var(--shadow-xs);
@@ -128,7 +106,7 @@
   position: absolute;
   inset: 7px 5px auto;
   height: 8px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--p-ac) 32%, transparent);
   box-shadow: inset 2px 0 0 var(--p-ac), 0 12px 0 color-mix(in srgb, var(--p-si) 16%, transparent), 0 24px 0 color-mix(in srgb, var(--p-si) 12%, transparent);
 }
@@ -149,7 +127,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   padding: 15px 7px 5px;
   background: linear-gradient(to bottom, var(--p-sf) 0 11px, var(--p-bd) 11px 12px, transparent 12px);
@@ -158,7 +136,7 @@
 .theme-preview-conversation::before, .theme-preview-conversation::after {
   content: '';
   height: 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .theme-preview-conversation::before {
@@ -181,7 +159,7 @@
   margin-top: auto;
   background: var(--p-sf);
   border: 1px solid var(--p-bd);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 .theme-preview-composer::after {
@@ -199,13 +177,13 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px;
+  gap: var(--space-1);
   width: 100%;
 }
 
 .theme-preview-mode {
-  color: var(--faint);
-  font-size: 0.625rem;
+  color: var(--muted);
+  font-size: var(--text-2xs);
   font-weight: 500;
   text-transform: capitalize;
 }
@@ -226,12 +204,12 @@
 }
 
 .settings-group + .settings-group {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .settings-group-title, .recent-export-options legend {
   margin: 4px 0;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -254,11 +232,11 @@
 
 .settings-scrim {
   position: fixed;
-  z-index: 20;
+  z-index: var(--z-panel);
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--space-6);
   background: var(--scrim);
   animation: screen-enter var(--motion-fast) ease-out both;
 }
@@ -272,42 +250,33 @@
   color: var(--ink);
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 8px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
   animation: dialog-enter var(--motion-surface) var(--ease-out) both;
 }
 
-.settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+/* The settings header is the shared dialog header without its own border; tabs and search sit under it. */
+.settings-dialog > .dialog-header {
+  min-height: 0;
   padding: 16px 22px 0;
+  border-bottom: 0;
   background: var(--paper);
 }
 
-.settings-header h2 {
+.settings-dialog > .dialog-header h2 {
   margin: 2px 0 0;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.375rem;
-  font-weight: 600;
+  font-size: var(--text-2xl);
 }
 
 .settings-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
   margin: 12px 22px 0;
-  padding: 0 8px 0 12px;
-  color: var(--muted);
-  background: var(--canvas-warm);
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
 }
 
 .settings-search.shortcut-search {
   height: 36px;
   margin: 8px 0 0;
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.ai-settings-form input, .ai-settings-form select { min-height: 30px; padding: 0 8px; color: inherit; background: var(--paper); border: var(--bd-line); border-radius: 4px; font: inherit; font-size: 0.6875rem; }
+.storage-cleanup select { min-height: 30px; padding: 0 8px; color: inherit; background: transparent; border: 1px solid var(--control-border); border-radius: 4px; font: inherit; font-size: 0.6875rem; }

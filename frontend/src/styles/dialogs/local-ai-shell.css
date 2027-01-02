@@ -4,11 +4,6 @@
   gap: 6px;
 }
 
-.local-ai-toolbar-actions .icon-button {
-  width: 32px;
-  height: 32px;
-}
-
 .local-ai-transcript {
   display: flex;
   flex: 1;
@@ -23,7 +18,7 @@
   flex: 1 0 auto;
   flex-direction: column;
   align-items: stretch;
-  gap: 20px;
+  gap: var(--space-5);
   width: 100%;
   max-width: 820px;
   margin: 0 auto;
@@ -47,11 +42,11 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 12%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
 
 .local-ai-empty :is(h3, p) {
@@ -60,8 +55,7 @@
 
 .local-ai-empty-title {
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 3.5vw, 1.75rem);
+  font-size: var(--text-2xl);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -69,7 +63,7 @@
 .local-ai-empty-hint {
   max-width: 40ch;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -77,11 +71,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
   max-width: 100%;
   color: var(--ink);
-  font-size: 0.90625rem;
+  font-size: var(--text-lg);
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
@@ -141,7 +135,7 @@
 
 .local-ai-message .markdown-message :is(ul, ol) {
   margin: 6px 0 12px;
-  padding-left: 20px;
+  padding-left: var(--space-5);
 }
 
 .local-ai-message .markdown-message li {
@@ -153,7 +147,7 @@
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 8%, var(--paper));
   border: var(--bd-line);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   font-size: 0.84em;
 }
 
@@ -162,7 +156,7 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.01em;
 }
@@ -175,7 +169,7 @@
   color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 14%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
 }
 
 .local-ai-streaming-pill {
@@ -186,8 +180,8 @@
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 6%, var(--paper));
   border: var(--bd-line);
-  border-radius: 999px;
-  font-size: 0.6875rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
   font-weight: 500;
 }
 
@@ -207,13 +201,6 @@
 
 .local-ai-retry {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 9px;
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
 }
 
 .local-ai-chat[hidden] {
@@ -228,38 +215,30 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .local-ai-agent-picker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
   margin-right: auto;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .local-ai-agent-picker select {
   max-width: 220px;
-  min-height: 32px;
-  padding: 0 8px;
-  color: inherit;
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.75rem;
-}
-
-.local-ai-agent-picker select:disabled {
-  opacity: 0.6;
 }
 
 .local-ai-status, .local-ai-notice {
   margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.8125rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.local-ai-toolbar-actions .icon-button { width: 32px; height: 32px; }
+.local-ai-agent-picker select:disabled { opacity: 0.6; }

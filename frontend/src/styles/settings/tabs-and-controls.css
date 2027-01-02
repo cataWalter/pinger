@@ -12,19 +12,6 @@
 
 .settings-search input {
   flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  outline: none;
-  font-size: 0.9375rem;
-}
-
-.settings-search input::placeholder {
-  color: var(--muted);
-  opacity: 1;
 }
 
 .settings-search-key {
@@ -36,30 +23,19 @@
   padding: 0 6px;
   color: var(--muted);
   font-family: inherit;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   background: var(--paper);
   border: 1px solid var(--control-border);
   border-bottom-width: 2px;
-  border-radius: 5px;
-}
-
-.settings-search input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.settings-search .icon-button {
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  border-radius: var(--radius-sm);
 }
 
 .settings-tabs {
   display: flex;
   gap: 2px;
   overflow-x: auto;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   padding: 0 22px;
   border-bottom: var(--bd-line);
   scrollbar-width: thin;
@@ -76,7 +52,7 @@
   color: var(--muted);
   background: transparent;
   border: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -95,7 +71,7 @@
 .settings-tabs button:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 
 .settings-tabs button.is-active {
@@ -110,7 +86,7 @@
   inset: auto 10px 0;
   height: 2px;
   background: var(--accent-text);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .settings-tab-count {
@@ -120,8 +96,8 @@
   padding: 0 5px;
   color: var(--accent-text);
   background: color-mix(in srgb, var(--accent-text) 14%, transparent);
-  border-radius: 999px;
-  font-size: 0.625rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
   line-height: 16px;
   text-align: center;
   vertical-align: 1px;
@@ -147,25 +123,24 @@
 
 .settings-section {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   padding: 18px 20px 16px;
   color: var(--ink);
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .settings-section h3 {
   margin: 0 0 4px;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.125rem;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
 .settings-dialog .settings-note {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
@@ -202,31 +177,31 @@
 .settings-advanced>summary:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 
 .settings-advanced>summary>span {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .settings-advanced>summary>small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
 .settings-advanced-body {
   display: grid;
   gap: 14px;
-  padding-top: 8px;
+  padding-top: var(--space-2);
 }
 
 .settings-content>.settings-advanced {
   padding: 0 20px;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .settings-content>.settings-advanced>summary {
@@ -236,3 +211,7 @@
 .settings-content>.settings-advanced>.settings-advanced-body {
   padding: 4px 0 16px;
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.settings-search input::placeholder { color: var(--muted); opacity: 1; }
+.settings-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

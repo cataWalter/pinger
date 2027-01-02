@@ -123,7 +123,7 @@ export function PreferenceToggle({ label, checked, onChange }: { label: string; 
   return (
     <label className="setting-toggle">
       <span>{label}</span>
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} />
     </label>
   )
 }

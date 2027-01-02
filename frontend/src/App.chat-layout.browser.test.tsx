@@ -152,10 +152,11 @@ describe('browser smoke: chat layout', () => {
     const searchBounds = searchControl.getBoundingClientRect()
     const settingsBounds = settingsButton.getBoundingClientRect()
     expect(filtersBounds.right).toBeLessThanOrEqual(width + 1)
-    expect(Math.abs(searchBounds.top - filtersBounds.top)).toBeLessThanOrEqual(2)
-    expect(Math.abs(settingsBounds.top - filtersBounds.top)).toBeLessThanOrEqual(2)
-    expect(filtersBounds.left).toBeGreaterThanOrEqual(searchBounds.right - 1)
-    expect(settingsBounds.left).toBeGreaterThanOrEqual(filtersBounds.right - 1)
+    // The sidebar header has two rows: search and Settings share the first, and the filters take the second.
+    expect(Math.abs(settingsBounds.top - searchBounds.top)).toBeLessThanOrEqual(2)
+    expect(filtersBounds.top).toBeGreaterThanOrEqual(searchBounds.bottom - 1)
+    expect(filtersBounds.left).toBeGreaterThanOrEqual(searchBounds.left - 1)
+    expect(settingsBounds.left).toBeGreaterThanOrEqual(searchBounds.right - 1)
     expect(settingsBounds.right).toBeLessThanOrEqual(width + 1)
     expect(filters.scrollWidth).toBeLessThanOrEqual(filters.clientWidth + 1)
     expect(buttons).toHaveLength(6)
@@ -193,7 +194,8 @@ describe('browser smoke: chat layout', () => {
     }
     await user.click(within(filters).getByRole('button', { name: 'Needs reply' }))
     await user.click(searchInput)
-    expect(searchControl.getBoundingClientRect().width).toBeGreaterThan(searchBounds.width + 20)
+    // In the two-row header the search already fills its row beside Settings, so focusing it keeps that width.
+    expect(searchControl.getBoundingClientRect().width).toBeGreaterThanOrEqual(searchBounds.width - 1)
     expect(Math.abs(searchControl.getBoundingClientRect().top - settingsButton.getBoundingClientRect().top)).toBeLessThanOrEqual(2)
     await user.keyboard('{Escape}')
     expect(document.activeElement).not.toBe(searchInput)

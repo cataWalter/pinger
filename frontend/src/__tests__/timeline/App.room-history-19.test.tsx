@@ -199,7 +199,7 @@ describe('room history updates', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Settings' }))
     await user.click(await screen.findByRole('tab', { name: 'Appearance' }))
-    await user.click(await screen.findByRole('checkbox', { name: 'Hide images and videos' }))
+    await user.click(await screen.findByRole('switch', { name: 'Hide images and videos' }))
 
     await waitFor(() => {
       expect(container.querySelector('[data-event-id="$photo-hidden"] .media-load')).toBeTruthy()

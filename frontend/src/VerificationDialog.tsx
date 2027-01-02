@@ -1,9 +1,10 @@
-import { Check, ShieldCheck, X } from 'lucide-react'
+import { Check, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import './i18n'
 import { AppService } from '../bindings/mychat/desktop'
 import type { Verification } from '../bindings/mychat/desktop/models.js'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import { describeError } from './appShared'
 import { ErrorNotice } from './ErrorNotice'
 import { useState } from 'react'
@@ -53,12 +54,7 @@ export function VerificationDialog({ verification }: { verification: Verificatio
   return (
     <DialogScrim variant="modal" className="verification-scrim" onDismiss={() => void dismiss()}>
       <DialogSurface className="dialog-modal-card verification-dialog" labelledBy="verification-title" onClose={() => void dismiss()}>
-        <header className="room-info-header">
-          <div><span className="eyebrow">{t('verification.eyebrow')}</span><h2 id="verification-title">{t('verification.title')}</h2></div>
-          {verification.phase !== 'done' && verification.phase !== 'cancelled' && (
-            <button className="icon-button" type="button" aria-label={t('verification.cancelLabel')} title={t('verification.cancelLabel')} disabled={busy} onClick={() => void dismiss()}><X size={16} /></button>
-          )}
-        </header>
+        <DialogHeader titleID="verification-title" eyebrow={t('verification.eyebrow')} title={t('verification.title')} onClose={verification.phase !== 'done' && verification.phase !== 'cancelled' ? () => void dismiss() : undefined} closeLabel={t('verification.cancelLabel')} closeDisabled={busy} />
         <div className="verification-content" aria-live="polite">
           <p>{message}</p>
           {verification.phase === 'comparing' && verification.emojis && verification.emojis.length > 0 && (

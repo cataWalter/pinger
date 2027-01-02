@@ -1,10 +1,11 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ShieldCheck, X } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { endsWithAssistantTurn } from './aiPrompts'
 import { languageName, type LanguageEntry, type LanguageRoles } from './aiSettings'
 import { primaryModifierLabel } from './dom'
 import { DialogScrim, DialogSurface } from './DialogSurface'
+import { DialogHeader } from './DialogHeader'
 import { ErrorNotice } from './ErrorNotice'
 import { LanguageTutorAnalysisDetails, LanguageTutorDraftCorrection, type AIPanel, type LanguageTutorState } from './appShared'
 
@@ -22,6 +23,7 @@ export type AIResultDialogsProps = {
   onCloseLanguageTutor: () => void
   onCheckLanguageTutorDraft: (text: string) => void
   onUseLanguageTutorDraft: (text: string) => void
+  docked?: boolean
 }
 
 // AIResultDialogs renders the AI result panel and the Language Tutor panel. It is lazy-loaded by App.
@@ -39,6 +41,7 @@ export function AIResultDialogs({
   onCloseLanguageTutor,
   onCheckLanguageTutorDraft,
   onUseLanguageTutorDraft,
+  docked = false,
 }: AIResultDialogsProps) {
   const { t } = useTranslation()
   const continuing = aiPanel?.featureID === 'continue_conversation'
@@ -51,12 +54,9 @@ export function AIResultDialogs({
         : aiPanel?.title
   return (
     <>
-      {aiPanel && <DialogScrim variant="drawer" className="ai-result-scrim" onDismiss={onCloseAIResult}>
-        <DialogSurface className="room-info-dialog ai-result-dialog" labelledBy="ai-result-title" onClose={onCloseAIResult}>
-          <header className="room-info-header ai-result-header">
-            <div><span className="eyebrow">{t('workspace.ai.resultEyebrow')}</span><h2 id="ai-result-title">{resultTitle}</h2></div>
-            <button className="icon-button" type="button" aria-label={t('workspace.ai.closeResult')} title={t('workspace.ai.closeResult')} onClick={onCloseAIResult}><X size={16} /></button>
-          </header>
+      {aiPanel && <DialogScrim variant={docked ? 'docked' : 'drawer'} className={docked ? undefined : 'ai-result-scrim'} onDismiss={docked ? undefined : onCloseAIResult}>
+        <DialogSurface className={`room-info-dialog ai-result-dialog${docked ? ' dock-panel' : ''}`} labelledBy="ai-result-title" onClose={onCloseAIResult}>
+          <DialogHeader titleID="ai-result-title" eyebrow={t('workspace.ai.resultEyebrow')} title={resultTitle} onClose={onCloseAIResult} closeLabel={t('workspace.ai.closeResult')} className="ai-result-header" />
           <div className="ai-result-content" aria-live="polite" aria-busy={aiPanel.busy}>
             {aiPanel.busy && <p className="ai-result-loading" role="status"><span className="loading-mark" />{aiPanel.status === 'Stopping…' ? t('workspaceDialogTools.aiStoppingStatus') : aiPanel.status || t(continuing ? 'workspace.ai.draftingNext' : 'workspace.ai.waitingModel')}</p>}
             {continuing && aiPanel.busy && !aiPanel.result && <div className="ai-result-skeleton" aria-hidden="true"><span /><span /><span /></div>}
@@ -85,7 +85,7 @@ export function AIResultDialogs({
           </footer>
         </DialogSurface>
       </DialogScrim>}
-      {languageTutorState && <LanguageTutorDialog state={languageTutorState} hasEditTarget={hasEditTarget} languages={languageRoles.languages} onClose={onCloseLanguageTutor} onCheck={onCheckLanguageTutorDraft} onUseDraft={onUseLanguageTutorDraft} />}
+      {languageTutorState && <LanguageTutorDialog state={languageTutorState} hasEditTarget={hasEditTarget} languages={languageRoles.languages} onClose={onCloseLanguageTutor} onCheck={onCheckLanguageTutorDraft} onUseDraft={onUseLanguageTutorDraft} docked={docked} />}
     </>
   )
 }
@@ -97,10 +97,11 @@ type LanguageTutorDialogProps = {
   onClose: () => void
   onCheck: (text: string) => void
   onUseDraft: (text: string) => void
+  docked: boolean
 }
 
 // LanguageTutorDialog keeps the draft in local state so typing does not re-render the app. It mounts only while a tutor session is open.
-function LanguageTutorDialog({ state, hasEditTarget, languages, onClose, onCheck, onUseDraft }: LanguageTutorDialogProps) {
+function LanguageTutorDialog({ state, hasEditTarget, languages, onClose, onCheck, onUseDraft, docked }: LanguageTutorDialogProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(state.originalText)
   const isDraft = state.mode === 'draft'
@@ -128,12 +129,9 @@ function LanguageTutorDialog({ state, hasEditTarget, languages, onClose, onCheck
   }
 
   return (
-    <DialogScrim variant="drawer" className="ai-result-scrim language-tutor-scrim" onDismiss={onClose} onKeyDown={handleKeyDown}>
-      <DialogSurface className="room-info-dialog ai-result-dialog language-tutor-dialog" labelledBy="language-tutor-title" onClose={onClose}>
-        <header className="room-info-header ai-result-header">
-          <div><span className="eyebrow">{t('workspace.ai.tutorEyebrow')}</span><h2 id="language-tutor-title">{t(isDraft ? 'workspace.ai.tutorDraft' : 'workspace.ai.analyzeMessage')}</h2></div>
-          <button className="icon-button" type="button" aria-label={t('workspace.ai.closeTutor')} title={t('workspace.ai.closeTutor')} onClick={onClose}><X size={16} /></button>
-        </header>
+    <DialogScrim variant={docked ? 'docked' : 'drawer'} className={docked ? undefined : 'ai-result-scrim language-tutor-scrim'} onDismiss={docked ? undefined : onClose} onKeyDown={handleKeyDown}>
+      <DialogSurface className={`room-info-dialog ai-result-dialog language-tutor-dialog${docked ? ' dock-panel' : ''}`} labelledBy="language-tutor-title" onClose={onClose}>
+        <DialogHeader titleID="language-tutor-title" eyebrow={t('workspace.ai.tutorEyebrow')} title={t(isDraft ? 'workspace.ai.tutorDraft' : 'workspace.ai.analyzeMessage')} onClose={onClose} closeLabel={t('workspace.ai.closeTutor')} className="ai-result-header" />
         {isDraft
           ? <div className="language-tutor-workspace">
             <section className="language-tutor-editor">

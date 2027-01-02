@@ -10,7 +10,7 @@ export function hasOpenDialog(): boolean {
 }
 
 export function DialogScrim({ variant, className = '', onDismiss, onKeyDown, children }: {
-  variant: 'modal' | 'drawer'
+  variant: 'modal' | 'drawer' | 'docked'
   className?: string
   onDismiss?: () => void
   onKeyDown?: KeyboardEventHandler<HTMLDivElement>

@@ -2,26 +2,22 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 12px 18px;
   border-top: var(--bd-line);
-}
-
-.verification-actions .settings-command, .verification-actions .primary-button {
-  min-height: 36px;
 }
 
 .thread-panel-messages {
   display: grid;
   align-content: start;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 0;
   overflow: auto;
   padding: 14px 18px;
 }
 
 .thread-root {
-  padding-bottom: 12px;
+  padding-bottom: var(--space-3);
   border-bottom: var(--bd-line);
 }
 
@@ -31,7 +27,7 @@
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .thread-message {
@@ -44,7 +40,7 @@
 .thread-message-avatar {
   width: 28px;
   height: 28px;
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
 }
 
 .thread-message-body {
@@ -58,7 +54,7 @@
   display: flex;
   align-items: baseline;
   gap: 7px;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .thread-message:not(.is-own) .thread-message-meta strong {
@@ -67,7 +63,7 @@
 
 .media-gallery-filter span, .thread-message-meta time {
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
 }
 
 .thread-message-quote {
@@ -75,7 +71,7 @@
   padding: 3px 8px;
   color: var(--muted);
   border-left: 2px solid var(--reply-sender-color, var(--accent));
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .thread-panel-error {
@@ -103,35 +99,12 @@
 .thread-message-edit textarea {
   width: 100%;
   resize: vertical;
-  padding: 6px 8px;
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 6px;
-  font: inherit;
 }
 
 .thread-message-edit-actions {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-}
-
-.thread-message-edit-actions button {
-  padding: 4px 10px;
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 5px;
-  font: inherit;
-  font-size: 0.6875rem;
-  cursor: pointer;
-}
-
-.thread-message-edit-actions button.is-primary {
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
 }
 
 .improve-draft-dialog {
@@ -154,22 +127,12 @@
   width: 100%;
   resize: vertical;
   min-height: 56px;
-  padding: 8px 10px;
-  border: var(--bd-line);
-  border-radius: 10px;
-  background: var(--paper);
-  color: inherit;
-  font: inherit;
-}
-
-.improve-draft-section textarea:disabled {
-  opacity: 0.6;
 }
 
 .improve-draft-original {
   padding: 10px 12px;
   border: 1px dashed var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--paper);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -178,16 +141,16 @@
 .improve-draft-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.9em;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .improve-draft-questions {
   margin: 0;
-  padding-left: 20px;
-  color: var(--ink-soft);
+  padding-left: var(--space-5);
+  color: var(--muted);
 }
 
 .improve-draft-variants {
@@ -201,9 +164,9 @@
 .improve-draft-variant {
   display: grid;
   gap: 6px;
-  padding: 12px;
+  padding: var(--space-3);
   border: var(--bd-line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--paper);
 }
 
@@ -214,8 +177,8 @@
 
 .improve-draft-rationale {
   margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.9em;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .improve-draft-variant .settings-command {
@@ -224,7 +187,7 @@
 
 .dialog-scrim {
   position: fixed;
-  z-index: 25;
+  z-index: var(--z-dialog);
   inset: 0;
   animation: screen-enter var(--motion-fast) ease-out both;
 }
@@ -232,7 +195,7 @@
 .dialog-scrim--modal {
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: var(--space-4);
   background: var(--scrim);
 }
 
@@ -253,7 +216,7 @@
   color: var(--ink);
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 8px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
   animation: dialog-enter var(--motion-surface) var(--ease-out) both;
 }
@@ -266,10 +229,15 @@
 
 @media (max-width: 520px) {
   .dialog-scrim--modal {
-    padding: 8px;
+    padding: var(--space-2);
   }
 
   .dialog-scrim--drawer {
     padding: 0;
   }
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.verification-actions .settings-command, .verification-actions .primary-button { min-height: 36px; }
+.thread-message-edit-actions button.is-primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.improve-draft-section textarea:disabled { opacity: 0.6; }

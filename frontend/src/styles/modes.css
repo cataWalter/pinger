@@ -84,8 +84,16 @@
 .app-shell[data-platform='macos'] .sidebar-titlebar {
   display: block;
   flex: 0 0 auto;
-  height: 38px;
-  margin: 0 -14px;
+  height: 40px;
+  margin: 0 -10px -8px;
+}
+
+.app-shell[data-platform='macos'] .conversation-header {
+  --wails-draggable: drag;
+}
+
+.app-shell[data-platform='macos'] .conversation-header :is(a, button, input, select, [role='menu'], [role='dialog']) {
+  --wails-draggable: no-drag;
 }
 
 :root[data-liquid-glass='true']:not([data-low-spec='true']),
@@ -96,7 +104,8 @@
 }
 
 :root[data-liquid-glass='true']:not([data-low-spec='true']) .sidebar {
-  background: color-mix(in srgb, var(--sidebar-bg) 76%, transparent);
+  /* 92% keeps sidebar ink/muted at 4.5:1 over pure black and pure white backdrops (themes.test.ts). */
+  background: color-mix(in srgb, var(--sidebar-bg) 92%, transparent);
 }
 
 :root[data-liquid-glass='true']:not([data-low-spec='true']) :is(.room-preview, .room-section-label, .room-meta) {

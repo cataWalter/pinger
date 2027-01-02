@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=json-summary",
     "test:browser": "vitest run --config vitest.browser.config.ts",
+    "test:visual": "vitest run --config vitest.visual.config.ts",
     "lint": "eslint src",
     "check:bundle": "node ../scripts/ci/check-frontend-bundle.mjs",
     "preview": "vite preview"
@@ -24,8 +25,6 @@
     "minimatch": "11.0.31"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans": "^5.3.1",
-    "@fontsource/space-grotesk": "^5.3.1",
     "@wailsio/runtime": "3.1.0",
     "emoji-picker-react": "^5.4.0",
     "i18next": "26.6.0",

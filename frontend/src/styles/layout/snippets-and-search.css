@@ -2,8 +2,8 @@
   grid-column: 1 / -1;
   display: -webkit-box;
   overflow: hidden;
-  color: var(--ink-soft);
-  font-size: 0.5625rem;
+  color: var(--muted);
+  font-size: var(--text-2xs);
   line-height: 1.4;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -11,34 +11,29 @@
   -webkit-line-clamp: 2;
 }
 
-.send-button:disabled {
-  cursor: not-allowed;
-}
-
 .is-search-hit {
   background-color: color-mix(in srgb, var(--accent) 16%, transparent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .setting-range {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: min(210px, 44%);
   min-width: 120px;
 }
 
 .setting-range input {
   width: 100%;
-  min-width: 0;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 
 .setting-range output {
   flex: 0 0 31px;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
   text-align: right;
 }
 
@@ -48,13 +43,13 @@
   padding: 3px;
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .emoticon-replacement-editor {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 6px 0;
   padding: 8px 0;
   border-bottom: 1px solid var(--line-soft);
@@ -64,33 +59,25 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 32px;
   align-items: end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .emoticon-replacement-row label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   color: var(--muted);
-  font-size: 0.5625rem;
+  font-size: var(--text-2xs);
 }
 
 .emoticon-replacement-row input {
   width: 100%;
-  min-width: 0;
-  height: 34px;
-  padding: 0 8px;
-  color: var(--ink);
-  background: var(--canvas-warm);
-  border: var(--bd-line);
-  border-radius: 4px;
-  font-size: 0.75rem;
 }
 
 .emoticon-replacement-arrow {
   padding-bottom: 9px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .snippet-variable-actions, .emoticon-replacement-actions {
@@ -128,39 +115,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   margin-top: 14px;
   padding: 10px;
   color: var(--ink);
   background: color-mix(in srgb, var(--danger) 8%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--line));
-  border-radius: 4px;
-  font-size: 0.625rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-2xs);
 }
 
 .logout-confirm span {
   flex: 1 1 100%;
 }
 
-.logout-confirm button {
-  min-height: 30px;
-  padding: 0 9px;
-  color: var(--ink-soft);
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 4px;
-  font-size: 0.625rem;
-  cursor: pointer;
-}
-
-.logout-confirm button.is-danger {
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
-}
-
 .brand-glyph {
-  border-radius: 12px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--forest) 78%, var(--surface-shade)) 0%, var(--forest) 55%, var(--forest-deep) 100%);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 78%, var(--surface-shade)) 0%, var(--accent) 55%, var(--notice-bg) 100%);
   box-shadow: var(--shadow-xs), var(--highlight-inset);
 }
 
@@ -176,17 +147,16 @@
 
 .auth-heading h1 {
   margin: 10px 0 8px;
-  font-family: var(--font-display);
   font-weight: 600;
   color: var(--ink);
-  font-size: 2.5rem;
+  font-size: var(--text-3xl);
   line-height: 1.06;
 }
 
 .auth-heading p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8438rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 
@@ -194,26 +164,11 @@
   display: grid;
   gap: 7px;
   font-weight: 550;
-  color: var(--ink-soft);
-  font-size: 0.7813rem;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
-.auth-form input {
-  height: 46px;
-  padding: 0 14px;
-  background: var(--canvas-warm);
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  transition: border-color var(--motion-standard) var(--ease-out), box-shadow var(--motion-standard) var(--ease-out), background var(--motion-standard);
-}
-
-.auth-form input:hover {
-  border-color: var(--control-border);
-}
-
-.auth-form input:focus {
-  outline: none;
-  background: var(--paper);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--green-soft);
-}
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.logout-confirm button.is-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+.auth-form input:hover { border-color: var(--control-border); }
+.auth-form input:focus { outline: none; background: var(--paper); border-color: var(--accent); box-shadow: 0 0 0 3px var(--green-soft); }

@@ -10,6 +10,7 @@ import { useOverlays } from './AppDomainContexts'
 import { useSettings } from './SettingsContext'
 import { useQuickSwitcherIndex, useQuickSwitcherOpen, useQuickSwitcherQuery, type UIOverlayStore } from './uiOverlayStore'
 import { SettingsDialog, AIResultDialogs, MediaApprovalDialog, GeneratedImageDialog, LeaveRoomDialog, RedactDialog, ForwardMessageDialog, MediaGalleryDialog, ImproveDraftDialog, QuickSwitcher, RoomInfoDialog, ThreadPanel, ProfilePhotoViewer, VerificationDialog } from './appLazyDialogs'
+import { panelPlacement, sidebarWidthFromShell } from './panelDock'
 
 const QuickSwitcherOverlay = memo(function QuickSwitcherOverlay({
   store,
@@ -49,12 +50,18 @@ export const AppDialogs = memo(function AppDialogs() {
   const { settingsOpen, settingsTab } = useSettings()
   const { acceptAIResult, activeAccountID, activeThread, agentEditor, agentSettingsError, aiEnabled, aiPanel, analyzeWithLanguageTutor, applyImprovedDraft, approveGeneratedImage, archiveInactiveRooms, audioInputDevices, busy, closeAIResult, closeImproveDraft, closeLanguageTutor, closeMediaGallery, confirmMessageForward, createAgentProfile, deleteAgentProfile, editTarget, forwardBusy, forwardError, forwardTargetRoomID, forwardingMessage, generatedImageReview, historyRevision, inferChatGoal, improveDraft, inviteToSelectedRoom, languageRoles, languageTutorState, leaveConfirmOpen, leaveRoomError, leaveSelectedRoom, leavingRoom, mediaApproval, mediaGalleryError, mediaGalleryFilter, mediaGalleryItems, mediaGalleryLoading, mediaGalleryOpen, mediaGalleryScanned, messages, openMediaGallery, openMessageForward, persistRoomAgents, preferences, profilePhotoPreview, quickSwitcherInputRef, redactMessage, redactTarget, regenerateAIResult, resetAccountWorkspace, resolveMediaApproval, roomAgents, roomChatGoal, roomDrafts, roomInfoOpen, roomMembers, roomMembersError, roomMembersLoading, rooms, runImproveDraft, saveAgentProfile, saveChatGoal, selectedAudioInputDeviceId, selectedRoom, selectedRoomID, sendAIFollowUp, setAIFollowUp, setAgentEditor, setAgentSettingsError, setForwardTargetRoomID, setForwardingMessage, setGeneratedImageReview, setImproveDraftGoal, setLeaveConfirmOpen, setLeaveRoomError, setMediaGalleryFilter, setOpenThread, setPreference, setPreferenceWithTransition, setPreferences, setProfilePhotoPreview, setQuickSwitcherOpen, setRedactTarget, setRoomInfoOpen, setSettingsOpen, setSettingsTab, setStagedAttachments, showRoom, snapshot, snippets, stopAIRequest, stopImproveReview, uiOverlayStore, updateSnippets, useLanguageTutorDraft } = app
   const quickSwitcherOpen = useQuickSwitcherOpen(uiOverlayStore)
+  // One docked panel at a time; an AI result or tutor owns the dock while open.
+  const aiOpen = Boolean(aiPanel || languageTutorState)
+  const dockSpace = { viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 0, sidebarWidth: sidebarWidthFromShell() }
+  const aiDocked = aiOpen && panelPlacement(dockSpace) === 'docked'
+  const threadDocked = Boolean(activeThread) && panelPlacement({ ...dockSpace, hasOtherPanel: aiOpen }) === 'docked'
   return (
     <>
-    {(aiPanel || languageTutorState) && <Suspense fallback={null}>
+    {aiOpen && <Suspense fallback={null}>
       <AIResultDialogs
         aiPanel={aiPanel}
         languageTutorState={languageTutorState}
+        docked={aiDocked}
         hasEditTarget={Boolean(editTarget)}
         languageRoles={languageRoles}
         onCloseAIResult={closeAIResult}
@@ -150,6 +157,8 @@ export const AppDialogs = memo(function AppDialogs() {
         revision={historyRevision}
         currentUserID={snapshot?.profile.userId ?? ''}
         preferences={preferences}
+        docked={Boolean(threadDocked)}
+        dropHandlerRef={app.threadDropRef}
         members={activeThread.roomID === selectedRoomID ? roomMembers : []}
         membersLoading={activeThread.roomID === selectedRoomID ? roomMembersLoading : false}
         isDirectRoom={Boolean(rooms.find((room) => room.id === activeThread.roomID)?.direct)}

@@ -75,6 +75,30 @@ func newShutdown(service *AppService, notifier notifications.Notifier) func() {
 	}
 }
 
+// darkThemeNames mirrors the dark entries in frontend/src/themes.ts. The native
+// window follows the app theme; Wails applies MacAppearance only at window
+// creation (alpha.41 has no runtime setter), so this is resolved at launch and
+// the web content tracks later changes via data-theme-mode / color-scheme.
+var darkThemeNames = map[string]bool{
+	"Dark": true, "VS Code": true, "OLED black": true, "Dracula": true,
+	"Midnight": true, "Slate": true, "Neon": true,
+}
+
+func windowAppearanceFor(preferences map[string]any, systemDark bool) application.MacAppearanceType {
+	theme, _ := preferences["appearance.theme"].(string)
+	switch theme {
+	case "", "System default":
+		if systemDark {
+			return application.NSAppearanceNameDarkAqua
+		}
+		return application.NSAppearanceNameAqua
+	}
+	if darkThemeNames[theme] {
+		return application.NSAppearanceNameDarkAqua
+	}
+	return application.NSAppearanceNameAqua
+}
+
 // windowBackdropFor picks the native macOS backdrop. Low-spec mode uses a plain window so macOS
 // does not composite the glass layer behind the web view.
 func windowBackdropFor(preferences map[string]any) application.MacBackdrop {
@@ -260,6 +284,7 @@ func newMainWindow(app *application.App, applicationIcon []byte, hidden bool, ba
 		Mac: application.MacWindow{
 			WindowLevel: application.MacWindowLevelNormal,
 			Backdrop:    backdrop,
+			Appearance:  windowAppearanceFor(preferences, app.Env.IsDarkMode()),
 			// Draw the content under a transparent title bar so the sidebar and chat header sit at the top edge.
 			TitleBar: application.MacTitleBar{
 				AppearsTransparent: true,

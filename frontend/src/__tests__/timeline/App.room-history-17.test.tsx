@@ -172,7 +172,7 @@ describe('room history updates', () => {
     expect(container.querySelector('.app-shell')?.hasAttribute('data-compact')).toBe(false)
     await user.click(await screen.findByRole('button', { name: 'Settings' }))
     await user.click(await screen.findByRole('tab', { name: 'Appearance' }))
-    expect(screen.queryByRole('checkbox', { name: 'Compact message layout' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Compact message layout' })).toBeNull()
   })
 
   it('disables spelling and autocorrect in the message composer by default', async () => {

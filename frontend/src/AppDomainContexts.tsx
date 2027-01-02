@@ -342,6 +342,7 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     selectedRoomID: app.selectedRoomID,
     snapshot: app.snapshot,
     snippets: app.snippets,
+    threadDropRef: app.threadDropRef,
     uiOverlayStore: app.uiOverlayStore,
   }), [
     stableActions,
@@ -377,6 +378,7 @@ export function AppDomainProviders({ app, children }: { app: AppState; children:
     app.preferences,
     app.profilePhotoPreview,
     app.quickSwitcherInputRef,
+    app.threadDropRef,
     app.redactTarget,
     app.roomAgents,
     app.roomChatGoal,

@@ -52,6 +52,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   const [imageLoaded, setImageLoaded] = useState(false)
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
   const [nearViewport, setNearViewport] = useState(false)
+  const [forceLoaded, setForceLoaded] = useState(false)
   const [previewRetries, setPreviewRetries] = useState(0)
   const [previewReload, setPreviewReload] = useState(0)
   const [previewRetrying, setPreviewRetrying] = useState(false)
@@ -81,7 +82,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
 
   useLayoutEffect(() => {
     sourceRef.current = ''
-    setSource('')
+    setForceLoaded(false)
     setNaturalSize(null)
     setImageLoaded(false)
     setError('')
@@ -106,6 +107,10 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     })
   }, [isImage, manualImage])
 
+  useEffect(() => {
+    if (nearViewport && forceLoaded) setForceLoaded(false)
+  }, [nearViewport, forceLoaded])
+
   const prepareMediaRef = useRef(prepareMedia)
   prepareMediaRef.current = prepareMedia
 
@@ -114,7 +119,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
   }, [isImage, manualImage, nearViewport, source, error, roomID, message.id])
 
   useEffect(() => {
-    if (!isImage || viewerOpen || (!manualImage && nearViewport) || !sourceRef.current) return
+    if (!isImage || viewerOpen || (!manualImage && (nearViewport || forceLoaded)) || !sourceRef.current) return
     sourceRef.current = ''
     setSource('')
     setImageLoaded(false)
@@ -122,7 +127,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
     setPreviewRetries(0)
     setPreviewRetrying(false)
     setPreviewFailed(false)
-  }, [isImage, manualImage, nearViewport, source, viewerOpen])
+  }, [isImage, manualImage, nearViewport, forceLoaded, source, viewerOpen])
   const imageAspectRatio = clampedAspectRatio(message.mediaWidth || naturalSize?.width || 0, message.mediaHeight || naturalSize?.height || 0)
   const videoAspectRatio = clampedAspectRatio(message.mediaWidth, message.mediaHeight, '16 / 9')
   const videoDurationLabel = message.mediaDurationMs > 0 ? formatAudioTime(Math.floor(message.mediaDurationMs / 1000)) : ''
@@ -169,6 +174,7 @@ export function MessageMedia({ roomID, message, loadImageOnDemand = false, onAud
       const mediaURL = matrixMediaURL(roomID, message.id) || matrixMXCMediaURL(message.mediaUri)
       if (!mediaURL) throw new Error(i18n.t('workspace.errors.mediaMissingServerID'))
       if (!mountedRef.current || (!force && isImage && !nearViewportRef.current)) return ''
+      if (force && isImage && !manualImage && !nearViewportRef.current) setForceLoaded(true)
       sourceRef.current = mediaURL
       setSource(mediaURL)
       return mediaURL

@@ -1,55 +1,188 @@
-.room-button.is-local-ai .room-preview {
-  font-size: 0.6875rem;
-  opacity: 0.78;
+.room-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 0;
+  margin-inline: -2px;
+  padding: 0 2px 8px;
+  overflow: auto;
 }
 
-.room-button.is-local-ai .room-meta time {
-  font-size: 0.625rem;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.78;
+.room-button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 10px 4px 8px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-lg);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
 }
 
-.room-button.is-local-ai:hover .room-avatar-ai {
-  color: var(--sidebar-ink);
-  background: color-mix(in srgb, var(--sidebar-ink) 11%, transparent);
+.room-button:hover {
+  background: var(--control-fill);
 }
 
-.room-button.is-local-ai.is-active {
-  background: color-mix(in srgb, var(--sidebar-accent) 16%, var(--sidebar-panel));
-  border-color: color-mix(in srgb, var(--sidebar-accent) 34%, transparent);
-  box-shadow: inset 2px 0 0 var(--sidebar-accent);
+/* The selected row is filled, so everything in it switches to the colours made for that fill. Local AI rows are tinted instead (below). */
+.room-button.is-active:not(.is-local-ai) {
+  --ink: var(--on-accent);
+  --muted: var(--on-accent-muted);
+  --sidebar-ink: var(--on-accent);
+  --sidebar-muted: var(--on-accent-muted);
+  --sidebar-accent: var(--on-accent);
+  --sidebar-attention: var(--on-accent);
+  background: var(--accent);
 }
 
-.room-button.is-local-ai.is-active .room-avatar-ai {
-  color: var(--sidebar-accent);
+.room-button.is-active:focus-visible {
+  outline-offset: -4px;
+}
+
+.room-button.is-multiselected:not(.is-active) {
   background: color-mix(in srgb, var(--sidebar-accent) 18%, transparent);
-  border-color: color-mix(in srgb, var(--sidebar-accent) 34%, transparent);
 }
 
-.room-button.is-local-ai.is-active .room-name {
-  font-weight: 600;
+.room-button.is-multiselected {
+  box-shadow: inset 0 0 0 1.5px var(--sidebar-accent);
 }
 
-.room-button.is-local-ai.is-active .room-preview {
-  color: color-mix(in srgb, var(--sidebar-ink) 78%, var(--sidebar-muted));
-  opacity: 0.95;
+.room-avatar {
+  width: 36px;
+  height: 36px;
 }
 
-.room-button.is-active, .room-button.has-unread .room-name {
-  color: var(--sidebar-ink);
+.room-avatar-ai {
+  color: var(--sidebar-accent);
+  background: color-mix(in srgb, var(--sidebar-accent) 16%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.room-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--room-name-text);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.room-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-button.has-unread .room-name-text {
+  font-weight: 700;
+}
+
+.room-name svg,
+.needs-reply-dot {
+  flex: 0 0 auto;
+  color: var(--sidebar-attention);
+}
+
+.needs-reply-dot {
+  display: inline-flex;
+}
+
+.room-name .room-muted-mark,
+.room-name .room-muted-mark svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+}
+
+.room-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.room-preview-sent {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.room-preview-sent.is-seen {
+  color: var(--sidebar-accent);
+}
+
+.room-meta {
+  display: grid;
+  align-content: start;
+  align-self: stretch;
+  justify-items: end;
+  gap: 3px;
+  padding-block: 4px 2px;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.room-meta time {
+  grid-row: 1;
+  white-space: nowrap;
 }
 
 .unread-dot {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
+  margin: 3px;
+  background: var(--sidebar-accent);
   border-radius: 50%;
-  background: var(--signal);
-  box-shadow: 0 0 0 3px var(--signal-soft);
 }
 
-.room-button.is-active .unread-dot {
-  background: var(--signal);
-  box-shadow: 0 0 0 3px var(--signal-soft);
+.room-button.is-muted .unread-count {
+  color: var(--ink);
+  background: var(--control-fill-hover);
+}
+
+.room-button.is-active .unread-count {
+  color: var(--accent);
+  background: var(--on-accent);
+}
+
+.app-shell[data-compact-chat-list='true'] .room-button {
+  min-height: 42px;
+  padding-block: 2px;
+}
+
+.app-shell[data-compact-chat-list='true'] .room-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.app-shell[data-compact-chat-list='true'] .room-copy {
+  gap: 0;
+}
+
+.app-shell[data-compact-chat-list='true'] .room-meta {
+  gap: 1px;
+  padding-block: 3px 0;
 }
 
 @media (max-width: 520px) {
@@ -68,12 +201,13 @@
   display: none;
 }
 
-.app-shell[data-unread-counts='false'] .room-meta .unread-count, .app-shell[data-unread-counts='false'] .room-meta .unread-dot {
-  display: none;
+.app-shell[data-room-previews='false'] .room-meta {
+  align-content: center;
+  padding-block: 0;
 }
 
-.app-shell[data-compact-chat-list='true'] .room-button {
-  min-height: 42px;
+.app-shell[data-unread-counts='false'] .room-meta .unread-count, .app-shell[data-unread-counts='false'] .room-meta .unread-dot {
+  display: none;
 }
 
 .room-list.is-virtualized {
@@ -107,104 +241,18 @@
   display: none;
 }
 
-.room-preview, .room-button.is-active .room-preview, :is(.room-section-label, .room-preview) {
-  color: var(--sidebar-muted);
-}
-
-.room-search-row {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
-}
-
-.room-search {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 26px;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 26px;
-  height: 32px;
-  padding: 0;
-  color: var(--sidebar-muted);
-  background: color-mix(in srgb, var(--sidebar-panel) 82%, var(--sidebar-bg));
-  border: 1px solid var(--sidebar-border);
-  border-radius: 8px;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sidebar-ink) 5%, transparent);
-  cursor: pointer;
-  transition: background-color var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard);
-}
-
-.room-search svg {
-  flex: 0 0 auto;
-}
-
-.room-search:hover {
-  color: var(--sidebar-ink);
-  background: var(--sidebar-hover);
-}
-
-.room-search:focus-within, .room-search-row.has-query .room-search {
-  flex: 1 1 88px;
-  justify-content: flex-start;
-  width: auto;
-  min-width: 72px;
-  padding: 0 4px 0 8px;
-  background: var(--sidebar-hover);
-  border-color: var(--sidebar-accent);
-  cursor: text;
-}
-
-.room-search:focus-within {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sidebar-accent) 22%, transparent);
-}
-
-.room-search input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  color: var(--sidebar-ink);
-  background: transparent;
-  border: 0;
-  outline: 0;
-  font-size: 0.75rem;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.room-search:focus-within input, .room-search-row.has-query .room-search input {
-  position: static;
-  flex: 1 1 auto;
-  width: 100%;
-  opacity: 1;
-  cursor: text;
-}
-
-.room-search input::placeholder {
-  color: var(--sidebar-muted);
-  opacity: 1;
-}
-
-.room-search>button {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: var(--sidebar-muted);
-  background: transparent;
-  border: 0;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.room-search>button:hover {
-  color: var(--sidebar-ink);
-  background: var(--sidebar-active);
-}
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.room-button.is-local-ai .room-preview { font-size: 0.6875rem; }
+.room-button.is-local-ai .room-meta time { font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
+.room-button.is-local-ai:hover .room-avatar-ai { color: var(--sidebar-ink); background: color-mix(in srgb, var(--sidebar-ink) 11%, transparent); }
+.room-button.is-local-ai.is-active { background: color-mix(in srgb, var(--sidebar-accent) 16%, var(--sidebar-panel)); border-color: color-mix(in srgb, var(--sidebar-accent) 34%, transparent); box-shadow: inset 2px 0 0 var(--sidebar-accent); }
+.room-button.is-local-ai.is-active .room-avatar-ai { color: var(--sidebar-accent); background: color-mix(in srgb, var(--sidebar-accent) 18%, transparent); border-color: color-mix(in srgb, var(--sidebar-accent) 34%, transparent); }
+.room-button.is-local-ai.is-active .room-name { font-weight: 600; }
+.room-button.is-local-ai.is-active .room-preview { color: color-mix(in srgb, var(--sidebar-ink) 78%, var(--sidebar-muted)); }
+.room-button.has-unread .room-name { color: var(--sidebar-ink); }
+.room-button.is-active .unread-dot { background: var(--signal); box-shadow: 0 0 0 3px var(--signal-soft); }
+.room-button.is-active .room-preview, :is(.room-section-label, .room-preview) { color: var(--sidebar-muted); }
+.room-search:hover { color: var(--sidebar-ink); background: var(--sidebar-hover); }
+.room-search-row.has-query .room-search { flex: 1 1 88px; justify-content: flex-start; width: auto; min-width: 72px; padding: 0 4px 0 8px; background: var(--sidebar-hover); border-color: var(--sidebar-accent); cursor: text; }
+.room-search:focus-within input, .room-search-row.has-query .room-search input { position: static; flex: 1 1 auto; width: 100%; opacity: 1; cursor: text; }
+.room-search input::placeholder { color: var(--sidebar-muted); opacity: 1; }

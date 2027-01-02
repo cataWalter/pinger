@@ -282,6 +282,29 @@ describe('room history updates', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
+  it('refuses to put a draft reply into a different chat and keeps the result open', async () => {
+    const user = userEvent.setup()
+    const otherRoom = { ...room, id: '!other:example.org', name: 'Other room' }
+    harness.service.AIComplete.mockResolvedValue('A suggested reply')
+    harness.service.Snapshot.mockResolvedValue({ ...snapshot, rooms: [room, otherRoom], preferences: { 'ai.endpoint': 'http://localhost:8080' } })
+    harness.service.History.mockResolvedValue({ messages: [message('$previous', 'earlier context', 200), message('$latest', 'selected message', 300)], before: 0, hasMore: false })
+    const { container } = render(<App />)
+    await screen.findByText('selected message')
+    openMessageMenu(container)
+    await user.click(await screen.findByRole('menuitem', { name: 'Draft reply with AI' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Draft reply' })
+    await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Use as reply draft' }) as HTMLButtonElement).disabled).toBe(false))
+
+    await user.click(within(await screen.findByRole('navigation', { name: 'Rooms' })).getByRole('button', { name: /Other room/ }))
+    await screen.findByRole('heading', { name: 'Other room' })
+    await user.click(within(screen.getByRole('dialog', { name: 'Draft reply' })).getByRole('button', { name: 'Use as reply draft' }))
+
+    expect(await screen.findByText('This AI result was made for another chat. Open that chat to use it.')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Draft reply' })).toBeTruthy()
+    expect((await screen.findByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('')
+    expect(harness.service.SendReply).not.toHaveBeenCalled()
+  })
+
   it('does not request automatic AI text suggestions while typing', async () => {
     harness.service.Snapshot.mockResolvedValue({ ...snapshot, preferences: { 'ai.endpoint': 'http://localhost:8080' } })
     render(<App />)

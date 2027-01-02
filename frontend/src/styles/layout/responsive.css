@@ -18,7 +18,7 @@
   }
 
   .media-viewer-scrim {
-    padding: 8px;
+    padding: var(--space-2);
   }
 
   .media-viewer-image, .media-viewer-video {

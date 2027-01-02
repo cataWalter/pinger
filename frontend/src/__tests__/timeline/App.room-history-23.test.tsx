@@ -242,7 +242,7 @@ describe('room history updates', () => {
     await user.clear(ageInput)
     await user.type(ageInput, '30')
     await user.tab()
-    await user.click(await screen.findByRole('checkbox', { name: 'Automatically archive inactive rooms' }))
+    await user.click(await screen.findByRole('switch', { name: 'Automatically archive inactive rooms' }))
 
     await waitFor(() => expect(harness.service.SetStringPreference).toHaveBeenCalledWith('archive.older_than_days', '30'))
     await waitFor(() => expect(harness.service.SetBooleanPreference).toHaveBeenCalledWith('archive.automatic', true))

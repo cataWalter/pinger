@@ -1,0 +1,572 @@
+/* Shared controls. Feature styles only size and place them. */
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+/* Buttons. Variants only change the --btn-* values. */
+
+.primary-button,
+.secondary-button,
+.settings-command,
+.auth-helper-button,
+.composer-assist-button,
+.media-gallery-retry,
+.audio-transcribe-button,
+.audio-transcript-draft,
+.local-ai-new-agent,
+.local-ai-retry,
+.confirm-dialog button,
+.logout-confirm button,
+.forward-message-actions button,
+.thread-message-edit-actions button,
+.local-ai-edit-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: var(--control-md);
+  padding: 4px 12px;
+  color: var(--btn-ink, var(--ink));
+  background: var(--btn-bg, var(--control-fill));
+  border: 0;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: var(--tx-ui);
+}
+
+.composer-assist-button,
+.media-gallery-retry,
+.audio-transcribe-button,
+.audio-transcript-draft,
+.logout-confirm button,
+.thread-message-edit-actions button,
+.storage-table .settings-command,
+.improve-draft-variant .settings-command {
+  min-height: var(--control-sm);
+  padding: 2px 10px;
+  font-size: var(--text-xs);
+}
+
+:is(.primary-button, .secondary-button, .settings-command, .auth-helper-button, .composer-assist-button, .media-gallery-retry, .audio-transcribe-button, .audio-transcript-draft, .local-ai-new-agent, .local-ai-retry, .confirm-dialog button, .logout-confirm button, .forward-message-actions button, .thread-message-edit-actions button, .local-ai-edit-actions button):hover:not(:disabled) {
+  background: var(--btn-bg-hover, var(--control-fill-hover));
+}
+
+.primary-button,
+.settings-command.ai-result-primary,
+.forward-message-actions .is-primary,
+.thread-message-edit-actions .is-primary,
+.local-ai-edit-actions button:last-child,
+.suggested-replies-actions .composer-assist-button:last-child {
+  --btn-ink: var(--on-accent);
+  --btn-bg: var(--accent);
+  --btn-bg-hover: var(--accent-hover);
+}
+
+.settings-command.is-danger,
+.confirm-dialog .is-danger,
+.logout-confirm .is-danger,
+.local-ai-retry {
+  --btn-ink: var(--danger);
+  --btn-bg: color-mix(in srgb, var(--danger) 10%, transparent);
+  --btn-bg-hover: color-mix(in srgb, var(--danger) 17%, transparent);
+}
+
+.icon-button,
+.local-ai-agent-actions button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--tx-ui);
+}
+
+.icon-button:hover:not(:disabled),
+.icon-button[aria-expanded='true'],
+.local-ai-agent-actions button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--control-fill);
+}
+
+.icon-button.is-selected,
+.icon-button.is-active,
+.icon-button[aria-pressed='true'] {
+  color: var(--selected-text);
+  background: var(--surface-selected);
+}
+
+.local-ai-agent-actions button,
+.language-tutor-copy,
+.audio-transcript-copy,
+.file-card .icon-button,
+.composer-context .icon-button,
+.suggested-replies .icon-button,
+.settings-search .icon-button,
+.snippet-manager-item-actions .icon-button,
+.triage-toast .icon-button,
+.scheduled-notice .icon-button {
+  width: var(--control-sm);
+  height: var(--control-sm);
+}
+
+.send-button,
+.search-submit,
+.local-ai-stop {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 0;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: var(--tx-ui);
+}
+
+.send-button:hover:not(:disabled),
+.search-submit:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.send-button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.send-button:disabled,
+.search-submit:disabled {
+  color: var(--muted);
+  background: var(--control-fill);
+  opacity: 1;
+}
+
+.local-ai-stop {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* Fields. :where() keeps these easy to override. */
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea) {
+  min-width: 0;
+  min-height: var(--control-md);
+  padding: 0 10px;
+  color: var(--ink);
+  background: var(--field-bg);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+:where(textarea) {
+  padding-block: 7px;
+  line-height: 1.5;
+}
+
+:where(select) {
+  padding-right: 6px;
+  cursor: pointer;
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:where(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  accent-color: var(--accent);
+}
+
+/* A box with an icon and a plain input inside. */
+.message-search-form,
+.settings-search,
+.forward-message-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-md);
+  padding: 0 10px;
+  color: var(--muted);
+  background: var(--control-fill);
+  border: 0;
+  border-radius: var(--radius-md);
+  transition: box-shadow var(--motion-fast);
+}
+
+.message-search-form:focus-within,
+.settings-search:focus-within,
+.forward-message-search:focus-within {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.room-search input,
+.message-search-form input,
+.settings-search input,
+.forward-message-search input,
+.quick-switcher-input input,
+.composer-input-wrap>textarea,
+.local-ai-composer textarea {
+  min-height: 0;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+}
+
+/* The visible border has to stand out from the page (WCAG 1.4.11). */
+.setting-toggle input {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  appearance: none;
+  background: var(--control-border);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color var(--motion-standard) var(--ease-out);
+}
+
+.setting-toggle input::before {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: 22px;
+  content: '';
+  background: var(--knob);
+  border-radius: var(--radius-full);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: transform var(--motion-standard) var(--ease-out);
+}
+
+.setting-toggle input:checked {
+  background: var(--accent);
+}
+
+.setting-toggle input:checked::before {
+  transform: translateX(14px);
+}
+
+.setting-toggle input:disabled {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+/* Segmented controls */
+
+.room-filters,
+.message-search-scope,
+.message-search-room-chips,
+.media-gallery-filters {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  background: var(--control-fill);
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+.room-filters button,
+.message-search-scope button,
+.message-search-room-chips button,
+.media-gallery-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: var(--control-sm);
+  padding: 2px 10px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: var(--tx-ui);
+}
+
+.room-filters button:hover,
+.message-search-scope button:hover,
+.message-search-room-chips button:hover,
+.media-gallery-filter:hover {
+  color: var(--ink);
+}
+
+.room-filters button.is-active,
+.message-search-scope button[aria-pressed='true'],
+.message-search-room-chips button[aria-pressed='true'],
+.media-gallery-filter[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--segment-bg);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Menus */
+
+.action-menu,
+.context-menu,
+.mention-menu,
+.snippet-menu {
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--material-float);
+  border: var(--bd-float);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-menu);
+  -webkit-backdrop-filter: var(--blur-float);
+  backdrop-filter: var(--blur-float);
+}
+
+.action-menu button,
+.context-menu button,
+.mention-option,
+.snippet-option {
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 8px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Menus can open inside the sidebar, which overrides --ink and --muted. Read the root colours so menus match everywhere. */
+.action-menu,
+.context-menu {
+  --ink: var(--menu-ink);
+  --muted: var(--menu-muted);
+}
+
+.action-menu button svg,
+.context-menu svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.action-menu :is(kbd, small),
+.context-menu kbd {
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.action-menu button[aria-checked='true'],
+.action-menu button[aria-checked='true'] .action-menu-check {
+  color: var(--accent-text);
+}
+
+.context-menu button.is-danger,
+.context-menu button.is-danger svg {
+  color: var(--danger);
+}
+
+:is(.action-menu, .context-menu) button:is(:hover, :focus-visible):not(:disabled),
+.mention-option.is-active,
+.snippet-option.is-active {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* The fill marks the focused item. The clear outline is for forced-colors mode, which draws it. */
+:is(.action-menu, .context-menu) button:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+:is(.action-menu, .context-menu) button:is(:hover, :focus-visible):not(:disabled) :is(svg, kbd, small, .action-menu-check),
+.mention-option.is-active *,
+.snippet-option.is-active * {
+  color: inherit;
+}
+
+.context-menu button.is-danger:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--on-danger);
+  background: var(--danger);
+}
+
+/* Avatars. People and rooms are round, AI chats are rounded squares. */
+
+.room-avatar,
+.conversation-room-avatar,
+.profile-avatar,
+.room-member-avatar,
+.message-sender-avatar,
+.quick-switcher-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  color: var(--avatar-room-ink);
+  background: var(--avatar-room-bg);
+  border-radius: 50%;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Counts */
+
+.unread-count,
+.filter-count,
+.action-menu-count,
+.quick-switcher-unread {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Tooltips */
+
+.icon-tooltip {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.icon-tooltip::after {
+  position: absolute;
+  z-index: var(--z-menu);
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  max-width: min(180px, calc(100vw - 16px));
+  padding: 5px 8px;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  content: attr(data-tooltip);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--motion-fast), transform var(--motion-fast), visibility var(--motion-fast);
+}
+
+.icon-tooltip:hover::after,
+.icon-tooltip:focus-within::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* Panel and dialog headers */
+
+/* Shared dialog header (DialogHeader) used by every dialog and side panel. */
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--header-height);
+  padding: 8px 12px 8px 20px;
+  border-bottom: var(--bd-line);
+}
+
+.dialog-header h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.dialog-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Docked panels take a column beside the conversation; the window behind them stays usable. */
+.dialog-scrim.dialog-scrim--docked {
+  inset: 0 0 0 auto;
+  z-index: var(--z-panel);
+  display: flex;
+  justify-content: flex-end;
+  width: calc(var(--dock-width) + 2 * var(--panel-inset));
+  padding: 0;
+  background: none;
+  pointer-events: none;
+  animation: none;
+}
+
+.dialog-scrim.dialog-scrim--docked > .dock-panel {
+  width: var(--dock-width);
+  height: calc(100% - 2 * var(--panel-inset));
+  max-height: none;
+  margin: var(--panel-inset);
+  pointer-events: auto;
+  border-radius: var(--radius-xl);
+}
+
+.app-shell:has(.dialog-scrim--docked) > .conversation {
+  margin-right: calc(var(--dock-width) + 2 * var(--panel-inset));
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.loading-mark {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent-text);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}

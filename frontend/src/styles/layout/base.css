@@ -1,11 +1,3 @@
-button, input, textarea, select {
-  font: inherit;
-}
-
-button {
-  color: inherit;
-}
-
 :is(button, input, textarea, select, a, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -27,15 +19,15 @@ button {
   justify-items: center;
   gap: 14px;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .boot-mark, .brand-glyph {
   display: grid;
   place-items: center;
   color: #eafff3;
-  background: linear-gradient(135deg, var(--forest-bright) 0%, var(--forest) 55%, var(--forest-deep) 100%);
-  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-bright) 0%, var(--accent) 55%, var(--notice-bg) 100%);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm), var(--highlight-inset);
 }
 
@@ -50,7 +42,7 @@ button {
 }
 
 .boot-loader.is-failed {
-  --boot-ring: var(--warning);
+  --boot-ring: var(--danger);
 }
 
 .boot-mark {
@@ -102,7 +94,7 @@ button {
 
 .boot-wordmark {
   color: var(--ink);
-  font-size: 0.9375rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: 0.08em;
   animation: boot-rise var(--motion-surface) var(--ease-out) 120ms both;
@@ -110,7 +102,7 @@ button {
 
 .boot-screen p {
   max-width: 380px;
-  color: var(--warning);
+  color: var(--danger);
   text-align: center;
 }
 
@@ -118,8 +110,8 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--forest);
-  font-size: 1.125rem;
+  color: var(--accent-text);
+  font-size: var(--text-xl);
   font-weight: 650;
   letter-spacing: -0.02em;
   margin-bottom: 68px;
@@ -138,22 +130,13 @@ button {
   margin-bottom: 28px;
 }
 
-.eyebrow {
-  color: var(--green);
-  font-size: 0.6563rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .auth-form {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .auth-form input {
   width: 100%;
-  color: var(--ink);
 }
 
 .auth-password-field {
@@ -190,8 +173,8 @@ button {
 .auth-escape-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .unverified-device-banner {
@@ -199,10 +182,10 @@ button {
   align-items: center;
   gap: 10px;
   padding: 8px 16px;
-  background: var(--surface-subtle, var(--canvas-warm));
+  background: var(--canvas-warm);
   border-bottom: var(--bd-line);
-  color: var(--ink-soft);
-  font-size: 0.8125rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .unverified-device-banner span {
@@ -213,18 +196,18 @@ button {
   display: grid;
   place-items: center;
   min-height: 100vh;
-  padding: 24px;
+  padding: var(--space-6);
   background: var(--canvas);
   color: var(--ink);
 }
 
 .error-boundary-card, .error-boundary-panel {
   display: grid;
-  gap: 12px;
-  padding: 20px;
+  gap: var(--space-3);
+  padding: var(--space-5);
   background: var(--paper);
   border: var(--bd-line);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   color: var(--ink);
 }
 
@@ -233,26 +216,26 @@ button {
 }
 
 .error-boundary-panel {
-  margin: 16px;
+  margin: var(--space-4);
 }
 
 .error-boundary-detail {
   margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
+  color: var(--muted);
+  font-size: var(--text-md);
 }
 
 .error-boundary-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .matrix-spoiler {
   display: inline;
   padding: 1px 6px;
   border: 0;
-  border-radius: var(--radius-xs, 4px);
+  border-radius: var(--radius-xs);
   background: var(--line);
   color: transparent;
   font: inherit;
@@ -261,7 +244,7 @@ button {
 }
 
 .matrix-spoiler .matrix-spoiler-reason {
-  color: var(--ink-soft);
+  color: var(--muted);
 }
 
 .matrix-spoiler .matrix-spoiler-content {

@@ -324,6 +324,7 @@ export type OverlaysState = Pick<
   | 'snippets'
   | 'stopAIRequest'
   | 'stopImproveReview'
+  | 'threadDropRef'
   | 'uiOverlayStore'
   | 'updateSnippets'
   | 'useLanguageTutorDraft'

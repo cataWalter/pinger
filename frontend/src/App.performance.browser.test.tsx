@@ -289,7 +289,7 @@ describe('browser smoke: performance', () => {
     const settings = await screen.findByRole('dialog', { name: 'Settings' })
     fireEvent.click(within(settings).getByRole('tab', { name: 'Appearance' }))
     expect(within(settings).queryByRole('button', { name: /Restart Pinger/i })).toBeNull()
-    const toggle = within(settings).getByRole('checkbox', { name: 'Low-spec mode' })
+    const toggle = within(settings).getByRole('switch', { name: 'Low-spec mode' })
     fireEvent.click(toggle)
     expect(service.SetBooleanPreference).toHaveBeenLastCalledWith('appearance.low_spec_mode', false)
     const restartButton = await within(settings).findByRole('button', { name: /Restart Pinger/i })
@@ -356,7 +356,7 @@ describe('browser smoke: performance', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     const settings = await screen.findByRole('dialog', { name: 'Settings' })
     fireEvent.click(within(settings).getByRole('tab', { name: 'Appearance' }))
-    const toggle = within(settings).getByRole('checkbox', { name: 'Low-RAM disk cache mode' }) as HTMLInputElement
+    const toggle = within(settings).getByRole('switch', { name: 'Low-RAM disk cache mode' }) as HTMLInputElement
     expect(toggle.checked).toBe(true)
     fireEvent.click(toggle)
     expect(service.SetBooleanPreference).toHaveBeenLastCalledWith('storage.disk_cache_mode', false)

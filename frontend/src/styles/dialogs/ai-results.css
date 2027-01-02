@@ -1,6 +1,6 @@
 .ai-result-scrim {
   position: fixed;
-  z-index: 30;
+  z-index: var(--z-ai-panel);
   inset: 0;
   display: flex;
   justify-content: flex-end;
@@ -20,12 +20,8 @@
   padding: 18px 24px 16px;
 }
 
-.ai-result-header .eyebrow {
-  color: var(--accent-text);
-}
-
 .ai-result-header h2 {
-  font-size: 1.375rem;
+  font-size: var(--text-2xl);
 }
 
 .ai-result-content {
@@ -43,7 +39,7 @@
   gap: 10px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .ai-result-disclaimer {
@@ -56,8 +52,8 @@
   color: var(--muted);
   background: var(--canvas-warm);
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
-  font-size: 0.625rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-2xs);
   line-height: 1.5;
 }
 
@@ -72,13 +68,8 @@
 }
 
 .ai-result-footer {
-  gap: 8px;
+  gap: var(--space-2);
   padding: 12px 24px 18px;
-}
-
-.ai-result-footer .settings-command {
-  min-height: 40px;
-  padding: 0 16px;
 }
 
 .ai-result-footer .ai-result-primary {
@@ -105,25 +96,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0 24px 14px;
 }
 
 .ai-result-followup textarea {
   min-height: 52px;
-  padding: 8px 10px;
-  color: inherit;
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.75rem;
   line-height: 1.5;
   resize: vertical;
 }
 
 .ai-result-followup .settings-command {
-  min-height: 40px;
   margin-top: 0;
 }
 
@@ -135,9 +118,9 @@
   color: var(--muted);
   background: var(--canvas-warm);
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.6875rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -150,7 +133,7 @@
 .help-item p, .suggested-replies-goal-hint, .language-tutor-explained-in {
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .language-tutor-section {
@@ -160,24 +143,20 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-.language-tutor-section .eyebrow {
-  color: var(--accent-text);
-}
-
 .language-tutor-section>p {
   margin: 0;
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
 .language-tutor-dialog .language-tutor-section {
-  gap: 8px;
+  gap: var(--space-2);
   padding: 12px 14px;
   background: var(--canvas-warm);
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .language-tutor-dialog .language-tutor-section.is-primary {
@@ -185,7 +164,7 @@
 }
 
 .language-tutor-dialog .language-tutor-section.is-primary>p {
-  font-size: 0.9375rem;
+  font-size: var(--text-lg);
   font-weight: 500;
 }
 
@@ -195,26 +174,22 @@
 
 .language-tutor-dialog .language-tutor-section.is-source>p {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .language-tutor-learning-details {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--canvas-warm);
-}
-
-.language-tutor-learning-details .eyebrow {
-  color: var(--accent);
 }
 
 .language-tutor-learning-details ul {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -225,7 +200,7 @@
   gap: 2px;
   min-width: 0;
   color: var(--ink);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -236,20 +211,14 @@
 
 .language-tutor-learning-details li p {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .local-ai-composer-footer, .suggested-replies-header, .language-tutor-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.language-tutor-copy {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
+  gap: var(--space-2);
 }
 
 .language-tutor-dialog {
@@ -270,3 +239,9 @@
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.ai-result-header .eyebrow { color: var(--accent-text); }
+.ai-result-footer .settings-command { min-height: 40px; padding: 0 16px; }
+.language-tutor-section .eyebrow { color: var(--accent-text); }
+.language-tutor-learning-details .eyebrow { color: var(--accent); }

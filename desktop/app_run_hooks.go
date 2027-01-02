@@ -160,6 +160,7 @@ func (s *desktopShell) handlePreferenceDelta(delta PreferenceDelta) {
 	if theme, ok := delta.Preferences["appearance.theme"].(string); ok {
 		s.trayDarkMode.Store(trayIconUsesDarkVariant(theme, s.app.Env.IsDarkMode()))
 		s.setTrayIcon()
+		s.applyWindowAppearance(theme)
 	}
 	_, lowSpecChanged := delta.Preferences[lowSpecPreferenceKey]
 	_, diskCacheChanged := delta.Preferences[diskCachePreferenceKey]
@@ -186,6 +187,7 @@ func (s *desktopShell) handlePreferences(state Snapshot) {
 	if theme, ok := state.Preferences["appearance.theme"].(string); ok {
 		s.trayDarkMode.Store(trayIconUsesDarkVariant(theme, s.app.Env.IsDarkMode()))
 		s.setTrayIcon()
+		s.applyWindowAppearance(theme)
 	}
 	s.service.applyPerformancePreferences(state.Preferences)
 	if s.eventBatcher != nil {

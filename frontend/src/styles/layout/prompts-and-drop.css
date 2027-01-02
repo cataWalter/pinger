@@ -2,9 +2,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 9px 12px;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   cursor: pointer;
   list-style: none;
 }
@@ -19,10 +19,10 @@
 
 .ai-prompt-card-badge {
   padding: 1px 7px;
-  color: var(--accent);
-  background: var(--green-soft);
-  border-radius: 999px;
-  font-size: 0.625rem;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -35,20 +35,13 @@
 
 .ai-prompt-card-body label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
 }
 
 .ai-prompt-card-body textarea {
   min-height: 96px;
-  padding: 8px 10px;
-  color: inherit;
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 0.75rem;
   line-height: 1.5;
   resize: vertical;
 }
@@ -73,7 +66,7 @@
 
 .ai-prompts-settings h4, .chat-storage h4, .help-item h4 {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .update-status {
@@ -96,7 +89,7 @@
 }
 
 .update-commands code {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   user-select: all;
 }
 
@@ -106,60 +99,10 @@
   margin: 0;
   padding: 10px;
   font: inherit;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   white-space: pre-wrap;
   background: var(--surface-hover);
-  border-radius: 4px;
-}
-
-.suggested-reply-option {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'tone key'
-    'content content';
-  align-items: center;
-  align-content: start;
-  gap: 6px 10px;
-  width: 100%;
-  height: 100%;
-  min-height: 36px;
-  padding: 8px 10px;
-  color: inherit;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  text-align: left;
-  background: transparent;
-  border: var(--bd-line);
-  border-radius: 8px;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease;
-}
-
-.suggested-reply-option:disabled {
-  cursor: default;
-}
-
-.suggested-reply-option:hover, .suggested-reply-option:focus-visible {
-  background: var(--green-soft);
-  border-color: var(--signal);
-  outline: 0;
-}
-
-.suggested-reply-option:disabled:hover {
-  background: transparent;
-}
-
-.suggested-reply-tone {
-  grid-area: tone;
-  justify-self: start;
-  padding: 2px 8px;
-  color: var(--selected-text);
-  font-size: 0.6875rem;
-  font-weight: 650;
-  white-space: nowrap;
-  background: var(--surface-selected);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 
 .suggested-reply-content {
@@ -171,31 +114,15 @@
 
 .suggested-reply-translation {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
-}
-
-.suggested-reply-key {
-  grid-area: key;
-  justify-self: end;
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 0.6875rem;
-  white-space: nowrap;
-  border-bottom-width: 2px;
-  border-radius: 4px;
 }
 
 .suggested-reply-skeleton-line {
   display: block;
   height: 14px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--line) 25%, var(--green-soft) 50%, var(--line) 75%);
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--line) 25%, var(--accent-soft) 50%, var(--line) 75%);
   background-size: 200% 100%;
   animation: suggested-reply-shimmer 1.2s linear infinite;
 }
@@ -211,9 +138,9 @@
 }
 
 .language-known-list legend {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
 }
 
 .language-known-list label {
@@ -221,7 +148,7 @@
   align-items: center;
   gap: 6px;
   color: var(--ink);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .language-known-list input[type='checkbox'] {
@@ -249,7 +176,7 @@
 .language-room-overrides legend {
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
 }
 
 .language-room-overrides ul {
@@ -273,14 +200,22 @@
 
 .language-room-summary strong {
   color: var(--ink);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   overflow-wrap: anywhere;
 }
 
 .language-room-summary p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.suggested-reply-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'tone key' 'content content'; align-items: center; align-content: start; gap: 6px 10px; width: 100%; height: 100%; min-height: 36px; padding: 8px 10px; color: inherit; font-size: 0.875rem; line-height: 1.4; text-align: left; background: transparent; border: var(--bd-line); border-radius: 8px; font-family: inherit; cursor: pointer; transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease; }
+.suggested-reply-option:disabled { cursor: default; }
+.suggested-reply-option:hover, .suggested-reply-option:focus-visible { background: var(--green-soft); border-color: var(--signal); outline: 0; }
+.suggested-reply-option:disabled:hover { background: transparent; }
+.suggested-reply-tone { grid-area: tone; justify-self: start; padding: 2px 8px; color: var(--selected-text); font-size: 0.6875rem; font-weight: 650; white-space: nowrap; background: var(--surface-selected); border-radius: 999px; }
+.suggested-reply-key { grid-area: key; justify-self: end; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; color: var(--muted); font-family: inherit; font-size: 0.6875rem; white-space: nowrap; border-bottom-width: 2px; border-radius: 4px; }

@@ -2,7 +2,6 @@
   overflow-x: hidden;
   position: relative;
   z-index: 2;
-  display: block;
 }
 
 .composer-input-wrap {
@@ -10,133 +9,26 @@
   min-width: 0;
 }
 
-.composer-context.is-editing {
-  border-left-color: var(--signal);
-}
-
-.composer-context-icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  color: var(--accent-text);
-  background: var(--surface-selected);
-  border-radius: 4px;
-}
-
-.composer-context.is-editing .composer-context-icon {
-  color: var(--on-signal);
-  background: var(--signal-soft);
-}
-
-.composer-context>div, .composer-context-copy {
+.composer-context-copy {
   display: grid;
   gap: 3px;
   min-width: 0;
 }
 
-.emoticon-replacement-editor>div:first-child>strong, .composer-context strong {
+.emoticon-replacement-editor>div:first-child>strong {
   font-weight: 600;
   color: var(--ink);
-  font-size: 0.6875rem;
-}
-
-.composer-context-copy span {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.composer-context-link {
-  padding: 5px 7px;
-  color: var(--accent-text);
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  font-size: 0.625rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.composer-context-link:hover {
-  background: var(--surface-selected);
-}
-
-@media (max-width: 760px) {
-  .composer-context {
-    grid-template-columns: 26px minmax(0, 1fr) auto;
-    gap: 6px;
-  }
-
-  .composer-context-link {
-    grid-column: 2;
-    justify-self: start;
-    padding-left: 0;
-  }
-
-  .composer-context .icon-button {
-    grid-column: 3;
-    grid-row: 1;
-  }
+  font-size: var(--text-2xs);
 }
 
 .composer-assist-button {
-  display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 26px;
-  padding: 0 8px;
-  color: var(--accent-text);
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 8px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.composer-assist-button:hover:not(:disabled), .composer-assist-button:focus-visible {
-  background: var(--green-soft);
-  outline: 0;
 }
 
 .composer-assist-button .loading-mark {
   width: 12px;
   height: 12px;
   border-width: 2px;
-}
-
-.composer-assist-button:disabled {
-  color: var(--muted);
-  cursor: default;
-  opacity: var(--opacity-disabled);
-}
-
-.suggested-replies {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 8px;
-  padding: 10px;
-  background: var(--paper);
-  border: var(--bd-line);
-  border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(20, 40, 30, 0.06);
-}
-
-.suggested-replies-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent-text);
-  font-size: 0.75rem;
-  font-weight: 650;
 }
 
 .suggested-replies-list {
@@ -167,34 +59,16 @@
   gap: 6px;
 }
 
-.suggested-replies-actions .composer-assist-button:last-child {
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.suggested-replies-actions .composer-assist-button:last-child:hover:not(:disabled), .suggested-replies-actions .composer-assist-button:last-child:focus-visible {
-  color: var(--on-accent);
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-
 .suggested-replies-header-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-
-.suggested-replies .icon-button {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
+  gap: var(--space-1);
 }
 
 .suggested-replies-goal {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -204,8 +78,8 @@
   gap: 6px;
   min-width: 0;
   margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.75rem;
+  color: var(--muted);
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -231,15 +105,28 @@
   resize: vertical;
 }
 
-.composer-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 8px;
-  min-width: 0;
-  padding-top: 2px;
+/* Restored from HEAD: selectors dropped during the restyle. Consolidate into the shared controls. */
+.composer-context.is-editing { border-left-color: var(--signal); }
+.composer-context-icon { display: grid; place-items: center; width: 26px; height: 26px; color: var(--accent-text); background: var(--surface-selected); border-radius: 4px; }
+.composer-context.is-editing .composer-context-icon { color: var(--on-signal); background: var(--signal-soft); }
+.composer-context>div { display: grid; gap: 3px; min-width: 0; }
+.composer-context strong { font-weight: 600; color: var(--ink); font-size: 0.6875rem; }
+.composer-context-copy span { overflow: hidden; color: var(--muted); font-size: 0.75rem; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
+.composer-context-link { padding: 5px 7px; color: var(--accent-text); background: transparent; border: 0; border-radius: 4px; font-size: var(--text-2xs); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.composer-context-link:hover { background: var(--surface-selected); }
+@media (max-width: 760px) {
+.composer-context { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; }
+.composer-context-link { grid-column: 2; justify-self: start; padding-left: 0; }
 }
+.composer-assist-button:hover:not(:disabled), .composer-assist-button:focus-visible { background: var(--green-soft); outline: 0; }
+.composer-assist-button:disabled { color: var(--muted); cursor: default; opacity: var(--opacity-disabled); }
+.suggested-replies { display: grid; gap: var(--space-2); margin: 0 0 8px; padding: 10px; background: var(--paper); border: var(--bd-line); border-radius: 10px; box-shadow: 0 6px 18px rgba(20, 40, 30, 0.06); }
+.suggested-replies-title { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-text); font-size: 0.75rem; font-weight: 650; }
+.suggested-replies-actions .composer-assist-button:last-child:hover:not(:disabled), .suggested-replies-actions .composer-assist-button:last-child:focus-visible { color: var(--on-accent); background: var(--accent-hover); border-color: var(--accent-hover); }
+.composer-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; min-width: 0; padding-top: 2px; }
+.composer-footer > .suggested-replies { grid-column: 1 / -1; }
 
-.composer-footer > .suggested-replies {
-  grid-column: 1 / -1;
+/* Restored from HEAD: media-scoped rules dropped during the restyle. Consolidate into the shared controls. */
+@media (max-width: 760px) {
+.composer-context .icon-button { grid-column: 3; grid-row: 1; }
 }

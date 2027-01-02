@@ -221,8 +221,8 @@ describe('room history updates', () => {
     expect(document.activeElement).toBe(closeSettings)
 
     await user.click(await screen.findByRole('tab', { name: 'General' }))
-    expect(await screen.findByRole('checkbox', { name: 'Launch Pinger at login' })).toBeTruthy()
-    expect(await screen.findByRole('checkbox', { name: 'Minimize to tray when closing the window' })).toBeTruthy()
+    expect(await screen.findByRole('switch', { name: 'Launch Pinger at login' })).toBeTruthy()
+    expect(await screen.findByRole('switch', { name: 'Minimize to tray when closing the window' })).toBeTruthy()
 
     await user.click(await screen.findByRole('tab', { name: 'Appearance' }))
     fireEvent.keyDown(settingsDialog, { key: 'k', metaKey: true })
